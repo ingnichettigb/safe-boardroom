@@ -32,21 +32,14 @@ function Index() {
 }
 
 function Login() {
-  const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    if (mode === "in") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) toast.error("Accesso non riuscito: controlla email e password.");
-    } else {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
-      if (error) toast.error(error.message);
-      else if (!data.session) toast.success("Controlla la tua email per confermare l'account.");
-    }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) toast.error("Accesso non riuscito: controlla email e password.");
     setBusy(false);
   };
   return (
@@ -58,10 +51,8 @@ function Login() {
         <form onSubmit={submit} className="mt-8 space-y-4 rounded-2xl border bg-card p-6">
           <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
           <div className="space-y-2"><Label htmlFor="pw">Password</Label><Input id="pw" type="password" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-          <Button type="submit" className="w-full" disabled={busy}>{mode === "in" ? "Accedi" : "Crea account"}</Button>
-          <button type="button" className="w-full text-sm text-muted-foreground hover:text-foreground" onClick={() => setMode(mode === "in" ? "up" : "in")}>
-            {mode === "in" ? "Non hai un account? Registrati" : "Hai già un account? Accedi"}
-          </button>
+          <Button type="submit" className="w-full" disabled={busy}>Accedi</Button>
+          <p className="text-center text-xs text-muted-foreground">Accesso riservato al formatore.</p>
         </form>
       </div>
     </main>
