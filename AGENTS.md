@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Data reads/writes go from the browser through the Supabase client with RLS; public pages (projector, join) rely on anon policies. Why: no SSR session, realtime needs client.
+- Pending posts are owner-only via RLS; the projector shows the pending count through the `session_post_count` RPC. Why: students' unmoderated text must never reach public clients.
+- Live sync lives in `src/hooks/use-session-data.ts` (postgres_changes + light polling for deletes). Why: DELETE events can't be filtered.
+- Submission limits live in `src/lib/safeboard.ts`, tested in `src/test/safeboard.test.ts`.

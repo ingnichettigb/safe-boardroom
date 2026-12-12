@@ -1,0 +1,89 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { usePostCount, usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
+import { noteColor, type Post } from "@/lib/safeboard";
+
+export const Route = createFileRoute("/projector/$code")({
+  head: ({ params }) => ({
+    meta: [
+      { title: `Proiettore ${params.code} — SafeBoard` },
+      { name: "description", content: "Bacheca da proiettare in aula." },
+      { property: "og:title", content: "SafeBoard — Proiettore" },
+      { property: "og:description", content: "Bacheca da proiettare in aula." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: Projector,
+});
+
+function Projector() {
+  const { code } = Route.useParams();
+  const session = useSessionByCode(code);
+  const s = session.data;
+  const posts = usePosts(s?.id);
+  const count = usePostCount(code);
+  useSessionRealtime(code, s?.id);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  const joinUrl = `${origin}/join/${code}`;
+
+  if (session.isLoading) return <div className="min-h-screen bg-stage" />;
+  if (!s) return <div className="grid min-h-screen place-items-center bg-stage text-2xl text-foreground">Sessione non trovata</div>;
+
+  const approved = (posts.data ?? []).filter((p) => p.status === "approved").sort((a, b) => (a.approved_at ?? "").localeCompare(b.approved_at ?? ""));
+  const featured = approved.find((p) => p.id === s.featured_post_id);
+
+  if (approved.length === 0)
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-stage px-6 text-center text-foreground">
+        {s.title && <h1 className="mb-6 text-4xl font-bold">{s.title}</h1>}
+        <p className="mb-8 text-2xl text-muted-foreground">Inquadra il QR code e invia il tuo contributo anonimo</p>
+        <div className="rounded-3xl bg-paper p-6 shadow-2xl">{origin && <QRCodeSVG value={joinUrl} size={380} level="M" />}</div>
+        <p className="mt-8 font-display text-7xl font-bold tracking-[0.25em]">{code}</p>
+        <p className="mt-3 text-xl text-muted-foreground">{origin.replace(/^https?:\/\//, "")}/join/{code}</p>
+        {s.locked && <p className="mt-6 rounded-full bg-destructive px-5 py-2 text-lg font-semibold text-destructive-foreground">Invii chiusi</p>}
+        <p className="fixed bottom-6 text-lg text-muted-foreground">Messaggi ricevuti in regia: {count.data ?? 0}</p>
+      </main>
+    );
+
+  return (
+    <main className="min-h-screen bg-stage p-8 text-foreground">
+      <header className="mb-8 flex items-start justify-between gap-8 pr-56">
+        <div>
+          <h1 className="text-4xl font-bold">{s.title ?? "Bacheca della classe"}</h1>
+          <p className="mt-2 text-xl text-muted-foreground">{approved.length} contributi · codice <span className="font-display font-bold tracking-widest text-foreground">{code}</span>{s.locked && " · invii chiusi"}</p>
+        </div>
+      </header>
+      <div className="fixed right-6 top-6 rounded-2xl bg-paper p-3 text-center shadow-2xl">
+        {origin && <QRCodeSVG value={joinUrl} size={170} level="M" />}
+        <p className="mt-1 font-display text-xl font-bold tracking-[0.2em] text-note-ink">{code}</p>
+      </div>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-6">
+        {approved.map((p) => <BoardNote key={p.id} post={p} />)}
+      </div>
+      {featured && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-stage/90 p-10 backdrop-blur-md animate-in fade-in zoom-in-95">
+          <article className={`w-full max-w-5xl rounded-[2rem] ${noteColor(featured.color).bg} p-16 text-note-ink shadow-2xl`}>
+            <h2 className="font-display text-7xl font-bold leading-tight">{featured.title}</h2>
+            <p className="mt-4 text-4xl font-semibold opacity-80">{featured.subtitle}</p>
+            <p className="mt-10 text-4xl leading-snug">{featured.description}</p>
+          </article>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function BoardNote({ post }: { post: Post }) {
+  const c = noteColor(post.color);
+  return (
+    <article className={`rounded-2xl border-t-[10px] ${c.border} ${c.bg} p-6 text-note-ink shadow-xl animate-in fade-in slide-in-from-bottom-4`}>
+      <h3 className="font-display text-2xl font-bold leading-tight">{post.title}</h3>
+      <p className="mt-1 text-lg font-semibold opacity-75">{post.subtitle}</p>
+      <p className="mt-3 text-lg leading-relaxed">{post.description}</p>
+    </article>
+  );
+}

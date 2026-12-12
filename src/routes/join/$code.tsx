@@ -1,0 +1,121 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { CheckCircle2, Lock } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { countWords, isValidSubmission, NOTE_COLORS, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
+
+export const Route = createFileRoute("/join/$code")({
+  head: () => ({
+    meta: [
+      { title: "Invia un contributo anonimo — SafeBoard" },
+      { name: "description", content: "Scrivi il tuo post-it anonimo per la classe." },
+      { property: "og:title", content: "Invia un contributo anonimo — SafeBoard" },
+      { property: "og:description", content: "Scrivi il tuo post-it anonimo per la classe." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Join,
+});
+
+const empty = { title: "", subtitle: "", description: "" };
+
+function Join() {
+  const { code } = Route.useParams();
+  const session = useSessionByCode(code);
+  const s = session.data;
+  useSessionRealtime(code, s?.id);
+  const [v, setV] = useState(empty);
+  const [color, setColor] = useState<NoteColor>("yellow");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  if (session.isLoading) return <div className="min-h-screen bg-background" />;
+  if (!s) return <Shell><p className="text-center text-lg">Sessione <b>{code}</b> non trovata. Controlla il codice sullo schermo.</p></Shell>;
+
+  if (sent)
+    return (
+      <Shell>
+        <div className="text-center">
+          <CheckCircle2 className="mx-auto h-16 w-16 text-success" />
+          <h1 className="mt-4 text-3xl font-bold">Inviato!</h1>
+          <p className="mt-2 text-lg text-muted-foreground">Guarda lo schermo principale.</p>
+          <Button size="lg" className="mt-8 h-14 w-full text-lg" disabled={s.locked} onClick={() => { setV(empty); setSent(false); }}>Invia un altro contributo</Button>
+          {s.locked && <p className="mt-3 text-sm text-muted-foreground">La sessione è chiusa ai nuovi invii.</p>}
+        </div>
+      </Shell>
+    );
+
+  if (s.locked)
+    return <Shell><div className="text-center"><Lock className="mx-auto h-12 w-12 text-muted-foreground" /><p className="mt-4 text-lg">Il formatore ha chiuso gli invii per questa sessione.</p></div></Shell>;
+
+  const words = countWords(v.description);
+  const ws = wordCountState(words);
+  const valid = isValidSubmission(v);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    setBusy(true); setError("");
+    const { error: err } = await supabase.from("posts").insert({ session_id: s.id, title: v.title.trim(), subtitle: v.subtitle.trim(), description: v.description.trim(), color });
+    setBusy(false);
+    if (err) setError("Invio non riuscito. La sessione potrebbe essere stata chiusa.");
+    else setSent(true);
+  };
+
+  return (
+    <Shell>
+      <form onSubmit={submit} className="space-y-5">
+        <div>
+          <p className="text-sm font-semibold tracking-widest text-primary">SESSIONE {code}</p>
+          <h1 className="mt-1 text-2xl font-bold">{s.title ?? "Il tuo contributo anonimo"}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Nessun nome, nessuna registrazione.</p>
+        </div>
+        <Field id="t" label="Titolo" count={`${v.title.length}/${TITLE_MAX}`}>
+          <Input id="t" required maxLength={TITLE_MAX} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} className="h-12 text-base" />
+        </Field>
+        <Field id="s" label="Sottotitolo" count={`${v.subtitle.length}/${SUBTITLE_MAX}`}>
+          <Input id="s" required maxLength={SUBTITLE_MAX} value={v.subtitle} onChange={(e) => setV({ ...v, subtitle: e.target.value })} className="h-12 text-base" />
+        </Field>
+        <div className="space-y-2">
+          <div className="flex justify-between"><Label htmlFor="d">Descrizione del problema</Label>
+            <span className={`text-sm font-semibold ${ws === "good" ? "text-success" : ws === "over" ? "text-destructive" : "text-muted-foreground"}`}>{words} / {WORDS_MAX} parole</span></div>
+          <Textarea id="d" required rows={5} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} className="text-base" />
+          {ws === "over" && <p className="text-sm text-destructive">Hai superato il limite di {WORDS_MAX} parole.</p>}
+        </div>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Colore del post-it</legend>
+          <div className="grid grid-cols-4 gap-2">
+            {NOTE_COLORS.map((c) => (
+              <button key={c.id} type="button" onClick={() => setColor(c.id)} aria-pressed={color === c.id}
+                className={`flex flex-col items-center gap-1 rounded-xl p-2 text-xs ${color === c.id ? "bg-accent ring-2 ring-primary" : ""}`}>
+                <span className={`h-10 w-10 rounded-lg ${c.bg}`} />{c.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={!valid || busy}>Invia in Anonimo</Button>
+      </form>
+    </Shell>
+  );
+}
+
+function Field({ id, label, count, children }: { id: string; label: string; count: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex justify-between"><Label htmlFor={id}>{label}</Label><span className="text-xs text-muted-foreground">{count}</span></div>
+      {children}
+    </div>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return <main className="min-h-screen bg-background px-5 py-8"><div className="mx-auto max-w-md">{children}</div></main>;
+}

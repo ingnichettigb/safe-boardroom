@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as JoinCodeRouteImport } from './routes/join/$code'
+import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
+import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinCodeRoute = JoinCodeRouteImport.update({
+  id: '/join/$code',
+  path: '/join/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectorCodeRoute = ProjectorCodeRouteImport.update({
+  id: '/projector/$code',
+  path: '/projector/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegiaCodeRoute = RegiaCodeRouteImport.update({
+  id: '/regia/$code',
+  path: '/regia/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/join/$code': typeof JoinCodeRoute
+  '/projector/$code': typeof ProjectorCodeRoute
+  '/regia/$code': typeof RegiaCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/join/$code': typeof JoinCodeRoute
+  '/projector/$code': typeof ProjectorCodeRoute
+  '/regia/$code': typeof RegiaCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/join/$code': typeof JoinCodeRoute
+  '/projector/$code': typeof ProjectorCodeRoute
+  '/regia/$code': typeof RegiaCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/join/$code' | '/projector/$code' | '/regia/$code'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/join/$code' | '/projector/$code' | '/regia/$code'
+  id: '__root__' | '/' | '/join/$code' | '/projector/$code' | '/regia/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  JoinCodeRoute: typeof JoinCodeRoute
+  ProjectorCodeRoute: typeof ProjectorCodeRoute
+  RegiaCodeRoute: typeof RegiaCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join/$code': {
+      id: '/join/$code'
+      path: '/join/$code'
+      fullPath: '/join/$code'
+      preLoaderRoute: typeof JoinCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projector/$code': {
+      id: '/projector/$code'
+      path: '/projector/$code'
+      fullPath: '/projector/$code'
+      preLoaderRoute: typeof ProjectorCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/regia/$code': {
+      id: '/regia/$code'
+      path: '/regia/$code'
+      fullPath: '/regia/$code'
+      preLoaderRoute: typeof RegiaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  JoinCodeRoute: JoinCodeRoute,
+  ProjectorCodeRoute: ProjectorCodeRoute,
+  RegiaCodeRoute: RegiaCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
