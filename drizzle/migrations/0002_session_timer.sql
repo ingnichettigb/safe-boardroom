@@ -1,0 +1,1 @@
+ALTER TABLE public.sessions ADD COLUMN timer_ends_at timestamptz, ADD COLUMN timer_remaining_ms integer;

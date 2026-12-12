@@ -50,4 +50,29 @@ export type Post = {
 export type Session = {
   id: string; code: string; title: string | null; owner_id: string; locked: boolean;
   featured_post_id: string | null; created_at: string;
+  timer_ends_at: string | null; timer_remaining_ms: number | null;
 };
+
+// Common Italian swear words; matched as whole words, ignoring case/accents.
+const BANNED = [
+  "cazzo", "cazzi", "cazzata", "cazzate", "minchia", "fanculo", "vaffanculo", "affanculo",
+  "stronzo", "stronza", "stronzi", "stronzate", "merda", "merde", "coglione", "coglioni", "cogliona",
+  "puttana", "puttane", "troia", "troie", "zoccola", "bastardo", "bastarda", "bastardi",
+  "figa", "fica", "culo", "frocio", "froci", "ricchione",
+  "deficiente", "idiota", "idioti", "cretino", "cretina", "scemo", "scema", "mongoloide", "ritardato",
+  "sfigato", "sfigata", "pezzodimerda", "suca", "sucami", "porcodio", "porcamadonna", "diocane",
+];
+const BANNED_SET = new Set(BANNED);
+export function findBannedWords(text: string): string[] {
+  const words = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/);
+  return [...new Set(words.filter((w) => BANNED_SET.has(w)))];
+}
+
+export function timerRemainingMs(s: { timer_ends_at: string | null; timer_remaining_ms: number | null }, now: number): number | null {
+  if (s.timer_ends_at) return Math.max(0, new Date(s.timer_ends_at).getTime() - now);
+  return s.timer_remaining_ms;
+}
+export function formatClock(ms: number): string {
+  const total = Math.ceil(ms / 1000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}

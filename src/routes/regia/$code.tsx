@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Pencil, Trash2, MonitorUp, Maximize2, X } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle } from "lucide-react";
+import { RegiaTimer } from "@/components/RegiaTimer";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
@@ -14,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post } from "@/lib/safeboard";
+import { noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/regia/$code")({
   head: ({ params }) => ({
@@ -69,7 +70,8 @@ function Regia() {
   const toggleLock = async (locked: boolean) => { await supabase.from("sessions").update({ locked }).eq("id", s.id); refresh(); };
 
   return (
-    <main className="min-h-screen bg-background">
+    <>
+    <main className="min-h-screen bg-background print:hidden">
       <header className="flex flex-wrap items-center gap-4 border-b px-6 py-4">
         <Link to="/" className="text-muted-foreground hover:text-foreground" aria-label="Indietro"><ArrowLeft className="h-5 w-5" /></Link>
         <Logo />
@@ -78,9 +80,11 @@ function Regia() {
           {s.title && <p className="truncate text-sm text-muted-foreground">{s.title}</p>}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-4">
+          <RegiaTimer session={s} onChange={refresh} />
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={s.locked} onCheckedChange={toggleLock} aria-label="Blocca nuovi invii" /> Blocca nuovi invii
           </label>
+          <Button variant="secondary" onClick={() => window.print()} disabled={approved.length === 0}><FileDown className="h-4 w-4" /> Scarica Riepilogo (PDF / Stampa)</Button>
           <Button asChild>
             <a href={`/projector/${s.code}`} target="_blank" rel="noopener"><MonitorUp className="h-4 w-4" /> Apri Schermo Proiettore</a>
           </Button>
@@ -91,8 +95,15 @@ function Regia() {
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">In Attesa di Approvazione <span className="rounded-full bg-secondary px-2.5 py-0.5 text-sm">{pending.length}</span></h2>
           <div className="space-y-4">
             {pending.length === 0 && <Empty text="I contributi degli studenti compariranno qui." />}
-            {pending.map((p) => (
+            {pending.map((p) => {
+              const bad = findBannedWords(`${p.title} ${p.subtitle} ${p.description}`);
+              return (
               <div key={p.id} className="space-y-3">
+                {bad.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning px-3 py-1 text-xs font-bold text-warning-foreground">
+                    <AlertTriangle className="h-3.5 w-3.5" /> Linguaggio inappropriato: {bad.join(", ")}
+                  </span>
+                )}
                 <NoteCard post={p} />
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" className="bg-success text-success-foreground hover:bg-success/90" onClick={() => approve(p)}><Check className="h-4 w-4" /> Approva e Proietta</Button>
@@ -100,7 +111,8 @@ function Regia() {
                   <Button size="sm" variant="destructive" onClick={() => discard(p)}><Trash2 className="h-4 w-4" /> Scarta</Button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
         <section>
@@ -127,6 +139,8 @@ function Regia() {
       </div>
       {editing && <EditDialog post={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
     </main>
+    <PrintReport title={s.title} code={s.code} date={s.created_at} posts={approved} />
+    </>
   );
 }
 
@@ -158,5 +172,31 @@ function EditDialog({ post, onClose, onSaved }: { post: Post; onClose: () => voi
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PrintReport({ title, code, date, posts }: { title: string | null; code: string; date: string; posts: Post[] }) {
+  return (
+    <section className="hidden bg-paper p-8 text-note-ink print:block">
+      <header className="mb-6 border-b-2 border-note-ink pb-4">
+        <p className="text-xs font-semibold uppercase tracking-widest">SafeBoard · Riepilogo della sessione {code}</p>
+        <h1 className="mt-1 text-3xl font-bold">{title ?? "Lezione senza titolo"}</h1>
+        <p className="mt-1 text-sm">{new Date(date).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {posts.length} contributi approvati</p>
+      </header>
+      <ol className="grid grid-cols-2 gap-4">
+        {posts.map((p, i) => {
+          const c = noteColor(p.color);
+          return (
+            <li key={p.id} className={`break-inside-avoid rounded-lg border-l-8 ${c.border} border border-note-ink/20 p-4`}>
+              <p className="text-xs font-semibold opacity-60">#{i + 1}</p>
+              <h2 className="text-lg font-bold leading-tight">{p.title}</h2>
+              <p className="text-sm font-semibold opacity-75">{p.subtitle}</p>
+              <p className="mt-2 text-sm leading-relaxed">{p.description}</p>
+            </li>
+          );
+        })}
+      </ol>
+      <footer className="mt-8 text-xs opacity-60">Contributi raccolti in forma anonima con SafeBoard.</footer>
+    </section>
   );
 }

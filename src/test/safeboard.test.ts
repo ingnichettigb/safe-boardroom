@@ -18,3 +18,17 @@ describe("safeboard rules", () => {
     expect(isValidSubmission({ ...ok, subtitle: "x".repeat(81) })).toBe(false);
   });
 });
+
+import { findBannedWords, timerRemainingMs, formatClock } from "@/lib/safeboard";
+describe("banned words and timer", () => {
+  it("flags Italian swear words as whole words only", () => {
+    expect(findBannedWords("Che CAZZO di compito")).toEqual(["cazzo"]);
+    expect(findBannedWords("Il prof è uno stronzo, merda")).toEqual(["stronzo", "merda"]);
+    expect(findBannedWords("Lavoro di gruppo complicato")).toEqual([]);
+  });
+  it("computes remaining time running and paused", () => {
+    expect(timerRemainingMs({ timer_ends_at: new Date(10_000).toISOString(), timer_remaining_ms: null }, 4_000)).toBe(6_000);
+    expect(timerRemainingMs({ timer_ends_at: null, timer_remaining_ms: 90_000 }, 0)).toBe(90_000);
+    expect(formatClock(125_000)).toBe("2:05");
+  });
+});

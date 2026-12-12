@@ -71,6 +71,8 @@
   --color-success-foreground: var(--success-foreground);
   --color-stage: var(--stage);
   --color-paper: var(--paper);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", "Inter", sans-serif;
   --color-sidebar: var(--sidebar);
@@ -118,6 +120,8 @@
   --success-foreground: oklch(0.99 0 0);
   --stage: oklch(0.16 0.03 262);
   --paper: oklch(1 0 0);
+  --warning: oklch(0.72 0.18 55);
+  --warning-foreground: oklch(0.18 0.03 50);
   --sidebar: oklch(0.984 0.003 247.858);
   --sidebar-foreground: oklch(0.129 0.042 264.695);
   --sidebar-primary: oklch(0.208 0.042 265.755);

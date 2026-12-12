@@ -67,6 +67,8 @@ export type Database = {
           id: string
           locked: boolean
           owner_id: string
+          timer_ends_at: string | null
+          timer_remaining_ms: number | null
           title: string | null
         }
         ComputedFields: never
@@ -77,6 +79,8 @@ export type Database = {
           id?: string
           locked?: boolean
           owner_id: string
+          timer_ends_at?: string | null
+          timer_remaining_ms?: number | null
           title?: string | null
         }
         Update: {
@@ -86,6 +90,8 @@ export type Database = {
           id?: string
           locked?: boolean
           owner_id?: string
+          timer_ends_at?: string | null
+          timer_remaining_ms?: number | null
           title?: string | null
         }
         Relationships: []

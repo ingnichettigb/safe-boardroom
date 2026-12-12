@@ -34,3 +34,5 @@ use the editor.
 - Pending posts are owner-only via RLS; the projector shows the pending count through the `session_post_count` RPC. Why: students' unmoderated text must never reach public clients.
 - Live sync lives in `src/hooks/use-session-data.ts` (postgres_changes + light polling for deletes). Why: DELETE events can't be filtered.
 - Submission limits live in `src/lib/safeboard.ts`, tested in `src/test/safeboard.test.ts`.
+- Classroom timer state lives on `sessions` (`timer_ends_at` while running, `timer_remaining_ms` while paused); clients compute the countdown locally. Why: one write per action, no per-second traffic.
+- The PDF summary is a print-only section in the regia page plus `window.print()`. Why: no PDF library, the browser's "Save as PDF" gives clean output.

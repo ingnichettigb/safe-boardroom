@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { usePostCount, usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
-import { noteColor, type Post } from "@/lib/safeboard";
+import { formatClock, noteColor, timerRemainingMs, type Post, type Session } from "@/lib/safeboard";
+import { useNow } from "@/hooks/use-now";
 
 export const Route = createFileRoute("/projector/$code")({
   head: ({ params }) => ({
@@ -38,6 +39,8 @@ function Projector() {
 
   if (approved.length === 0)
     return (
+      <>
+      <Countdown session={s} />
       <main className="flex min-h-screen flex-col items-center justify-center bg-stage px-6 text-center text-foreground">
         {s.title && <h1 className="mb-6 text-4xl font-bold">{s.title}</h1>}
         <p className="mb-8 text-2xl text-muted-foreground">Inquadra il QR code e invia il tuo contributo anonimo</p>
@@ -47,11 +50,13 @@ function Projector() {
         {s.locked && <p className="mt-6 rounded-full bg-destructive px-5 py-2 text-lg font-semibold text-destructive-foreground">Invii chiusi</p>}
         <p className="fixed bottom-6 text-lg text-muted-foreground">Messaggi ricevuti in regia: {count.data ?? 0}</p>
       </main>
+      </>
     );
 
   return (
     <main className="min-h-screen bg-stage p-8 text-foreground">
-      <header className="mb-8 flex items-start justify-between gap-8 pr-56">
+      <Countdown session={s} />
+      <header className={`mb-8 flex items-start justify-between gap-8 pr-56 ${timerRemainingMs(s, Date.now()) != null ? "pl-52" : ""}`}>
         <div>
           <h1 className="text-4xl font-bold">{s.title ?? "Bacheca della classe"}</h1>
           <p className="mt-2 text-xl text-muted-foreground">{approved.length} contributi · codice <span className="font-display font-bold tracking-widest text-foreground">{code}</span>{s.locked && " · invii chiusi"}</p>
@@ -85,5 +90,20 @@ function BoardNote({ post }: { post: Post }) {
       <p className="mt-1 text-lg font-semibold opacity-75">{post.subtitle}</p>
       <p className="mt-3 text-lg leading-relaxed">{post.description}</p>
     </article>
+  );
+}
+
+function Countdown({ session }: { session: Session }) {
+  const running = !!session.timer_ends_at;
+  const now = useNow(running);
+  const ms = timerRemainingMs(session, now);
+  if (ms == null) return null;
+  const done = ms === 0;
+  const low = !done && ms <= 30_000;
+  return (
+    <div className={`fixed left-6 top-6 z-40 rounded-2xl px-5 py-3 font-display text-5xl font-bold tabular-nums shadow-2xl ${done ? "bg-destructive text-destructive-foreground animate-pulse" : low ? "bg-warning text-warning-foreground" : "bg-card text-card-foreground"}`}>
+      {done ? "Tempo!" : formatClock(ms)}
+      {!running && !done && <span className="ml-2 align-middle text-base font-semibold opacity-70">in pausa</span>}
+    </div>
   );
 }
