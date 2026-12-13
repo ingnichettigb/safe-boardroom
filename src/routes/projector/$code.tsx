@@ -6,6 +6,10 @@ import { formatClock, noteColor, timerRemainingMs, type Post, type Session } fro
 import { Logo } from "@/components/Logo";
 import { SpeechButton } from "@/components/SpeechButton";
 import { useNow } from "@/hooks/use-now";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/projector/$code")({
   head: ({ params }) => ({
@@ -24,6 +28,8 @@ export const Route = createFileRoute("/projector/$code")({
 
 function Projector() {
   const { code } = Route.useParams();
+  const { user } = useAuth();
+  const qc = useQueryClient();
   const session = useSessionByCode(code);
   const s = session.data;
   const posts = usePosts(s?.id);
@@ -38,6 +44,12 @@ function Projector() {
 
   const approved = (posts.data ?? []).filter((p) => p.status === "approved").sort((a, b) => (a.approved_at ?? "").localeCompare(b.approved_at ?? ""));
   const featured = approved.find((p) => p.id === s.featured_post_id);
+  const markRead = async (post: Post) => {
+    if (user?.id !== s.owner_id || post.discussed) return;
+    const { error } = await supabase.from("posts").update({ discussed: true }).eq("id", post.id);
+    if (error) toast.error("Contrassegno non salvato");
+    else qc.invalidateQueries({ queryKey: ["posts", s.id] });
+  };
 
   if (approved.length === 0)
     return (
@@ -71,12 +83,12 @@ function Projector() {
         <p className="mt-1 font-display text-xl font-bold tracking-[0.2em] text-note-ink">{code}</p>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-6">
-        {approved.map((p) => <BoardNote key={p.id} post={p} />)}
+        {approved.map((p) => <BoardNote key={p.id} post={p} speechVisible={s.projector_speech_visible} onRead={() => { void markRead(p); }} />)}
       </div>
       {featured && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-stage/90 p-10 backdrop-blur-md animate-in fade-in zoom-in-95">
           <article className={`w-full max-w-5xl rounded-[2rem] ${noteColor(featured.color).bg} p-16 text-note-ink shadow-2xl`}>
-            <div className="mb-6"><SpeechButton post={featured} /></div>
+            {s.projector_speech_visible && <div className="mb-6"><SpeechButton post={featured} onRead={() => { void markRead(featured); }} /></div>}
             <h2 className="font-display text-7xl font-bold leading-tight">{featured.title}</h2>
             <p className="mt-4 text-4xl font-semibold opacity-80">{featured.subtitle}</p>
             <p className="mt-10 text-4xl leading-snug">{featured.description}</p>
@@ -91,11 +103,11 @@ function ProjectorBrand() {
   return <div className="fixed bottom-4 left-4 right-4 z-[60] w-fit max-w-[calc(100%-2rem)] rounded-xl bg-stage px-3 py-2 text-foreground"><Logo /></div>;
 }
 
-function BoardNote({ post }: { post: Post }) {
+function BoardNote({ post, speechVisible, onRead }: { post: Post; speechVisible: boolean; onRead: () => void }) {
   const c = noteColor(post.color);
   return (
     <article className={`rounded-2xl border-t-[10px] ${c.border} ${c.bg} p-6 text-note-ink shadow-xl animate-in fade-in slide-in-from-bottom-4`}>
-      <div className="mb-4"><SpeechButton post={post} /></div>
+      {speechVisible && <div className="mb-4"><SpeechButton post={post} onRead={onRead} /></div>}
       <h3 className="font-display text-2xl font-bold leading-tight">{post.title}</h3>
       <p className="mt-1 text-lg font-semibold opacity-75">{post.subtitle}</p>
       <p className="mt-3 text-lg leading-relaxed">{post.description}</p>

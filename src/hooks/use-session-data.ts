@@ -59,7 +59,10 @@ export function useSessionRealtime(code: string, sessionId: string | undefined) 
         qc.invalidateQueries({ queryKey: ["session", code] }))
       .subscribe();
     // Deletes can't be filtered; poll lightly so discarded/removed notes disappear.
-    const poll = setInterval(refreshPosts, 8000);
+    const poll = setInterval(() => {
+      refreshPosts();
+      qc.invalidateQueries({ queryKey: ["session", code] });
+    }, 8000);
     return () => { clearTimeout(t); clearInterval(poll); supabase.removeChannel(ch); };
   }, [qc, code, sessionId]);
 }

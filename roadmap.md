@@ -1,4 +1,5 @@
 # Attività
-- [x] Firma SafeBoard su accesso, sessioni, Regia, Proiettore e pagina studente.
-- [x] Lettura vocale italiana con comando sempre visibile in Regia e Proiettore, anche In Evidenza.
-- [x] Verifica dei comandi vocali e della visualizzazione su schermi grandi e smartphone.
+- [x] Limite a un contributo anonimo per browser e sessione, con sblocco invii multipli dalla Regia.
+- [x] Controllo dalla Regia del pulsante Leggi sul Proiettore, anche nello zoom.
+- [x] Post-it già discussi: doppio bordo verde, riconoscimento automatico e comando manuale.
+- [x] Test delle regole, verifica a schermo e salvataggio delle modifiche.

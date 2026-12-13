@@ -16,7 +16,7 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-export function SpeechButton({ post }: { post: Pick<Post, "title" | "subtitle" | "description"> }) {
+export function SpeechButton({ post, onRead }: { post: Pick<Post, "title" | "subtitle" | "description">; onRead?: () => void }) {
   const id = useId();
   const current = useSyncExternalStore(subscribe, () => active, () => null);
   const [supported, setSupported] = useState<boolean | null>(null);
@@ -45,6 +45,7 @@ export function SpeechButton({ post }: { post: Pick<Post, "title" | "subtitle" |
     utterance.lang = "it-IT";
     const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("it"));
     if (voice) utterance.voice = voice;
+    utterance.onstart = () => { if (active === id && playback === ticket) onRead?.(); };
     utterance.onend = () => { if (active === id && playback === ticket) update(null); };
     utterance.onerror = (event) => {
       if (active !== id || playback !== ticket) return;

@@ -21,6 +21,18 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Lettura dei post-it", () => {
+  it("marks a post only when speech actually starts, not when interrupted", () => {
+    const onRead = vi.fn();
+    render(<SpeechButton post={post} onRead={onRead} />);
+    fireEvent.click(screen.getByRole("button"));
+    expect(onRead).not.toHaveBeenCalled();
+    act(() => spoken[0]?.onstart?.({} as SpeechSynthesisEvent));
+    expect(onRead).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button"));
+    act(() => spoken[0]?.onstart?.({} as SpeechSynthesisEvent));
+    expect(onRead).toHaveBeenCalledTimes(1);
+  });
+
   it("legge titolo, sottotitolo e descrizione in italiano e si interrompe al secondo clic", () => {
     render(<SpeechButton post={post} />);
     fireEvent.click(screen.getByRole("button", { name: "Leggi post-it: Sicurezza" }));

@@ -67,6 +67,7 @@
   --color-note-mint: var(--note-mint);
   --color-note-pink: var(--note-pink);
   --color-note-ink: var(--note-ink);
+  --color-discussed: var(--discussed);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-stage: var(--stage);
@@ -116,6 +117,7 @@
   --note-mint: oklch(0.9 0.09 165);
   --note-pink: oklch(0.88 0.08 0);
   --note-ink: oklch(0.2 0.03 260);
+  --discussed: oklch(0.85 0.25 145);
   --success: oklch(0.62 0.17 150);
   --success-foreground: oklch(0.99 0 0);
   --stage: oklch(0.16 0.03 262);
@@ -182,4 +184,9 @@
 @layer base {
   body { font-family: var(--font-sans); }
   h1, h2, h3, .font-display { font-family: var(--font-display); }
+}
+
+@utility discussed-note {
+  outline: 6px double var(--discussed);
+  outline-offset: 2px;
 }

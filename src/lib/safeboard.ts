@@ -46,11 +46,13 @@ export function isValidSubmission(v: { title: string; subtitle: string; descript
 export type Post = {
   id: string; session_id: string; title: string; subtitle: string; description: string;
   color: string; status: string; created_at: string; approved_at: string | null;
+  discussed: boolean;
 };
 export type Session = {
   id: string; code: string; title: string | null; owner_id: string; locked: boolean;
   featured_post_id: string | null; created_at: string;
   timer_ends_at: string | null; timer_remaining_ms: number | null;
+  allow_multiple_submissions: boolean; projector_speech_visible: boolean;
 };
 
 // Common Italian swear words; matched as whole words, ignoring case/accents.
@@ -75,4 +77,8 @@ export function timerRemainingMs(s: { timer_ends_at: string | null; timer_remain
 export function formatClock(ms: number): string {
   const total = Math.ceil(ms / 1000);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export function canSubmitPost(locked: boolean, allowMultiple: boolean, submissionCount: number): boolean {
+  return !locked && (submissionCount === 0 || allowMultiple);
 }

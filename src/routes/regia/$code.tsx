@@ -65,10 +65,23 @@ function Regia() {
     if (error) toast.error("Eliminazione non riuscita"); refresh();
   };
   const toggleFeature = async (p: Post) => {
-    await supabase.from("sessions").update({ featured_post_id: s.featured_post_id === p.id ? null : p.id }).eq("id", s.id);
+    const featuring = s.featured_post_id !== p.id;
+    const { error } = await supabase.from("sessions").update({ featured_post_id: featuring ? p.id : null }).eq("id", s.id);
+    if (error) { toast.error("Zoom non riuscito"); return; }
+    if (featuring && !p.discussed) await markDiscussed(p, true);
     refresh();
   };
   const toggleLock = async (locked: boolean) => { await supabase.from("sessions").update({ locked }).eq("id", s.id); refresh(); };
+  const markDiscussed = async (p: Post, discussed: boolean) => {
+    const { error } = await supabase.from("posts").update({ discussed }).eq("id", p.id);
+    if (error) toast.error("Contrassegno non salvato");
+    refresh();
+  };
+  const updateControls = async (changes: { allow_multiple_submissions?: boolean; projector_speech_visible?: boolean }) => {
+    const { error } = await supabase.from("sessions").update(changes).eq("id", s.id);
+    if (error) toast.error("Impostazione non salvata");
+    refresh();
+  };
 
   return (
     <>
@@ -91,6 +104,15 @@ function Regia() {
           </Button>
         </div>
       </header>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-b bg-card/40 px-6 py-4">
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={s.allow_multiple_submissions} onCheckedChange={(value) => updateControls({ allow_multiple_submissions: value })} aria-label="Consenti invii multipli" /> Consenti invii multipli
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={s.projector_speech_visible} onCheckedChange={(value) => updateControls({ projector_speech_visible: value })} aria-label="Mostra Leggi sul Proiettore" /> Mostra Leggi sul Proiettore
+        </label>
+        <p className="text-xs text-muted-foreground">{s.allow_multiple_submissions ? "Gli studenti possono inviare altri contributi." : "Un solo contributo per studente, fino al tuo sblocco."} Il blocco generale prevale.</p>
+      </div>
       <div className="grid gap-6 p-6 lg:grid-cols-2">
         <section>
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">In Attesa di Approvazione <span className="rounded-full bg-secondary px-2.5 py-0.5 text-sm">{pending.length}</span></h2>
@@ -105,9 +127,11 @@ function Regia() {
                     <AlertTriangle className="h-3.5 w-3.5" /> Linguaggio inappropriato: {bad.join(", ")}
                   </span>
                 )}
-                <NoteCard post={p} />
+                <div className={`rounded-2xl ${p.discussed ? "discussed-note" : ""}`}><NoteCard post={p} /></div>
+                {p.discussed && <p className="text-sm font-semibold text-discussed">✓ Già visto</p>}
                 <div className="flex flex-wrap gap-2">
-                  <SpeechButton post={p} />
+                  <SpeechButton post={p} onRead={() => { if (!p.discussed) void markDiscussed(p, true); }} />
+                  <Button size="sm" variant="secondary" onClick={() => markDiscussed(p, !p.discussed)}>{p.discussed ? "Segna da vedere" : "Segna già visto"}</Button>
                   <Button size="sm" className="bg-success text-success-foreground hover:bg-success/90" onClick={() => approve(p)}><Check className="h-4 w-4" /> Approva e Proietta</Button>
                   <Button size="sm" variant="secondary" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /> Modifica</Button>
                   <Button size="sm" variant="destructive" onClick={() => discard(p)}><Trash2 className="h-4 w-4" /> Scarta</Button>
@@ -126,13 +150,17 @@ function Regia() {
               const on = s.featured_post_id === p.id;
               return (
                 <div key={p.id} className="group relative">
-                  <button type="button" onClick={() => toggleFeature(p)} className={`block w-full rounded-2xl text-left ring-offset-4 ring-offset-background transition ${on ? "ring-4 ring-primary" : "hover:ring-2 hover:ring-ring"}`}>
+                  <button type="button" onClick={() => toggleFeature(p)} className={`block w-full rounded-2xl text-left ring-offset-4 ring-offset-background transition ${p.discussed ? "discussed-note" : ""} ${on ? "ring-4 ring-primary" : "hover:ring-2 hover:ring-ring"}`}>
                     <NoteCard post={p} />
                     <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
                       {on ? <><X className="h-3 w-3" /> In Evidenza</> : <><Maximize2 className="h-3 w-3" /> Zoom</>}
                     </span>
                   </button>
-                  <div className="mt-2"><SpeechButton post={p} /></div>
+                  {p.discussed && <p className="mt-3 text-sm font-semibold text-discussed">✓ Già visto</p>}
+                  <div className="mt-3 flex flex-wrap gap-2 pr-8">
+                    <SpeechButton post={p} onRead={() => { if (!p.discussed) void markDiscussed(p, true); }} />
+                    <Button size="sm" variant="secondary" onClick={() => markDiscussed(p, !p.discussed)}>{p.discussed ? "Segna da vedere" : "Segna già visto"}</Button>
+                  </div>
                   <button type="button" onClick={() => discard(p)} className="absolute bottom-3 right-3 rounded-md p-1.5 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" aria-label="Rimuovi dal proiettore"><Trash2 className="h-4 w-4" /></button>
                 </div>
               );

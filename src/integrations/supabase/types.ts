@@ -20,6 +20,7 @@ export type Database = {
           color: string
           created_at: string
           description: string
+          discussed: boolean
           id: string
           session_id: string
           status: string
@@ -32,6 +33,7 @@ export type Database = {
           color: string
           created_at?: string
           description: string
+          discussed?: boolean
           id?: string
           session_id: string
           status?: string
@@ -43,6 +45,7 @@ export type Database = {
           color?: string
           created_at?: string
           description?: string
+          discussed?: boolean
           id?: string
           session_id?: string
           status?: string
@@ -59,37 +62,70 @@ export type Database = {
           },
         ]
       }
+      session_submissions: {
+        Row: {
+          participant_token: string
+          session_id: string
+          submission_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          participant_token: string
+          session_id: string
+          submission_count?: number
+        }
+        Update: {
+          participant_token?: string
+          session_id?: string
+          submission_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_submissions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sessions: {
         Row: {
+          allow_multiple_submissions: boolean
           code: string
           created_at: string
           featured_post_id: string | null
           id: string
           locked: boolean
           owner_id: string
+          projector_speech_visible: boolean
           timer_ends_at: string | null
           timer_remaining_ms: number | null
           title: string | null
         }
         ComputedFields: never
         Insert: {
+          allow_multiple_submissions?: boolean
           code: string
           created_at?: string
           featured_post_id?: string | null
           id?: string
           locked?: boolean
           owner_id: string
+          projector_speech_visible?: boolean
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null
         }
         Update: {
+          allow_multiple_submissions?: boolean
           code?: string
           created_at?: string
           featured_post_id?: string | null
           id?: string
           locked?: boolean
           owner_id?: string
+          projector_speech_visible?: boolean
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null
@@ -102,8 +138,23 @@ export type Database = {
     }
     Functions: {
       is_session_owner: { Args: { _session: string }; Returns: boolean }
+      participant_submission_count: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: number
+      }
       session_open: { Args: { _session: string }; Returns: boolean }
       session_post_count: { Args: { _code: string }; Returns: number }
+      submit_session_post: {
+        Args: {
+          _color: string
+          _description: string
+          _participant_token: string
+          _session_id: string
+          _subtitle: string
+          _title: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

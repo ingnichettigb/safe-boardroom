@@ -32,3 +32,20 @@ describe("banned words and timer", () => {
     expect(formatClock(125_000)).toBe("2:05");
   });
 });
+
+import { canSubmitPost } from "@/lib/safeboard";
+describe("Classroom submission permissions", () => {
+  it("allows the first contribution and blocks further ones by default", () => {
+    expect(canSubmitPost(false, false, 0)).toBe(true);
+    expect(canSubmitPost(false, false, 1)).toBe(false);
+    expect(canSubmitPost(false, false, 30)).toBe(false);
+  });
+  it("the trainer can enable multiple submissions and disable them again", () => {
+    expect(canSubmitPost(false, true, 1)).toBe(true);
+    expect(canSubmitPost(false, false, 2)).toBe(false);
+  });
+  it("the general lock overrides multiple submissions", () => {
+    expect(canSubmitPost(true, true, 0)).toBe(false);
+    expect(canSubmitPost(true, true, 2)).toBe(false);
+  });
+});

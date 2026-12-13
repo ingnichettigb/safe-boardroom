@@ -2,13 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { CheckCircle2, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useParticipant } from "@/hooks/use-participant";
 import { useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
 import { Label } from "@/components/ui/label";
-import { countWords, isValidSubmission, NOTE_COLORS, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
+import { canSubmitPost, countWords, isValidSubmission, NOTE_COLORS, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
@@ -31,6 +32,7 @@ function Join() {
   const session = useSessionByCode(code);
   const s = session.data;
   useSessionRealtime(code, s?.id);
+  const participant = useParticipant(s?.id);
   const [v, setV] = useState(empty);
   const [color, setColor] = useState<NoteColor>("yellow");
   const [sent, setSent] = useState(false);
@@ -40,15 +42,20 @@ function Join() {
   if (session.isLoading) return <Shell><p>Caricamento sessione…</p></Shell>;
   if (!s) return <Shell><p className="text-center text-lg">Sessione <b>{code}</b> non trovata. Controlla il codice sullo schermo.</p></Shell>;
 
-  if (sent)
+  if (participant.count.isError || participant.storageError) return <Shell><p>Impossibile verificare gli invii. Consenti la memorizzazione nel browser e ricarica la pagina.</p></Shell>;
+  if (!participant.token || participant.count.isPending) return <Shell><p>Preparazione del tuo accesso anonimo…</p></Shell>;
+  const submissionCount = participant.count.data ?? 0;
+  const allowed = canSubmitPost(s.locked, s.allow_multiple_submissions, submissionCount);
+
+  if (sent || (!allowed && submissionCount > 0))
     return (
       <Shell>
         <div className="text-center">
           <CheckCircle2 className="mx-auto h-16 w-16 text-success" />
           <h1 className="mt-4 text-3xl font-bold">Inviato!</h1>
           <p className="mt-2 text-lg text-muted-foreground">Guarda lo schermo principale.</p>
-          <Button size="lg" className="mt-8 h-14 w-full text-lg" disabled={s.locked} onClick={() => { setV(empty); setSent(false); }}>Invia un altro contributo</Button>
-          {s.locked && <p className="mt-3 text-sm text-muted-foreground">La sessione è chiusa ai nuovi invii.</p>}
+          <Button size="lg" className="mt-8 h-14 w-full text-lg" disabled={!allowed} onClick={() => { setV(empty); setSent(false); }}>Invia un altro contributo</Button>
+          {!allowed && <p className="mt-3 text-sm text-muted-foreground">{s.locked ? "La sessione è chiusa ai nuovi invii." : "Hai già inviato il tuo contributo. In attesa che il formatore sblocchi nuovi invii."}</p>}
         </div>
       </Shell>
     );
@@ -62,11 +69,12 @@ function Join() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!valid) return;
+    if (!valid || !allowed || busy || !participant.token) return;
     setBusy(true); setError("");
-    const { error: err } = await supabase.from("posts").insert({ session_id: s.id, title: v.title.trim(), subtitle: v.subtitle.trim(), description: v.description.trim(), color });
+    const { error: err } = await supabase.rpc("submit_session_post", { _session_id: s.id, _participant_token: participant.token, _title: v.title.trim(), _subtitle: v.subtitle.trim(), _description: v.description.trim(), _color: color });
+    await participant.count.refetch();
     setBusy(false);
-    if (err) setError("Invio non riuscito. La sessione potrebbe essere stata chiusa.");
+    if (err) setError(err.message.includes("SUBMISSION_LIMIT") ? "Hai già inviato il tuo contributo. Attendi lo sblocco dalla Regia." : "Invio non riuscito. La sessione potrebbe essere stata chiusa.");
     else setSent(true);
   };
 
@@ -102,7 +110,7 @@ function Join() {
           </div>
         </fieldset>
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={!valid || busy}>Invia in Anonimo</Button>
+        <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={!valid || !allowed || busy}>Invia in Anonimo</Button>
       </form>
     </Shell>
   );

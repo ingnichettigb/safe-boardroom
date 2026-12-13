@@ -40,3 +40,8 @@ use the editor.
 
 - Branding uses the shared Logo component on all screens and in projector overlays. Why: keep owner attribution consistent.
 - SpeechButton owns browser-native Italian speech with one active reader per page; cancel on unmount and content changes. Why: prevent overlapping or stale readings without external services.
+
+- Anonymous submissions go through submit_session_post; its private session_submissions ledger counts every accepted submission, even discarded posts. Why: enforce quota atomically without exposing pending content or trusting browser counters.
+- useParticipant stores only a per-session anonymous UUID in browser storage; persistent permissions and counts live in Cloud. Why: preserve anonymity and enforce quota across reloads.
+- Projector speech visibility and multiple-submission permissions live on sessions; discussed lives on posts and only owners update it. Why: synchronize trainer decisions without granting public moderation rights.
+- SpeechButton calls onRead on an active utterance start, never on stop or unsupported speech. Why: avoid marking unread notes as discussed.
