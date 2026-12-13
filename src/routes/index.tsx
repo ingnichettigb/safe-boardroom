@@ -86,7 +86,7 @@ function Sessions({ userId }: { userId: string }) {
   });
   return (
     <main className="min-h-screen bg-background">
-      <header className="flex items-center justify-between border-b px-6 py-4">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b px-6 py-4 sm:flex sm:justify-between">
         <Logo />
         <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}><LogOut className="h-4 w-4" /> Esci</Button>
       </header>

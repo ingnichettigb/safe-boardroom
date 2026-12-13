@@ -37,3 +37,6 @@ use the editor.
 - Classroom timer state lives on `sessions` (`timer_ends_at` while running, `timer_remaining_ms` while paused); clients compute the countdown locally. Why: one write per action, no per-second traffic.
 - The PDF summary is a print-only section in the regia page plus `window.print()`. Why: no PDF library, the browser's "Save as PDF" gives clean output.
 - Sign-up is disabled in Cloud Auth and the home page offers login only; new trainer accounts are created by the agent on request. Why: the owner wants a private, single-trainer app.
+
+- Branding uses the shared Logo component on all screens and in projector overlays. Why: keep owner attribution consistent.
+- SpeechButton owns browser-native Italian speech with one active reader per page; cancel on unmount and content changes. Why: prevent overlapping or stale readings without external services.

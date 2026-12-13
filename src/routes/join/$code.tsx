@@ -6,6 +6,7 @@ import { useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Logo } from "@/components/Logo";
 import { Label } from "@/components/ui/label";
 import { countWords, isValidSubmission, NOTE_COLORS, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
 
@@ -36,7 +37,7 @@ function Join() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (session.isLoading) return <div className="min-h-screen bg-background" />;
+  if (session.isLoading) return <Shell><p>Caricamento sessione…</p></Shell>;
   if (!s) return <Shell><p className="text-center text-lg">Sessione <b>{code}</b> non trovata. Controlla il codice sullo schermo.</p></Shell>;
 
   if (sent)
@@ -117,5 +118,5 @@ function Field({ id, label, count, children }: { id: string; label: string; coun
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="min-h-screen bg-background px-5 py-8"><div className="mx-auto max-w-md">{children}</div></main>;
+  return <main className="min-h-screen bg-background px-5 py-8"><div className="mx-auto max-w-md"><div className="mb-8"><Logo /></div>{children}</div></main>;
 }

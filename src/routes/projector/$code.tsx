@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { usePostCount, usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
 import { formatClock, noteColor, timerRemainingMs, type Post, type Session } from "@/lib/safeboard";
+import { Logo } from "@/components/Logo";
+import { SpeechButton } from "@/components/SpeechButton";
 import { useNow } from "@/hooks/use-now";
 
 export const Route = createFileRoute("/projector/$code")({
@@ -31,8 +33,8 @@ function Projector() {
   useEffect(() => setOrigin(window.location.origin), []);
   const joinUrl = `${origin}/join/${code}`;
 
-  if (session.isLoading) return <div className="min-h-screen bg-stage" />;
-  if (!s) return <div className="grid min-h-screen place-items-center bg-stage text-2xl text-foreground">Sessione non trovata</div>;
+  if (session.isLoading) return <div className="min-h-screen bg-stage"><ProjectorBrand /></div>;
+  if (!s) return <div className="grid min-h-screen place-items-center bg-stage text-2xl text-foreground"><ProjectorBrand />Sessione non trovata</div>;
 
   const approved = (posts.data ?? []).filter((p) => p.status === "approved").sort((a, b) => (a.approved_at ?? "").localeCompare(b.approved_at ?? ""));
   const featured = approved.find((p) => p.id === s.featured_post_id);
@@ -40,21 +42,23 @@ function Projector() {
   if (approved.length === 0)
     return (
       <>
+      <ProjectorBrand />
       <Countdown session={s} />
-      <main className="flex min-h-screen flex-col items-center justify-center bg-stage px-6 text-center text-foreground">
+      <main className="flex min-h-screen flex-col items-center justify-center bg-stage px-6 pb-24 text-center text-foreground">
         {s.title && <h1 className="mb-6 text-4xl font-bold">{s.title}</h1>}
         <p className="mb-8 text-2xl text-muted-foreground">Inquadra il QR code e invia il tuo contributo anonimo</p>
         <div className="rounded-3xl bg-paper p-6 shadow-2xl">{origin && <QRCodeSVG value={joinUrl} size={380} level="M" />}</div>
         <p className="mt-8 font-display text-7xl font-bold tracking-[0.25em]">{code}</p>
         <p className="mt-3 text-xl text-muted-foreground">{origin.replace(/^https?:\/\//, "")}/join/{code}</p>
         {s.locked && <p className="mt-6 rounded-full bg-destructive px-5 py-2 text-lg font-semibold text-destructive-foreground">Invii chiusi</p>}
-        <p className="fixed bottom-6 text-lg text-muted-foreground">Messaggi ricevuti in regia: {count.data ?? 0}</p>
+        <p className="fixed bottom-20 text-lg text-muted-foreground">Messaggi ricevuti in regia: {count.data ?? 0}</p>
       </main>
       </>
     );
 
   return (
-    <main className="min-h-screen bg-stage p-8 text-foreground">
+    <main className="min-h-screen bg-stage p-8 pb-24 text-foreground">
+      <ProjectorBrand />
       <Countdown session={s} />
       <header className={`mb-8 flex items-start justify-between gap-8 pr-56 ${timerRemainingMs(s, Date.now()) != null ? "pl-52" : ""}`}>
         <div>
@@ -72,6 +76,7 @@ function Projector() {
       {featured && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-stage/90 p-10 backdrop-blur-md animate-in fade-in zoom-in-95">
           <article className={`w-full max-w-5xl rounded-[2rem] ${noteColor(featured.color).bg} p-16 text-note-ink shadow-2xl`}>
+            <div className="mb-6"><SpeechButton post={featured} /></div>
             <h2 className="font-display text-7xl font-bold leading-tight">{featured.title}</h2>
             <p className="mt-4 text-4xl font-semibold opacity-80">{featured.subtitle}</p>
             <p className="mt-10 text-4xl leading-snug">{featured.description}</p>
@@ -82,10 +87,15 @@ function Projector() {
   );
 }
 
+function ProjectorBrand() {
+  return <div className="fixed bottom-4 left-4 right-4 z-[60] w-fit max-w-[calc(100%-2rem)] rounded-xl bg-stage px-3 py-2 text-foreground"><Logo /></div>;
+}
+
 function BoardNote({ post }: { post: Post }) {
   const c = noteColor(post.color);
   return (
     <article className={`rounded-2xl border-t-[10px] ${c.border} ${c.bg} p-6 text-note-ink shadow-xl animate-in fade-in slide-in-from-bottom-4`}>
+      <div className="mb-4"><SpeechButton post={post} /></div>
       <h3 className="font-display text-2xl font-bold leading-tight">{post.title}</h3>
       <p className="mt-1 text-lg font-semibold opacity-75">{post.subtitle}</p>
       <p className="mt-3 text-lg leading-relaxed">{post.description}</p>

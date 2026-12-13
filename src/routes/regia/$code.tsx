@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
 import { NoteCard } from "@/components/NoteCard";
 import { Logo } from "@/components/Logo";
+import { SpeechButton } from "@/components/SpeechButton";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -106,6 +107,7 @@ function Regia() {
                 )}
                 <NoteCard post={p} />
                 <div className="flex flex-wrap gap-2">
+                  <SpeechButton post={p} />
                   <Button size="sm" className="bg-success text-success-foreground hover:bg-success/90" onClick={() => approve(p)}><Check className="h-4 w-4" /> Approva e Proietta</Button>
                   <Button size="sm" variant="secondary" onClick={() => setEditing(p)}><Pencil className="h-4 w-4" /> Modifica</Button>
                   <Button size="sm" variant="destructive" onClick={() => discard(p)}><Trash2 className="h-4 w-4" /> Scarta</Button>
@@ -130,6 +132,7 @@ function Regia() {
                       {on ? <><X className="h-3 w-3" /> In Evidenza</> : <><Maximize2 className="h-3 w-3" /> Zoom</>}
                     </span>
                   </button>
+                  <div className="mt-2"><SpeechButton post={p} /></div>
                   <button type="button" onClick={() => discard(p)} className="absolute bottom-3 right-3 rounded-md p-1.5 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground" aria-label="Rimuovi dal proiettore"><Trash2 className="h-4 w-4" /></button>
                 </div>
               );
@@ -179,7 +182,7 @@ function PrintReport({ title, code, date, posts }: { title: string | null; code:
   return (
     <section className="hidden bg-paper p-8 text-note-ink print:block">
       <header className="mb-6 border-b-2 border-note-ink pb-4">
-        <p className="text-xs font-semibold uppercase tracking-widest">SafeBoard · Riepilogo della sessione {code}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest">SafeBoard By Ing. Nichetti Gian Battista · Riepilogo della sessione {code}</p>
         <h1 className="mt-1 text-3xl font-bold">{title ?? "Lezione senza titolo"}</h1>
         <p className="mt-1 text-sm">{new Date(date).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {posts.length} contributi approvati</p>
       </header>
