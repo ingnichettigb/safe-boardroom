@@ -1,10 +1,14 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SpeechButton } from "@/components/SpeechButton";
+import { italianVoices } from "@/lib/speech-voices";
 
 const post = { title: "Sicurezza", subtitle: "In aula", description: "Leggiamo il contributo." };
 let spoken: SpeechSynthesisUtterance[];
 const cancel = vi.fn();
+const voice = (name: string, lang = "it-IT", localService = true): SpeechSynthesisVoice => ({
+  name, lang, localService, default: false, voiceURI: name,
+});
 beforeEach(() => {
   spoken = [];
   cancel.mockClear();
@@ -21,6 +25,55 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("Lettura dei post-it", () => {
+  it("prefers Italian natural/neural voices over standard and other languages", () => {
+    const standard = voice("Italiano standard");
+    const natural = voice("Italiano Natural", "it-IT", false);
+    expect(italianVoices([voice("English Natural", "en-US"), standard, voice("Google italiano"), natural]).preferred).toBe(natural);
+    expect(italianVoices([standard, voice("Italiano Neural")]).preferred?.name).toBe("Italiano Neural");
+  });
+
+  it("uses online/Google Italian voices when no natural voice is exposed", () => {
+    const online = voice("Italiano Online", "it-IT", false);
+    expect(italianVoices([voice("Standard"), online]).preferred).toBe(online);
+    expect(italianVoices([voice("Standard"), voice("Google italiano")]).preferred?.name).toBe("Google italiano");
+  });
+
+  it("falls back to Italian standard, or lets the browser choose when no Italian voice exists", () => {
+    const standard = voice("Standard");
+    expect(italianVoices([voice("English", "en-US"), standard]).preferred).toBe(standard);
+    expect(italianVoices([voice("English", "en-US")]).preferred).toBeUndefined();
+    expect(italianVoices([]).preferred).toBeUndefined();
+  });
+
+  it("re-reads available voices on click and retries a failed natural voice once with standard", () => {
+    const standard = voice("Standard");
+    const natural = voice("Italiano Natural", "it-IT", false);
+    const getVoices = vi.fn().mockReturnValue([]);
+    vi.stubGlobal("speechSynthesis", { cancel, getVoices, speak: (u: SpeechSynthesisUtterance) => spoken.push(u) });
+    const onRead = vi.fn();
+    render(<SpeechButton post={post} onRead={onRead} />);
+    getVoices.mockReturnValue([standard, natural]);
+    fireEvent.click(screen.getByRole("button"));
+    expect(spoken[0]?.voice).toBe(natural);
+    act(() => spoken[0]?.onerror?.({ error: "network" } as SpeechSynthesisErrorEvent));
+    expect(spoken[1]?.voice).toBe(standard);
+    act(() => spoken[0]?.onend?.({} as SpeechSynthesisEvent));
+    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+    act(() => spoken[1]?.onstart?.({} as SpeechSynthesisEvent));
+    expect(onRead).toHaveBeenCalledTimes(1);
+    act(() => spoken[1]?.onerror?.({ error: "synthesis-failed" } as SpeechSynthesisErrorEvent));
+    expect(spoken).toHaveLength(2);
+    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("does not retry when the user interrupts speech", () => {
+    vi.stubGlobal("speechSynthesis", { cancel, getVoices: () => [voice("Standard"), voice("Natural", "it-IT", false)], speak: (u: SpeechSynthesisUtterance) => spoken.push(u) });
+    render(<SpeechButton post={post} />);
+    fireEvent.click(screen.getByRole("button"));
+    act(() => spoken[0]?.onerror?.({ error: "interrupted" } as SpeechSynthesisErrorEvent));
+    expect(spoken).toHaveLength(1);
+  });
+
   it("marks a post only when speech actually starts, not when interrupted", () => {
     const onRead = vi.fn();
     render(<SpeechButton post={post} onRead={onRead} />);

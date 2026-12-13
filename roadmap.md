@@ -1,4 +1,5 @@
 # Attività
+- [x] Preferenza per voci italiane naturali con ritorno automatico alla voce standard; test selezione ed errori.
 - [x] Limite a un contributo anonimo per browser e sessione, con sblocco invii multipli dalla Regia.
 - [x] Controllo dalla Regia del pulsante Leggi sul Proiettore, anche nello zoom.
 - [x] Post-it già discussi: doppio bordo verde, riconoscimento automatico e comando manuale.

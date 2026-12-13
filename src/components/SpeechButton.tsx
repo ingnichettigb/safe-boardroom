@@ -2,6 +2,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Post } from "@/lib/safeboard";
+import { italianVoices } from "@/lib/speech-voices";
 
 // One active reader per screen, shared by cards and the featured overlay.
 let active: string | null = null;
@@ -41,20 +42,41 @@ export function SpeechButton({ post, onRead }: { post: Pick<Post, "title" | "sub
     update(null);
     synth.cancel();
     if (wasReading) return;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "it-IT";
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("it"));
-    if (voice) utterance.voice = voice;
-    utterance.onstart = () => { if (active === id && playback === ticket) onRead?.(); };
-    utterance.onend = () => { if (active === id && playback === ticket) update(null); };
-    utterance.onerror = (event) => {
-      if (active !== id || playback !== ticket) return;
-      update(null);
-      if (event.error !== "canceled" && event.error !== "interrupted") toast.error("Lettura non disponibile. Controlla le voci e l’audio del dispositivo.");
+    const { preferred, standard } = italianVoices(synth.getVoices());
+    let attempt = 0;
+    let marked = false;
+    const speak = (voice: SpeechSynthesisVoice | undefined, fallback: boolean) => {
+      const currentAttempt = ++attempt;
+      const isCurrent = () => active === id && playback === ticket && attempt === currentAttempt;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "it-IT";
+      if (voice) utterance.voice = voice;
+      const fail = () => {
+        if (!isCurrent()) return;
+        if (!fallback && preferred && preferred !== standard) {
+          // Invalidate callbacks before canceling the failed online voice.
+          ++attempt;
+          synth.cancel();
+          speak(standard, true);
+          return;
+        }
+        update(null);
+        toast.error("Lettura non disponibile. Controlla le voci e l’audio del dispositivo.");
+      };
+      utterance.onstart = () => {
+        if (isCurrent() && !marked) { marked = true; onRead?.(); }
+      };
+      utterance.onend = () => { if (isCurrent()) update(null); };
+      utterance.onerror = (event) => {
+        if (!isCurrent()) return;
+        if (event.error === "canceled" || event.error === "interrupted") update(null);
+        else fail();
+      };
+      try { synth.speak(utterance); }
+      catch { fail(); }
     };
     update(id);
-    try { synth.speak(utterance); }
-    catch { update(null); toast.error("Lettura non disponibile su questo dispositivo."); }
+    speak(preferred, false);
   };
 
   return (

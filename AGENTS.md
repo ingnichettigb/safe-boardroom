@@ -45,3 +45,4 @@ use the editor.
 - useParticipant stores only a per-session anonymous UUID in browser storage; persistent permissions and counts live in Cloud. Why: preserve anonymity and enforce quota across reloads.
 - Projector speech visibility and multiple-submission permissions live on sessions; discussed lives on posts and only owners update it. Why: synchronize trainer decisions without granting public moderation rights.
 - SpeechButton calls onRead on an active utterance start, never on stop or unsupported speech. Why: avoid marking unread notes as discussed.
+- Voice ranking lives in src/lib/speech-voices.ts: prefer Italian Natural/Neural then Online/Google, falling back to local Italian or browser default; SpeechButton retries once on voice failure. Why: improve available voice quality without external services or retry loops.
