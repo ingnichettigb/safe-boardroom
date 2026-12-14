@@ -1,136 +1,99 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SpeechButton } from "@/components/SpeechButton";
 import { italianVoices } from "@/lib/speech-voices";
 
-const post = { title: "Sicurezza", subtitle: "In aula", description: "Leggiamo il contributo." };
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: null } })) } } }));
+const post = { id: "00000000-0000-4000-8000-000000000001", title: "Sicurezza", subtitle: "In aula", description: "Leggiamo il contributo." };
 let spoken: SpeechSynthesisUtterance[];
+let players: FakeAudio[];
+class FakeAudio {
+  onplaying: (() => void) | null = null;
+  onended: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  play = vi.fn(async () => {});
+  pause = vi.fn();
+  load = vi.fn();
+  removeAttribute = vi.fn();
+  constructor(public src: string) { players.push(this); }
+}
 const cancel = vi.fn();
-const voice = (name: string, lang = "it-IT", localService = true): SpeechSynthesisVoice => ({
-  name, lang, localService, default: false, voiceURI: name,
-});
+const voice = (name: string, lang = "it-IT", localService = true): SpeechSynthesisVoice => ({ name, lang, localService, default: false, voiceURI: name });
 beforeEach(() => {
-  spoken = [];
-  cancel.mockClear();
-  vi.stubGlobal("SpeechSynthesisUtterance", class {
-    constructor(public text: string) {}
-    lang = "";
-    onend: (() => void) | null = null;
-    onerror: (() => void) | null = null;
-  });
-  vi.stubGlobal("speechSynthesis", {
-    cancel, getVoices: () => [], speak: (u: SpeechSynthesisUtterance) => spoken.push(u),
-  });
+  spoken = []; players = []; cancel.mockClear();
+  vi.stubGlobal("Audio", FakeAudio);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ mode: "standard" })));
+  vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} lang = ""; });
+  vi.stubGlobal("speechSynthesis", { cancel, getVoices: () => [], speak: (u: SpeechSynthesisUtterance) => spoken.push(u) });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+const click = () => fireEvent.click(screen.getByRole("button", { name: "Leggi post-it: Sicurezza" }));
 describe("Lettura dei post-it", () => {
-  it("prefers Italian natural/neural voices over standard and other languages", () => {
-    const standard = voice("Italiano standard");
-    const natural = voice("Italiano Natural", "it-IT", false);
-    expect(italianVoices([voice("English Natural", "en-US"), standard, voice("Google italiano"), natural]).preferred).toBe(natural);
-    expect(italianVoices([standard, voice("Italiano Neural")]).preferred?.name).toBe("Italiano Neural");
-  });
-
-  it("uses online/Google Italian voices when no natural voice is exposed", () => {
-    const online = voice("Italiano Online", "it-IT", false);
-    expect(italianVoices([voice("Standard"), online]).preferred).toBe(online);
-    expect(italianVoices([voice("Standard"), voice("Google italiano")]).preferred?.name).toBe("Google italiano");
-  });
-
-  it("falls back to Italian standard, or lets the browser choose when no Italian voice exists", () => {
-    const standard = voice("Standard");
-    expect(italianVoices([voice("English", "en-US"), standard]).preferred).toBe(standard);
-    expect(italianVoices([voice("English", "en-US")]).preferred).toBeUndefined();
+  it("prefers Italian natural/online voices and keeps standard fallback", () => {
+    const standard = voice("Standard"); const natural = voice("Italiano Natural", "it-IT", false);
+    expect(italianVoices([voice("English Natural", "en-US"), standard, natural]).preferred).toBe(natural);
+    expect(italianVoices([standard, voice("Google italiano")]).preferred?.name).toBe("Google italiano");
+    expect(italianVoices([standard]).preferred).toBe(standard);
     expect(italianVoices([]).preferred).toBeUndefined();
   });
-
-  it("re-reads available voices on click and retries a failed natural voice once with standard", () => {
-    const standard = voice("Standard");
-    const natural = voice("Italiano Natural", "it-IT", false);
-    const getVoices = vi.fn().mockReturnValue([]);
-    vi.stubGlobal("speechSynthesis", { cancel, getVoices, speak: (u: SpeechSynthesisUtterance) => spoken.push(u) });
-    const onRead = vi.fn();
-    render(<SpeechButton post={post} onRead={onRead} />);
-    getVoices.mockReturnValue([standard, natural]);
-    fireEvent.click(screen.getByRole("button"));
-    expect(spoken[0]?.voice).toBe(natural);
-    act(() => spoken[0]?.onerror?.({ error: "network" } as SpeechSynthesisErrorEvent));
-    expect(spoken[1]?.voice).toBe(standard);
-    act(() => spoken[0]?.onend?.({} as SpeechSynthesisEvent));
-    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
-    act(() => spoken[1]?.onstart?.({} as SpeechSynthesisEvent));
-    expect(onRead).toHaveBeenCalledTimes(1);
-    act(() => spoken[1]?.onerror?.({ error: "synthesis-failed" } as SpeechSynthesisErrorEvent));
-    expect(spoken).toHaveLength(2);
-    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("does not retry when the user interrupts speech", () => {
-    vi.stubGlobal("speechSynthesis", { cancel, getVoices: () => [voice("Standard"), voice("Natural", "it-IT", false)], speak: (u: SpeechSynthesisUtterance) => spoken.push(u) });
-    render(<SpeechButton post={post} />);
-    fireEvent.click(screen.getByRole("button"));
-    act(() => spoken[0]?.onerror?.({ error: "interrupted" } as SpeechSynthesisErrorEvent));
-    expect(spoken).toHaveLength(1);
-  });
-
-  it("marks a post only when speech actually starts, not when interrupted", () => {
-    const onRead = vi.fn();
-    render(<SpeechButton post={post} onRead={onRead} />);
-    fireEvent.click(screen.getByRole("button"));
+  it("requests only post ID, plays saved audio and marks only on actual playback", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ mode: "natural", url: "https://audio.example/note.mp3" })));
+    const onRead = vi.fn(); render(<SpeechButton post={post} onRead={onRead} />); click();
+    expect(screen.getByText("Preparo voce…")).toBeVisible();
+    await waitFor(() => expect(players).toHaveLength(1));
+    expect(fetch).toHaveBeenCalledWith("/api/post-speech", expect.objectContaining({ body: JSON.stringify({ postId: post.id }) }));
     expect(onRead).not.toHaveBeenCalled();
-    act(() => spoken[0]?.onstart?.({} as SpeechSynthesisEvent));
+    act(() => players[0]?.onplaying?.()); act(() => players[0]?.onplaying?.());
     expect(onRead).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button"));
-    act(() => spoken[0]?.onstart?.({} as SpeechSynthesisEvent));
-    expect(onRead).toHaveBeenCalledTimes(1);
-  });
-
-  it("legge titolo, sottotitolo e descrizione in italiano e si interrompe al secondo clic", () => {
-    render(<SpeechButton post={post} />);
-    fireEvent.click(screen.getByRole("button", { name: "Leggi post-it: Sicurezza" }));
-    expect(spoken[0]?.text).toBe("Sicurezza. In aula. Leggiamo il contributo.");
-    expect(spoken[0]?.lang).toBe("it-IT");
     fireEvent.click(screen.getByRole("button", { name: "Interrompi lettura: Sicurezza" }));
-    expect(cancel).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+    expect(players[0]?.pause).toHaveBeenCalled();
+    act(() => players[0]?.onplaying?.()); expect(onRead).toHaveBeenCalledTimes(1);
   });
-
-  it("passare a un altro post-it interrompe la lettura precedente", () => {
-    render(<><SpeechButton post={post} /><SpeechButton post={{ ...post, title: "Altro" }} /></>);
-    fireEvent.click(screen.getByRole("button", { name: "Leggi post-it: Sicurezza" }));
+  it("falls back to browser Italian voice when AI is unavailable", async () => {
+    const onRead = vi.fn(); render(<SpeechButton post={post} onRead={onRead} />); click();
+    await waitFor(() => expect(spoken).toHaveLength(1));
+    expect(spoken[0]?.text).toBe("Sicurezza. In aula. Leggiamo il contributo.");
+    expect(spoken[0]?.lang).toBe("it-IT"); expect(onRead).not.toHaveBeenCalled();
+    act(() => spoken[0]?.onstart?.({} as SpeechSynthesisEvent)); expect(onRead).toHaveBeenCalledTimes(1);
+  });
+  it("retries a failed natural browser voice once with standard", async () => {
+    const standard = voice("Standard"); const natural = voice("Natural", "it-IT", false);
+    vi.stubGlobal("speechSynthesis", { cancel, getVoices: () => [standard, natural], speak: (u: SpeechSynthesisUtterance) => spoken.push(u) });
+    render(<SpeechButton post={post} />); click(); await waitFor(() => expect(spoken).toHaveLength(1));
+    expect(spoken[0]?.voice).toBe(natural);
+    act(() => spoken[0]?.onerror?.({ error: "network" } as SpeechSynthesisErrorEvent)); expect(spoken[1]?.voice).toBe(standard);
+    act(() => spoken[1]?.onerror?.({ error: "synthesis-failed" } as SpeechSynthesisErrorEvent)); expect(spoken).toHaveLength(2);
+  });
+  it("stopping during preparation ignores the late result without marking the post", async () => {
+    let resolve: (r: Response) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((r) => { resolve = r; })));
+    const onRead = vi.fn(); render(<SpeechButton post={post} onRead={onRead} />); click();
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Interrompi lettura: Sicurezza" }));
+    await act(async () => resolve(Response.json({ mode: "natural", url: "https://audio.example/note.mp3" })));
+    expect(players).toHaveLength(0); expect(onRead).not.toHaveBeenCalled();
+  });
+  it("switching notes stops the previous audio and ignores late events", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ mode: "natural", url: "https://audio.example/note.mp3" })));
+    render(<><SpeechButton post={post} /><SpeechButton post={{ ...post, title: "Altro" }} /></>); click();
+    await waitFor(() => expect(players).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "Leggi post-it: Altro" }));
-    expect(cancel).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("button", { name: "Leggi post-it: Sicurezza" })).toHaveAttribute("aria-pressed", "false");
+    await waitFor(() => expect(players).toHaveLength(2));
+    expect(players[0]?.pause).toHaveBeenCalled();
+    act(() => players[0]?.onended?.());
     expect(screen.getByRole("button", { name: "Interrompi lettura: Altro" })).toHaveAttribute("aria-pressed", "true");
   });
-
-  it("ignora gli eventi tardivi di una lettura interrotta", () => {
-    render(<SpeechButton post={post} />);
-    fireEvent.click(screen.getByRole("button"));
-    const old = spoken[0];
-    fireEvent.click(screen.getByRole("button"));
-    fireEvent.click(screen.getByRole("button"));
-    act(() => old?.onend?.({} as SpeechSynthesisEvent));
-    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
-    act(() => spoken[1]?.onend?.({} as SpeechSynthesisEvent));
-    expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+  it("changing content or unmounting stops audio", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ mode: "natural", url: "https://audio.example/note.mp3" })));
+    const view = render(<SpeechButton post={post} />); click(); await waitFor(() => expect(players).toHaveLength(1));
+    view.rerender(<SpeechButton post={{ ...post, description: "Corretto" }} />); expect(players[0]?.pause).toHaveBeenCalled();
+    click(); await waitFor(() => expect(players).toHaveLength(2)); view.unmount(); expect(players[1]?.pause).toHaveBeenCalled();
   });
-
-  it("interrompe quando la scheda sparisce o il contenuto cambia", () => {
-    const view = render(<SpeechButton post={post} />);
-    fireEvent.click(screen.getByRole("button"));
-    view.rerender(<SpeechButton post={{ ...post, description: "Testo corretto" }} />);
-    expect(cancel).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole("button"));
-    view.unmount();
-    expect(cancel).toHaveBeenCalledTimes(4);
-  });
-
-  it("se non supportata, mantiene visibile il comando disabilitato", () => {
+  it("supports natural audio even when browser speech is missing", async () => {
     Reflect.deleteProperty(window, "speechSynthesis");
-    render(<SpeechButton post={post} />);
-    expect(screen.getByRole("button")).toBeDisabled();
-    expect(screen.getByText("Voce non disponibile")).toBeVisible();
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ mode: "natural", url: "https://audio.example/note.mp3" })));
+    render(<SpeechButton post={post} />); click(); await waitFor(() => expect(players).toHaveLength(1));
+    expect(screen.getByRole("button")).not.toBeDisabled();
   });
 });

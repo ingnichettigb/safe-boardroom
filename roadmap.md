@@ -7,3 +7,6 @@
 
 - [x] Numerazione coerente dei post pubblicati in Regia, Proiettore, zoom e stampa.
 - [x] Test dell’ordine progressivo e verifica visiva delle schermate.
+
+- [x] Lettura naturale Lovable AI con audio salvati, accesso verificato e alternativa standard.
+- [x] Test dei comandi, generazione reale e riascolto senza nuova generazione.

@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      post_speech_audio: {
+        Row: {
+          cache_key: string
+          created_at: string
+          object_path: string | null
+          post_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          cache_key: string
+          created_at?: string
+          object_path?: string | null
+          post_id: string
+          state?: string
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          object_path?: string | null
+          post_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_speech_audio_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           approved_at: string | null

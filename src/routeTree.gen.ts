@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPostSpeechRouteImport } from './routes/api/post-speech'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
 import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
 import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
@@ -17,6 +18,11 @@ import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPostSpeechRoute = ApiPostSpeechRouteImport.update({
+  id: '/api/post-speech',
+  path: '/api/post-speech',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
@@ -37,12 +43,14 @@ const RegiaCodeRoute = RegiaCodeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/post-speech': typeof ApiPostSpeechRoute
   '/join/$code': typeof JoinCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/post-speech': typeof ApiPostSpeechRoute
   '/join/$code': typeof JoinCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
@@ -50,20 +58,38 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/post-speech': typeof ApiPostSpeechRoute
   '/join/$code': typeof JoinCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/join/$code' | '/projector/$code' | '/regia/$code'
+  fullPaths:
+    | '/'
+    | '/api/post-speech'
+    | '/join/$code'
+    | '/projector/$code'
+    | '/regia/$code'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/join/$code' | '/projector/$code' | '/regia/$code'
-  id: '__root__' | '/' | '/join/$code' | '/projector/$code' | '/regia/$code'
+  to:
+    | '/'
+    | '/api/post-speech'
+    | '/join/$code'
+    | '/projector/$code'
+    | '/regia/$code'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/post-speech'
+    | '/join/$code'
+    | '/projector/$code'
+    | '/regia/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPostSpeechRoute: typeof ApiPostSpeechRoute
   JoinCodeRoute: typeof JoinCodeRoute
   ProjectorCodeRoute: typeof ProjectorCodeRoute
   RegiaCodeRoute: typeof RegiaCodeRoute
@@ -76,6 +102,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/post-speech': {
+      id: '/api/post-speech'
+      path: '/api/post-speech'
+      fullPath: '/api/post-speech'
+      preLoaderRoute: typeof ApiPostSpeechRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$code': {
@@ -104,6 +137,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPostSpeechRoute: ApiPostSpeechRoute,
   JoinCodeRoute: JoinCodeRoute,
   ProjectorCodeRoute: ProjectorCodeRoute,
   RegiaCodeRoute: RegiaCodeRoute,

@@ -40,10 +40,13 @@ use the editor.
 - Sign-up is disabled in Cloud Auth and the home page offers login only; new trainer accounts are created by the agent on request. Why: the owner wants a private, single-trainer app.
 
 - Branding uses the shared Logo component on all screens and in projector overlays. Why: keep owner attribution consistent.
-- SpeechButton owns browser-native Italian speech with one active reader per page; cancel on unmount and content changes. Why: prevent overlapping or stale readings without external services.
+- SpeechButton owns one active reader per page (saved AI audio first, browser speech fallback); stop on unmount and content changes. Why: prevent overlapping or stale readings.
 
 - Anonymous submissions go through submit_session_post; its private session_submissions ledger counts every accepted submission, even discarded posts. Why: enforce quota atomically without exposing pending content or trusting browser counters.
 - useParticipant stores only a per-session anonymous UUID in browser storage; persistent permissions and counts live in Cloud. Why: preserve anonymity and enforce quota across reloads.
 - Projector speech visibility and multiple-submission permissions live on sessions; discussed lives on posts and only owners update it. Why: synchronize trainer decisions without granting public moderation rights.
-- SpeechButton calls onRead on an active utterance start, never on stop or unsupported speech. Why: avoid marking unread notes as discussed.
-- Voice ranking lives in src/lib/speech-voices.ts: prefer Italian Natural/Neural then Online/Google, falling back to local Italian or browser default; SpeechButton retries once on voice failure. Why: improve available voice quality without external services or retry loops.
+- SpeechButton calls onRead only on active audio playing or browser utterance start, never during preparation or stop. Why: avoid marking unread notes as discussed.
+- Voice ranking lives in src/lib/speech-voices.ts: prefer Italian Natural/Neural then Online/Google, falling back to local Italian or browser default; SpeechButton retries once on voice failure. Why: improve fallback voice quality without retry loops.
+
+- Natural speech uses the official AI Gateway SDK on the server; only session owners generate from stored post text, public projectors may replay approved visible audio. Why: protect pending content and workspace credits.
+- Audio cache leases live in post_speech_audio and bytes in the private post-speech bucket; content hashes invalidate edits and unique leases prevent duplicate generation. Why: reuse riascolti across views and never automatically rebill failed/ambiguous requests.
