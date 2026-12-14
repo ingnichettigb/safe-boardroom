@@ -1,6 +1,7 @@
 import { noteColor, type Post } from "@/lib/safeboard";
+import { PostNumber } from "@/components/PostNumber";
 
-export function NoteCard({ post, size = "md" }: { post: Pick<Post, "title" | "subtitle" | "description" | "color">; size?: "md" | "lg" }) {
+export function NoteCard({ post, size = "md", number }: { post: Pick<Post, "title" | "subtitle" | "description" | "color">; size?: "md" | "lg"; number?: number }) {
   const c = noteColor(post.color);
   const big = size === "lg";
   return (
@@ -9,6 +10,7 @@ export function NoteCard({ post, size = "md" }: { post: Pick<Post, "title" | "su
       <h3 className={`font-display font-bold leading-tight ${big ? "text-3xl" : "text-lg"}`}>{post.title}</h3>
       <p className={`mt-1 font-medium text-muted-foreground ${big ? "text-xl" : "text-sm"}`}>{post.subtitle}</p>
       <p className={`mt-3 leading-relaxed ${big ? "text-lg" : "text-sm"}`}>{post.description}</p>
+      {number !== undefined && <PostNumber number={number} />}
     </article>
   );
 }

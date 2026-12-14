@@ -48,6 +48,15 @@ export type Post = {
   color: string; status: string; created_at: string; approved_at: string | null;
   discussed: boolean;
 };
+export type NumberedPost = Post & { publication_number: number };
+
+// Shared ordering keeps the trainer, projector, zoom and report in agreement.
+export function numberedApprovedPosts(posts: readonly Post[]): NumberedPost[] {
+  return posts.filter((p) => p.status === "approved")
+    .sort((a, b) => (a.approved_at ?? "").localeCompare(b.approved_at ?? "") || a.id.localeCompare(b.id))
+    .map((post, index) => ({ ...post, publication_number: index + 1 }));
+}
+
 export type Session = {
   id: string; code: string; title: string | null; owner_id: string; locked: boolean;
   featured_post_id: string | null; created_at: string;

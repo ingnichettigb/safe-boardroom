@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
 import { NoteCard } from "@/components/NoteCard";
+import { PostNumber } from "@/components/PostNumber";
 import { Logo } from "@/components/Logo";
 import { SpeechButton } from "@/components/SpeechButton";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post } from "@/lib/safeboard";
+import { numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/regia/$code")({
   head: ({ params }) => ({
@@ -53,7 +54,7 @@ function Regia() {
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["posts", s.id] }); qc.invalidateQueries({ queryKey: ["session", code] }); };
   const pending = posts.data?.filter((p) => p.status === "pending") ?? [];
-  const approved = (posts.data?.filter((p) => p.status === "approved") ?? []).sort((a, b) => (a.approved_at ?? "").localeCompare(b.approved_at ?? ""));
+  const approved = numberedApprovedPosts(posts.data ?? []);
 
   const approve = async (p: Post) => {
     const { error } = await supabase.from("posts").update({ status: "approved", approved_at: new Date().toISOString() }).eq("id", p.id);
@@ -151,7 +152,7 @@ function Regia() {
               return (
                 <div key={p.id} className="group relative">
                   <button type="button" onClick={() => toggleFeature(p)} className={`block w-full rounded-2xl text-left ring-offset-4 ring-offset-background transition ${p.discussed ? "discussed-note" : ""} ${on ? "ring-4 ring-primary" : "hover:ring-2 hover:ring-ring"}`}>
-                    <NoteCard post={p} />
+                    <NoteCard post={p} number={p.publication_number} />
                     <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
                       {on ? <><X className="h-3 w-3" /> In Evidenza</> : <><Maximize2 className="h-3 w-3" /> Zoom</>}
                     </span>
@@ -206,7 +207,7 @@ function EditDialog({ post, onClose, onSaved }: { post: Post; onClose: () => voi
   );
 }
 
-function PrintReport({ title, code, date, posts }: { title: string | null; code: string; date: string; posts: Post[] }) {
+function PrintReport({ title, code, date, posts }: { title: string | null; code: string; date: string; posts: NumberedPost[] }) {
   return (
     <section className="hidden bg-paper p-8 text-note-ink print:block">
       <header className="mb-6 border-b-2 border-note-ink pb-4">
@@ -215,14 +216,14 @@ function PrintReport({ title, code, date, posts }: { title: string | null; code:
         <p className="mt-1 text-sm">{new Date(date).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {posts.length} contributi approvati</p>
       </header>
       <ol className="grid grid-cols-2 gap-4">
-        {posts.map((p, i) => {
+        {posts.map((p) => {
           const c = noteColor(p.color);
           return (
-            <li key={p.id} className={`break-inside-avoid rounded-lg border-l-8 ${c.border} border border-note-ink/20 p-4`}>
-              <p className="text-xs font-semibold opacity-60">#{i + 1}</p>
+            <li key={p.id} className={`flex flex-col break-inside-avoid rounded-lg border-l-8 ${c.border} border border-note-ink/20 p-4`}>
               <h2 className="text-lg font-bold leading-tight">{p.title}</h2>
               <p className="text-sm font-semibold opacity-75">{p.subtitle}</p>
               <p className="mt-2 text-sm leading-relaxed">{p.description}</p>
+              <PostNumber number={p.publication_number} />
             </li>
           );
         })}

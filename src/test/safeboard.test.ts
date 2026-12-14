@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { countWords, wordCountState, generateSessionCode, isValidSubmission } from "@/lib/safeboard";
+import { countWords, wordCountState, generateSessionCode, isValidSubmission, numberedApprovedPosts, type Post } from "@/lib/safeboard";
+
+describe("publication numbering", () => {
+  const post = (id: string, status: string, approved_at: string | null): Post => ({
+    id, status, approved_at, session_id: "session", title: id, subtitle: "S", description: "D",
+    color: "yellow", created_at: "2026-12-14T07:00:00Z", discussed: false,
+  });
+  it("starts at 1 and follows approval order, not incoming order", () => {
+    const posts = [post("second", "approved", "2026-12-14T07:02:00Z"), post("first", "approved", "2026-12-14T07:01:00Z")];
+    expect(numberedApprovedPosts(posts).map((p) => [p.id, p.publication_number])).toEqual([["first", 1], ["second", 2]]);
+    expect(posts[0]?.id).toBe("second");
+  });
+  it("does not number pending posts or use them in the count", () => {
+    expect(numberedApprovedPosts([post("pending", "pending", null), post("published", "approved", "2026-12-14T07:01:00Z")])
+      .map((p) => [p.id, p.publication_number])).toEqual([["published", 1]]);
+    expect(numberedApprovedPosts([])).toEqual([]);
+  });
+  it("keeps numbers consistent when clients receive tied approvals in different order", () => {
+    const posts = [post("b", "approved", "2026-12-14T07:01:00Z"), post("a", "approved", "2026-12-14T07:01:00Z")];
+    expect(numberedApprovedPosts(posts)).toEqual(numberedApprovedPosts([...posts].reverse()));
+  });
+});
 
 describe("safeboard rules", () => {
   it("counts words", () => { expect(countWords("  uno due\n tre ")).toBe(3); expect(countWords("")).toBe(0); });

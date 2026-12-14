@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { usePostCount, usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
-import { formatClock, noteColor, timerRemainingMs, type Post, type Session } from "@/lib/safeboard";
+import { numberedApprovedPosts, formatClock, noteColor, timerRemainingMs, type Post, type NumberedPost, type Session } from "@/lib/safeboard";
+import { PostNumber } from "@/components/PostNumber";
 import { Logo } from "@/components/Logo";
 import { SpeechButton } from "@/components/SpeechButton";
 import { useNow } from "@/hooks/use-now";
@@ -42,7 +43,7 @@ function Projector() {
   if (session.isLoading) return <div className="min-h-screen bg-stage"><ProjectorBrand /></div>;
   if (!s) return <div className="grid min-h-screen place-items-center bg-stage text-2xl text-foreground"><ProjectorBrand />Sessione non trovata</div>;
 
-  const approved = (posts.data ?? []).filter((p) => p.status === "approved").sort((a, b) => (a.approved_at ?? "").localeCompare(b.approved_at ?? ""));
+  const approved = numberedApprovedPosts(posts.data ?? []);
   const featured = approved.find((p) => p.id === s.featured_post_id);
   const markRead = async (post: Post) => {
     if (user?.id !== s.owner_id || post.discussed) return;
@@ -92,6 +93,7 @@ function Projector() {
             <h2 className="font-display text-7xl font-bold leading-tight">{featured.title}</h2>
             <p className="mt-4 text-4xl font-semibold opacity-80">{featured.subtitle}</p>
             <p className="mt-10 text-4xl leading-snug">{featured.description}</p>
+            <PostNumber number={featured.publication_number} large />
           </article>
         </div>
       )}
@@ -103,14 +105,15 @@ function ProjectorBrand() {
   return <div className="fixed bottom-4 left-4 right-4 z-[60] w-fit max-w-[calc(100%-2rem)] rounded-xl bg-stage px-3 py-2 text-foreground"><Logo /></div>;
 }
 
-function BoardNote({ post, speechVisible, onRead }: { post: Post; speechVisible: boolean; onRead: () => void }) {
+function BoardNote({ post, speechVisible, onRead }: { post: NumberedPost; speechVisible: boolean; onRead: () => void }) {
   const c = noteColor(post.color);
   return (
-    <article className={`rounded-2xl border-t-[10px] ${c.border} ${c.bg} p-6 text-note-ink shadow-xl animate-in fade-in slide-in-from-bottom-4`}>
+    <article className={`flex flex-col rounded-2xl border-t-[10px] ${c.border} ${c.bg} p-6 text-note-ink shadow-xl animate-in fade-in slide-in-from-bottom-4`}>
       {speechVisible && <div className="mb-4"><SpeechButton post={post} onRead={onRead} /></div>}
       <h3 className="font-display text-2xl font-bold leading-tight">{post.title}</h3>
       <p className="mt-1 text-lg font-semibold opacity-75">{post.subtitle}</p>
       <p className="mt-3 text-lg leading-relaxed">{post.description}</p>
+      <PostNumber number={post.publication_number} />
     </article>
   );
 }

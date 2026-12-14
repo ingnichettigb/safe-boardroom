@@ -4,3 +4,6 @@
 - [x] Controllo dalla Regia del pulsante Leggi sul Proiettore, anche nello zoom.
 - [x] Post-it già discussi: doppio bordo verde, riconoscimento automatico e comando manuale.
 - [x] Test delle regole, verifica a schermo e salvataggio delle modifiche.
+
+- [x] Numerazione coerente dei post pubblicati in Regia, Proiettore, zoom e stampa.
+- [x] Test dell’ordine progressivo e verifica visiva delle schermate.
