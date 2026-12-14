@@ -1,5 +1,5 @@
 # Attività
-- [ ] Voce Brian: in attesa della scelta del proprietario; non inclusa nelle voci autorizzate di Lovable AI. Nessuna sostituzione automatica.
+- [x] Voce Sawyer scelta dal proprietario come alternativa disponibile a Brian; generazione solo al clic e cache distinta per voce.
 - [x] Preferenza per voci italiane naturali con ritorno automatico alla voce standard; test selezione ed errori.
 - [x] Limite a un contributo anonimo per browser e sessione, con sblocco invii multipli dalla Regia.
 - [x] Controllo dalla Regia del pulsante Leggi sul Proiettore, anche nello zoom.

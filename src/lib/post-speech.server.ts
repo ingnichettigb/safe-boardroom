@@ -6,7 +6,7 @@ import { speechAccess, speechText } from "./post-speech";
 
 const input = z.object({ postId: z.string().uuid() });
 const model = "elevenlabs/eleven_v3";
-const voice = "hpp4J3VqNfWAUOO0d1Us";
+const voice = "8dEUmyPMdDdK91vboYih"; // Sawyer — Midnight Storyteller
 const bucket = "post-speech";
 const reply = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
