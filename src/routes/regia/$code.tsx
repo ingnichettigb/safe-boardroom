@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, Check, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
+import { RegiaGuide } from "@/components/RegiaGuide";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
@@ -100,9 +101,11 @@ function Regia() {
             <Switch checked={s.locked} onCheckedChange={toggleLock} aria-label="Blocca nuovi invii" /> Blocca nuovi invii
           </label>
           <Button variant="secondary" onClick={() => window.print()} disabled={approved.length === 0}><FileDown className="h-4 w-4" /> Scarica Riepilogo (PDF / Stampa)</Button>
-          <Button asChild>
-            <a href={`/projector/${s.code}`} target="_blank" rel="noopener"><MonitorUp className="h-4 w-4" /> Apri Schermo Proiettore</a>
+          <Button onClick={() => { const w = window.open(`/projector/${s.code}`, `safeboard-lim-${s.code}`, "popup,width=1280,height=800"); if (!w) toast.error("Il browser ha bloccato la finestra: consenti i popup per questo sito."); else w.focus(); }}><MonitorUp className="h-4 w-4" /> Proietta su LIM (Nuova Finestra)</Button>
+          <Button variant="outline" asChild>
+            <a href={`/projector/${s.code}`} target="_blank" rel="noopener"><Maximize2 className="h-4 w-4" /> Vedi Proiettore in Scheda</a>
           </Button>
+          <RegiaGuide />
         </div>
       </header>
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-b bg-card/40 px-6 py-4">
