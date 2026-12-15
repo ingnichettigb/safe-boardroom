@@ -31,6 +31,10 @@ export function RegiaGuide() {
             <h3 className="font-semibold">4. Controlla senza girarti</h3>
             <p>La colonna <strong>Pubblicati sul Proiettore</strong> mostra già i post approvati. Per una copia identica della LIM clicca <strong>Vedi Proiettore in Scheda</strong>: si apre tra le schede del portatile e si aggiorna in tempo reale.</p>
           </section>
+          <section>
+            <h3 className="font-semibold">5. A fine lezione: torna a Duplica</h3>
+            <p>Chiudi la finestra del proiettore, premi di nuovo <K>Windows</K> + <K>P</K> e scegli <strong>Duplica</strong>: il portatile torna a mostrare tutto su un solo schermo. A questo punto puoi scollegare il cavo HDMI in sicurezza.</p>
+          </section>
           <section className="rounded-md border bg-secondary/40 p-3">
             <h3 className="font-semibold">Problemi rapidi</h3>
             <ul className="mt-1 list-disc space-y-1 pl-5">
