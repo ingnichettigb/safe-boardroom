@@ -73,16 +73,16 @@ function Projector() {
     <main className="min-h-screen bg-stage p-8 pb-24 text-foreground">
       <ProjectorBrand />
       <Countdown session={s} />
-      <header className={`mb-8 flex items-start justify-between gap-8 pr-56 ${timerRemainingMs(s, Date.now()) != null ? "pl-52" : ""}`}>
-        <div>
+      <header className={`mb-8 flex flex-wrap items-start justify-between gap-6 ${timerRemainingMs(s, Date.now()) != null ? "pl-52" : ""}`}>
+        <div className="min-w-0">
           <h1 className="text-4xl font-bold">{s.title ?? "Bacheca della classe"}</h1>
           <p className="mt-2 text-xl text-muted-foreground">{approved.length} contributi · codice <span className="font-display font-bold tracking-widest text-foreground">{code}</span>{s.locked && " · invii chiusi"}</p>
         </div>
+        <div className="shrink-0 rounded-2xl bg-paper p-3 text-center shadow-2xl">
+          {origin && <QRCodeSVG value={joinUrl} size={170} level="M" />}
+          <p className="mt-1 font-display text-xl font-bold tracking-[0.2em] text-note-ink">{code}</p>
+        </div>
       </header>
-      <div className="fixed right-6 top-6 rounded-2xl bg-paper p-3 text-center shadow-2xl">
-        {origin && <QRCodeSVG value={joinUrl} size={170} level="M" />}
-        <p className="mt-1 font-display text-xl font-bold tracking-[0.2em] text-note-ink">{code}</p>
-      </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-6">
         {approved.map((p) => <BoardNote key={p.id} post={p} speechVisible={s.projector_speech_visible} onRead={() => { void markRead(p); }} />)}
       </div>
