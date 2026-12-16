@@ -51,3 +51,5 @@ use the editor.
 - Natural speech uses the official AI Gateway SDK on the server; only session owners generate from stored post text, public projectors may replay approved visible audio. Why: protect pending content and workspace credits.
 - Audio cache leases live in post_speech_audio and bytes in the private post-speech bucket; content hashes invalidate edits and unique leases prevent duplicate generation. Why: reuse riascolti across views and never automatically rebill failed/ambiguous requests.
 - Include the configured voice ID in each speech cache key. Why: a voice change must not replay audio from the previous voice.
+
+- Student names live in `post_signatures` (owner-only SELECT, written only by `submit_session_post`), never on `posts`; only Regia calls `useSignatures`. Why: approved posts are publicly readable, the name must never reach projector or student clients.

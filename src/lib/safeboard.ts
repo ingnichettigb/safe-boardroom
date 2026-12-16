@@ -61,7 +61,7 @@ export type Session = {
   id: string; code: string; title: string | null; owner_id: string; locked: boolean;
   featured_post_id: string | null; created_at: string;
   timer_ends_at: string | null; timer_remaining_ms: number | null;
-  allow_multiple_submissions: boolean; projector_speech_visible: boolean;
+  allow_multiple_submissions: boolean; projector_speech_visible: boolean; require_signature: boolean;
 };
 
 // Common Italian swear words; matched as whole words, ignoring case/accents.
@@ -86,6 +86,12 @@ export function timerRemainingMs(s: { timer_ends_at: string | null; timer_remain
 export function formatClock(ms: number): string {
   const total = Math.ceil(ms / 1000);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export const SIGNATURE_MAX = 80;
+// With "Firma alunno" on, a post-it without surname and name must not be sent.
+export function signatureMissing(required: boolean, name: string): boolean {
+  return required && name.trim().length === 0;
 }
 
 export function canSubmitPost(locked: boolean, allowMultiple: boolean, submissionCount: number): boolean {

@@ -14,6 +14,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      post_signatures: {
+        Row: {
+          post_id: string
+          session_id: string
+          signer_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          post_id: string
+          session_id: string
+          signer_name: string
+        }
+        Update: {
+          post_id?: string
+          session_id?: string
+          signer_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_signatures_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_signatures_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_speech_audio: {
         Row: {
           cache_key: string
@@ -132,6 +166,7 @@ export type Database = {
           locked: boolean
           owner_id: string
           projector_speech_visible: boolean
+          require_signature: boolean
           timer_ends_at: string | null
           timer_remaining_ms: number | null
           title: string | null
@@ -146,6 +181,7 @@ export type Database = {
           locked?: boolean
           owner_id: string
           projector_speech_visible?: boolean
+          require_signature?: boolean
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null
@@ -159,6 +195,7 @@ export type Database = {
           locked?: boolean
           owner_id?: string
           projector_speech_visible?: boolean
+          require_signature?: boolean
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null
@@ -183,6 +220,7 @@ export type Database = {
           _description: string
           _participant_token: string
           _session_id: string
+          _signer_name?: string
           _subtitle: string
           _title: string
         }

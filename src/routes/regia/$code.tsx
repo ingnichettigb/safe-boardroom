@@ -2,12 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
+import { usePosts, useSessionByCode, useSessionRealtime, useSignatures } from "@/hooks/use-session-data";
 import { NoteCard } from "@/components/NoteCard";
 import { PostNumber } from "@/components/PostNumber";
 import { Logo } from "@/components/Logo";
@@ -42,6 +42,7 @@ function Regia() {
   const session = useSessionByCode(code);
   const s = session.data;
   const posts = usePosts(user ? s?.id : undefined);
+  const signatures = useSignatures(user && s?.owner_id === user.id ? s.id : undefined);
   useSessionRealtime(code, user ? s?.id : undefined);
   const [editing, setEditing] = useState<Post | null>(null);
 
@@ -53,7 +54,8 @@ function Regia() {
       </main>
     );
 
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["posts", s.id] }); qc.invalidateQueries({ queryKey: ["session", code] }); };
+  const names = signatures.data ?? {};
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["posts", s.id] }); qc.invalidateQueries({ queryKey: ["signatures", s.id] }); qc.invalidateQueries({ queryKey: ["session", code] }); };
   const pending = posts.data?.filter((p) => p.status === "pending") ?? [];
   const approved = numberedApprovedPosts(posts.data ?? []);
 
@@ -79,7 +81,7 @@ function Regia() {
     if (error) toast.error("Contrassegno non salvato");
     refresh();
   };
-  const updateControls = async (changes: { allow_multiple_submissions?: boolean; projector_speech_visible?: boolean }) => {
+  const updateControls = async (changes: { allow_multiple_submissions?: boolean; projector_speech_visible?: boolean; require_signature?: boolean }) => {
     const { error } = await supabase.from("sessions").update(changes).eq("id", s.id);
     if (error) toast.error("Impostazione non salvata");
     refresh();
@@ -115,7 +117,10 @@ function Regia() {
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={s.projector_speech_visible} onCheckedChange={(value) => updateControls({ projector_speech_visible: value })} aria-label="Mostra Leggi sul Proiettore" /> Mostra Leggi sul Proiettore
         </label>
-        <p className="text-xs text-muted-foreground">{s.allow_multiple_submissions ? "Gli studenti possono inviare altri contributi." : "Un solo contributo per studente, fino al tuo sblocco."} Il blocco generale prevale.</p>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={s.require_signature} onCheckedChange={(value) => updateControls({ require_signature: value })} aria-label="Firma alunno" /> Firma alunno
+        </label>
+        <p className="text-xs text-muted-foreground">{s.require_signature ? "Firma obbligatoria: il nome lo vedi solo tu, mai sul proiettore." : "Invii anonimi."} {s.allow_multiple_submissions ? "Gli studenti possono inviare altri contributi." : "Un solo contributo per studente, fino al tuo sblocco."} Il blocco generale prevale.</p>
       </div>
       <div className="grid gap-6 p-6 lg:grid-cols-2">
         <section>
@@ -132,6 +137,7 @@ function Regia() {
                   </span>
                 )}
                 <div className={`rounded-2xl ${p.discussed ? "discussed-note" : ""}`}><NoteCard post={p} /></div>
+                <Signer name={names[p.id]} />
                 {p.discussed && <p className="text-sm font-semibold text-discussed">✓ Già visto</p>}
                 <div className="flex flex-wrap gap-2">
                   <SpeechButton post={p} onRead={() => { if (!p.discussed) void markDiscussed(p, true); }} />
@@ -160,6 +166,7 @@ function Regia() {
                       {on ? <><X className="h-3 w-3" /> In Evidenza</> : <><Maximize2 className="h-3 w-3" /> Zoom</>}
                     </span>
                   </button>
+                  <div className="mt-3"><Signer name={names[p.id]} /></div>
                   {p.discussed && <p className="mt-3 text-sm font-semibold text-discussed">✓ Già visto</p>}
                   <div className="mt-3 flex flex-wrap gap-2 pr-8">
                     <SpeechButton post={p} onRead={() => { if (!p.discussed) void markDiscussed(p, true); }} />
@@ -172,9 +179,9 @@ function Regia() {
           </div>
         </section>
       </div>
-      {editing && <EditDialog post={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
+      {editing && <EditDialog post={editing} signer={names[editing.id]} onClose={() => setEditing(null)} onSaved={refresh} />}
     </main>
-    <PrintReport title={s.title} code={s.code} date={s.created_at} posts={approved} />
+    <PrintReport title={s.title} code={s.code} date={s.created_at} posts={approved} names={names} />
     </>
   );
 }
@@ -183,7 +190,12 @@ function Empty({ text }: { text: string }) {
   return <div className="col-span-full rounded-2xl border border-dashed p-10 text-center text-muted-foreground">{text}</div>;
 }
 
-function EditDialog({ post, onClose, onSaved }: { post: Post; onClose: () => void; onSaved: () => void }) {
+function Signer({ name }: { name: string | undefined }) {
+  if (!name) return null;
+  return <p className="flex items-center gap-1.5 text-sm font-semibold"><PenLine className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 break-words">{name}</span><span className="font-normal text-muted-foreground">· solo in regia</span></p>;
+}
+
+function EditDialog({ post, signer, onClose, onSaved }: { post: Post; signer: string | undefined; onClose: () => void; onSaved: () => void }) {
   const [v, setV] = useState({ title: post.title, subtitle: post.subtitle, description: post.description });
   const words = countWords(v.description);
   const save = async () => {
@@ -196,6 +208,7 @@ function EditDialog({ post, onClose, onSaved }: { post: Post; onClose: () => voi
       <DialogContent>
         <DialogHeader><DialogTitle>Modifica contributo</DialogTitle></DialogHeader>
         <div className="space-y-4">
+          <Signer name={signer} />
           <div className="space-y-2"><Label htmlFor="et">Titolo</Label><Input id="et" maxLength={TITLE_MAX} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></div>
           <div className="space-y-2"><Label htmlFor="es">Sottotitolo</Label><Input id="es" maxLength={SUBTITLE_MAX} value={v.subtitle} onChange={(e) => setV({ ...v, subtitle: e.target.value })} /></div>
           <div className="space-y-2"><Label htmlFor="ed">Descrizione</Label><Textarea id="ed" rows={5} value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} />
@@ -210,7 +223,8 @@ function EditDialog({ post, onClose, onSaved }: { post: Post; onClose: () => voi
   );
 }
 
-function PrintReport({ title, code, date, posts }: { title: string | null; code: string; date: string; posts: NumberedPost[] }) {
+function PrintReport({ title, code, date, posts, names }: { title: string | null; code: string; date: string; posts: NumberedPost[]; names: Record<string, string | undefined> }) {
+  const signed = posts.some((p) => names[p.id]);
   return (
     <section className="hidden bg-paper p-8 text-note-ink print:block">
       <header className="mb-6 border-b-2 border-note-ink pb-4">
@@ -226,12 +240,13 @@ function PrintReport({ title, code, date, posts }: { title: string | null; code:
               <h2 className="text-lg font-bold leading-tight">{p.title}</h2>
               <p className="text-sm font-semibold opacity-75">{p.subtitle}</p>
               <p className="mt-2 text-sm leading-relaxed">{p.description}</p>
+              {names[p.id] && <p className="mt-2 text-sm font-semibold">Firma: {names[p.id]}</p>}
               <PostNumber number={p.publication_number} />
             </li>
           );
         })}
       </ol>
-      <footer className="mt-8 text-xs opacity-60">Contributi raccolti in forma anonima con SafeBoard.</footer>
+      <footer className="mt-8 text-xs opacity-60">{signed ? "Contributi raccolti con SafeBoard. Le firme sono riservate al formatore e non sono state proiettate." : "Contributi raccolti in forma anonima con SafeBoard."}</footer>
     </section>
   );
 }

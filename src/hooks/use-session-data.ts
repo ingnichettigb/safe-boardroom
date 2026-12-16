@@ -26,6 +26,19 @@ export function usePosts(sessionId: string | undefined) {
   });
 }
 
+/** Student names by post id. Only the session owner can read them (RLS), so call it from Regia only. */
+export function useSignatures(sessionId: string | undefined) {
+  return useQuery({
+    queryKey: ["signatures", sessionId],
+    enabled: !!sessionId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("post_signatures").select("post_id, signer_name").eq("session_id", sessionId!).order("post_id");
+      if (error) throw error;
+      return Object.fromEntries(data.map((r) => [r.post_id, r.signer_name])) as Record<string, string | undefined>;
+    },
+  });
+}
+
 export function usePostCount(code: string) {
   return useQuery({
     queryKey: ["post-count", code],
@@ -48,6 +61,7 @@ export function useSessionRealtime(code: string, sessionId: string | undefined) 
       clearTimeout(t);
       t = setTimeout(() => {
         qc.invalidateQueries({ queryKey: ["posts", sessionId] });
+        qc.invalidateQueries({ queryKey: ["signatures", sessionId] });
         qc.invalidateQueries({ queryKey: ["post-count", code] });
       }, 150);
     };

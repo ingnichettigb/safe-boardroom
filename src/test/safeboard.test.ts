@@ -54,7 +54,18 @@ describe("banned words and timer", () => {
   });
 });
 
-import { canSubmitPost } from "@/lib/safeboard";
+import { canSubmitPost, signatureMissing } from "@/lib/safeboard";
+describe("Firma alunno", () => {
+  it("blocks a post-it without surname and name while the signature is required", () => {
+    expect(signatureMissing(true, "")).toBe(true);
+    expect(signatureMissing(true, "   ")).toBe(true);
+    expect(signatureMissing(true, "Rossi Mario")).toBe(false);
+  });
+  it("keeps submissions anonymous when the signature is off", () => {
+    expect(signatureMissing(false, "")).toBe(false);
+  });
+});
+
 describe("Classroom submission permissions", () => {
   it("allows the first contribution and blocks further ones by default", () => {
     expect(canSubmitPost(false, false, 0)).toBe(true);

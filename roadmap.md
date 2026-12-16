@@ -12,3 +12,5 @@
 - [x] Lettura naturale Lovable AI con audio salvati, accesso verificato e alternativa standard.
 - [x] Test dei comandi, generazione reale e riascolto senza nuova generazione.
 - [x] QR code del Proiettore integrato nell'intestazione: nessun post-it coperto a nessuna risoluzione.
+
+- [x] Firma alunno: interruttore in Regia, campo obbligatorio per lo studente, nome visibile solo in Regia.

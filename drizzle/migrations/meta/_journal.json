@@ -36,6 +36,13 @@
       "when": 1797234356012,
       "tag": "0004_post_speech_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797405750696,
+      "tag": "0005_student_signature",
+      "breakpoints": true
     }
   ]
 }

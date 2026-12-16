@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
 import { Label } from "@/components/ui/label";
-import { canSubmitPost, countWords, isValidSubmission, NOTE_COLORS, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
+import { canSubmitPost, countWords, isValidSubmission, NOTE_COLORS, SIGNATURE_MAX, signatureMissing, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/join/$code")({
 });
 
 const empty = { title: "", subtitle: "", description: "" };
+const MISSING_SIGNATURE = "Manca cognome e nome (visibile solo in regia)";
 
 function Join() {
   const { code } = Route.useParams();
@@ -35,6 +36,7 @@ function Join() {
   const participant = useParticipant(s?.id);
   const [v, setV] = useState(empty);
   const [color, setColor] = useState<NoteColor>("yellow");
+  const [signer, setSigner] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -70,11 +72,12 @@ function Join() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid || !allowed || busy || !participant.token) return;
+    if (signatureMissing(s.require_signature, signer)) { setError(MISSING_SIGNATURE); return; }
     setBusy(true); setError("");
-    const { error: err } = await supabase.rpc("submit_session_post", { _session_id: s.id, _participant_token: participant.token, _title: v.title.trim(), _subtitle: v.subtitle.trim(), _description: v.description.trim(), _color: color });
+    const { error: err } = await supabase.rpc("submit_session_post", { _session_id: s.id, _participant_token: participant.token, _title: v.title.trim(), _subtitle: v.subtitle.trim(), _description: v.description.trim(), _color: color, ...(s.require_signature ? { _signer_name: signer.trim() } : {}) });
     await participant.count.refetch();
     setBusy(false);
-    if (err) setError(err.message.includes("SUBMISSION_LIMIT") ? "Hai già inviato il tuo contributo. Attendi lo sblocco dalla Regia." : "Invio non riuscito. La sessione potrebbe essere stata chiusa.");
+    if (err) setError(err.message.includes("SIGNATURE_REQUIRED") ? MISSING_SIGNATURE : err.message.includes("SUBMISSION_LIMIT") ? "Hai già inviato il tuo contributo. Attendi lo sblocco dalla Regia." : "Invio non riuscito. La sessione potrebbe essere stata chiusa.");
     else setSent(true);
   };
 
@@ -83,8 +86,8 @@ function Join() {
       <form onSubmit={submit} className="space-y-5">
         <div>
           <p className="text-sm font-semibold tracking-widest text-primary">SESSIONE {code}</p>
-          <h1 className="mt-1 text-2xl font-bold">{s.title ?? "Il tuo contributo anonimo"}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Nessun nome, nessuna registrazione.</p>
+          <h1 className="mt-1 text-2xl font-bold">{s.title ?? (s.require_signature ? "Il tuo contributo" : "Il tuo contributo anonimo")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{s.require_signature ? "Il tuo nome lo vede solo il formatore: non compare sullo schermo." : "Nessun nome, nessuna registrazione."}</p>
         </div>
         <Field id="t" label="Titolo" count={`${v.title.length}/${TITLE_MAX}`}>
           <Input id="t" required maxLength={TITLE_MAX} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} className="h-12 text-base" />
@@ -109,8 +112,14 @@ function Join() {
             ))}
           </div>
         </fieldset>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={!valid || !allowed || busy}>Invia in Anonimo</Button>
+        {s.require_signature && (
+          <div className="space-y-2">
+            <Label htmlFor="n">Cognome e Nome (visibile solo in regia)</Label>
+            <Input id="n" maxLength={SIGNATURE_MAX} autoComplete="name" value={signer} onChange={(e) => { setSigner(e.target.value); if (error === MISSING_SIGNATURE) setError(""); }} className="h-12 text-base" />
+          </div>
+        )}
+        {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
+        <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={!valid || !allowed || busy}>{s.require_signature ? "Invia" : "Invia in Anonimo"}</Button>
       </form>
     </Shell>
   );
