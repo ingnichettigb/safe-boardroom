@@ -14,3 +14,6 @@
 - [x] QR code del Proiettore integrato nell'intestazione: nessun post-it coperto a nessuna risoluzione.
 
 - [x] Firma alunno: interruttore in Regia, campo obbligatorio per lo studente, nome visibile solo in Regia.
+
+- [x] Home: pulsanti Salva sessione e Cancella sessione.
+- [x] Regia, scheda e LIM collegati: evidenza e scorrimento comandabili da ognuno dei tre.

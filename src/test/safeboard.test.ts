@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countWords, wordCountState, generateSessionCode, isValidSubmission, numberedApprovedPosts, type Post } from "@/lib/safeboard";
+import { countWords, wordCountState, generateSessionCode, isValidSubmission, numberedApprovedPosts, sessionFileName, nextFeaturedPostId, type Post } from "@/lib/safeboard";
 
 describe("publication numbering", () => {
   const post = (id: string, status: string, approved_at: string | null): Post => ({
@@ -79,5 +79,23 @@ describe("Classroom submission permissions", () => {
   it("the general lock overrides multiple submissions", () => {
     expect(canSubmitPost(true, true, 0)).toBe(false);
     expect(canSubmitPost(true, true, 2)).toBe(false);
+  });
+});
+
+describe("saved session file name", () => {
+  it("is code, first 16 characters of the title, then AAMMGGhh", () => {
+    expect(sessionFileName("DKNHX2", "Sicurezza sul lavoro in cantiere", new Date(2026, 11, 16, 8, 45))).toBe("DKNHX2_Sicurezza-sul-la_26121608");
+  });
+  it("keeps a usable name without title or with characters files cannot have", () => {
+    expect(sessionFileName("ABC234", null, new Date(2027, 0, 5, 14, 0))).toBe("ABC234_Senza-titolo_27010514");
+    expect(sessionFileName("ABC234", "3B: a/b?", new Date(2027, 0, 5, 14, 0))).toBe("ABC234_3B-ab_27010514");
+  });
+});
+
+describe("shared zoom", () => {
+  it("features a post on every screen and returns to the grid when picked again", () => {
+    expect(nextFeaturedPostId(null, "a")).toBe("a");
+    expect(nextFeaturedPostId("a", "b")).toBe("b");
+    expect(nextFeaturedPostId("a", "a")).toBeNull();
   });
 });

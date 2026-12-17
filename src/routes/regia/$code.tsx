@@ -7,6 +7,7 @@ import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useScrollSync } from "@/hooks/use-scroll-sync";
 import { usePosts, useSessionByCode, useSessionRealtime, useSignatures } from "@/hooks/use-session-data";
 import { NoteCard } from "@/components/NoteCard";
 import { PostNumber } from "@/components/PostNumber";
@@ -18,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
+import { nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/regia/$code")({
   head: ({ params }) => ({
@@ -44,6 +45,7 @@ function Regia() {
   const posts = usePosts(user ? s?.id : undefined);
   const signatures = useSignatures(user && s?.owner_id === user.id ? s.id : undefined);
   useSessionRealtime(code, user ? s?.id : undefined);
+  useScrollSync(code, !!user && s?.owner_id === user.id);
   const [editing, setEditing] = useState<Post | null>(null);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
@@ -69,8 +71,9 @@ function Regia() {
     if (error) toast.error("Eliminazione non riuscita"); refresh();
   };
   const toggleFeature = async (p: Post) => {
-    const featuring = s.featured_post_id !== p.id;
-    const { error } = await supabase.from("sessions").update({ featured_post_id: featuring ? p.id : null }).eq("id", s.id);
+    const next = nextFeaturedPostId(s.featured_post_id, p.id);
+    const featuring = next !== null;
+    const { error } = await supabase.from("sessions").update({ featured_post_id: next }).eq("id", s.id);
     if (error) { toast.error("Zoom non riuscito"); return; }
     if (featuring && !p.discussed) await markDiscussed(p, true);
     refresh();
@@ -153,13 +156,13 @@ function Regia() {
         </section>
         <section>
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">Pubblicati sul Proiettore <span className="rounded-full bg-secondary px-2.5 py-0.5 text-sm">{approved.length}</span></h2>
-          <p className="mb-4 text-sm text-muted-foreground">Clicca un post-it per metterlo In Evidenza a tutto schermo. Clicca di nuovo per tornare alla griglia.</p>
+          <p className="mb-4 text-sm text-muted-foreground">Clicca un post-it per metterlo In Evidenza a tutto schermo. Clicca di nuovo per tornare alla griglia. Puoi farlo anche dal Proiettore: Regia, scheda e LIM restano allineati, anche nello scorrimento.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {approved.length === 0 && <Empty text="Nessun post-it pubblicato." />}
             {approved.map((p) => {
               const on = s.featured_post_id === p.id;
               return (
-                <div key={p.id} className="group relative">
+                <div key={p.id} data-post-anchor={p.id} className="group relative scroll-mt-28">
                   <button type="button" onClick={() => toggleFeature(p)} className={`block w-full rounded-2xl text-left ring-offset-4 ring-offset-background transition ${p.discussed ? "discussed-note" : ""} ${on ? "ring-4 ring-primary" : "hover:ring-2 hover:ring-ring"}`}>
                     <NoteCard post={p} number={p.publication_number} />
                     <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>

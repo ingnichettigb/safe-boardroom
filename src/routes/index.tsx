@@ -2,14 +2,16 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, LogOut, ArrowRight } from "lucide-react";
+import { Plus, LogOut, ArrowRight, Download, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { generateSessionCode, type Session } from "@/lib/safeboard";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { generateSessionCode, type Post, type Session } from "@/lib/safeboard";
+import { downloadSessionReport } from "@/lib/session-export";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -84,6 +86,28 @@ function Sessions({ userId }: { userId: string }) {
     onSuccess: (code) => { qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
     onError: () => toast.error("Non è stato possibile creare la sessione."),
   });
+  const [deleting, setDeleting] = useState<Session | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
+  const save = async (s: Session) => {
+    setSaving(s.id);
+    const [posts, signs] = await Promise.all([
+      supabase.from("posts").select("*").eq("session_id", s.id).eq("status", "approved").order("approved_at").order("id").limit(1000),
+      supabase.from("post_signatures").select("post_id, signer_name").eq("session_id", s.id).order("post_id").limit(1000),
+    ]);
+    setSaving(null);
+    if (posts.error || signs.error) { toast.error("Salvataggio non riuscito: riprova."); return; }
+    downloadSessionReport(s, posts.data as Post[], Object.fromEntries(signs.data.map((r) => [r.post_id, r.signer_name])));
+    toast.success("Sessione salvata nei download.");
+  };
+  const remove = useMutation({
+    mutationFn: async (s: Session) => {
+      const { data, error } = await supabase.from("sessions").delete().eq("id", s.id).select("id");
+      if (error) throw error;
+      if (data.length === 0) throw new Error("Sessione non eliminata");
+    },
+    onSuccess: () => { toast.success("Sessione eliminata definitivamente."); setDeleting(null); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); },
+    onError: () => toast.error("Non è stato possibile eliminare la sessione."),
+  });
   return (
     <main className="min-h-screen bg-background">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b px-6 py-4 sm:flex sm:justify-between">
@@ -98,19 +122,35 @@ function Sessions({ userId }: { userId: string }) {
         </form>
         <ul className="mt-8 space-y-3">
           {list.data?.map((s) => (
-            <li key={s.id}>
-              <Link to="/regia/$code" params={{ code: s.code }} className="flex items-center justify-between rounded-xl border bg-card px-5 py-4 transition-colors hover:bg-accent">
+            <li key={s.id} className="rounded-xl border bg-card">
+              <Link to="/regia/$code" params={{ code: s.code }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-t-xl px-5 py-4 transition-colors hover:bg-accent">
                 <div className="min-w-0">
                   <p className="font-display text-xl font-bold tracking-widest">{s.code}</p>
                   <p className="truncate text-sm text-muted-foreground">{s.title ?? "Senza titolo"} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
                 </div>
                 <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
               </Link>
+              <div className="flex flex-wrap gap-2 border-t px-5 py-3">
+                <Button variant="outline" size="sm" disabled={saving === s.id} onClick={() => { void save(s); }}><Download className="h-4 w-4" /> Salva sessione</Button>
+                <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleting(s)}><Trash2 className="h-4 w-4" /> Cancella sessione</Button>
+              </div>
             </li>
           ))}
           {list.data?.length === 0 && <p className="text-muted-foreground">Nessuna sessione ancora. Creane una per iniziare.</p>}
         </ul>
       </div>
+      <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o && !remove.isPending) setDeleting(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancellare la sessione {deleting?.code}?</AlertDialogTitle>
+            <AlertDialogDescription>Vuoi eliminare definitivamente la sessione {deleting?.code}{deleting?.title ? ` «${deleting.title}»` : ""} e tutti i suoi post-it? L'operazione non è reversibile.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Annulla</AlertDialogCancel>
+            <AlertDialogAction disabled={remove.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={(e) => { e.preventDefault(); if (deleting) remove.mutate(deleting); }}>Elimina definitivamente</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }

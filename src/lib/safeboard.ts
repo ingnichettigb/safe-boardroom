@@ -97,3 +97,15 @@ export function signatureMissing(required: boolean, name: string): boolean {
 export function canSubmitPost(locked: boolean, allowMultiple: boolean, submissionCount: number): boolean {
   return !locked && (submissionCount === 0 || allowMultiple);
 }
+
+// Saved-session file name: code, first 16 characters of the title, then the lesson date as AAMMGGhh.
+export function sessionFileName(code: string, title: string | null, date: Date): string {
+  const short = (title ?? "").trim().slice(0, 16).trim().replace(/[\\/:*?"<>|.]/g, "").replace(/\s+/g, "-") || "Senza-titolo";
+  const two = (n: number) => String(n % 100).padStart(2, "0");
+  return `${code}_${short}_${two(date.getFullYear())}${two(date.getMonth() + 1)}${two(date.getDate())}${two(date.getHours())}`;
+}
+
+// Zoom is shared by Regia and every projector: picking the featured post again returns to the grid.
+export function nextFeaturedPostId(current: string | null, postId: string): string | null {
+  return current === postId ? null : postId;
+}

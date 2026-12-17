@@ -53,3 +53,4 @@ use the editor.
 - Include the configured voice ID in each speech cache key. Why: a voice change must not replay audio from the previous voice.
 
 - Student names live in `post_signatures` (owner-only SELECT, written only by `submit_session_post`), never on `posts`; only Regia calls `useSignatures`. Why: approved posts are publicly readable, the name must never reach projector or student clients.
+- Zoom sync is the shared `sessions.featured_post_id` (owner-only writes, also from the projector); scroll sync is `useScrollSync` over a same-browser BroadcastChannel keyed by post id. Why: students must never be able to move the board, and scrolling needs no network traffic.
