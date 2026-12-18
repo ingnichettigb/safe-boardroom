@@ -123,3 +123,59 @@ describe("session trash", () => {
     expect(partitionSessions([a, { ...b, deleted_at: null }]).trashed).toEqual([]);
   });
 });
+
+describe("carosello della LIM", () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+  it("places nine post-its along the snake with the first one in the centre", async () => {
+    const { carouselLayout } = await import("@/lib/safeboard");
+    const { slots, queue } = carouselLayout(ids(11), ["p8", "p9", "p10", "p11"]);
+    // p1 is being read in B2; p2..p5 arrive through B1, C1, C2, C3; the last four have already passed.
+    expect(slots).toEqual({ B2: "p1", B1: "p2", C1: "p3", C2: "p4", C3: "p5", B3: "p11", A3: "p10", A2: "p9", A1: "p8" });
+    expect(queue).toEqual(["p6", "p7"]);
+    expect(carouselLayout(["solo"], []).slots).toEqual({ B2: "solo" });
+    expect(carouselLayout([], []).slots).toEqual({});
+  });
+  it("a post-it not yet read never sits on the way out: it waits below and comes in from C3", async () => {
+    const { carouselLayout } = await import("@/lib/safeboard");
+    const fresh = carouselLayout(ids(11), []);
+    expect(fresh.slots).toEqual({ B2: "p1", B1: "p2", C1: "p3", C2: "p4", C3: "p5" });
+    expect(fresh.queue).toEqual(["p6", "p7", "p8", "p9", "p10", "p11"]);
+    // with few post-its all already read, the ring still shows who comes next
+    expect(carouselLayout(["a", "b", "c"], ["a", "b", "c"]).slots).toEqual({ B2: "a", B1: "b", B3: "c" });
+  });
+  it("each step moves the centre post-it on and brings the next one in", async () => {
+    const { advanceCarousel, carouselLayout } = await import("@/lib/safeboard");
+    const next = advanceCarousel({ order: ids(11), seen: [] });
+    expect(next.order[0]).toBe("p2");
+    expect(carouselLayout(next.order, next.seen).slots.B3).toBe("p1");
+    expect(next.seen).toEqual(["p1"]);
+  });
+  it("a new post-it waits for the step, then is first in line ahead of the ones already seen", async () => {
+    const { tickCarousel, reconcileCarousel } = await import("@/lib/safeboard");
+    const seenAll = { order: ["p1", "p2", "p3"], seen: ["p2", "p3"] };
+    const after = tickCarousel(seenAll, ["p1", "p2", "p3", "p4"]);
+    expect(after.order).toEqual(["p2", "p4", "p3", "p1"]); // p2 reaches the centre as expected, p4 is next
+    // more approvals queue behind it by number, still ahead of the seen ones
+    expect(reconcileCarousel(after, ["p1", "p2", "p3", "p4", "p5", "p6"]).order).toEqual(["p2", "p4", "p5", "p6", "p3", "p1"]);
+  });
+  it("a post-it picked in Regia jumps to the centre and then keeps turning", async () => {
+    const { centerCarouselPost, advanceCarousel } = await import("@/lib/safeboard");
+    const picked = centerCarouselPost({ order: ["p1", "p2", "p3", "p4"], seen: [] }, "p3");
+    expect(picked.order).toEqual(["p3", "p2", "p4", "p1"]);
+    expect(advanceCarousel(picked).order).toEqual(["p2", "p4", "p1", "p3"]);
+  });
+  it("removed post-its leave the carousel", async () => {
+    const { tickCarousel, carouselOrder } = await import("@/lib/safeboard");
+    expect(tickCarousel({ order: ["p1", "p2", "p3"], seen: ["p3"] }, ["p1", "p3"]).order).toEqual(["p3", "p1"]);
+    expect(carouselOrder({ carousel_order: [], carousel_seen: [] }, ["p1", "p2"])).toEqual(["p1", "p2"]);
+  });
+  it("steps every 15 or 20 seconds and never while blocked", async () => {
+    const { carouselTickDue } = await import("@/lib/safeboard");
+    const at = "2026-12-18T08:00:00.000Z"; const t0 = Date.parse(at);
+    expect(carouselTickDue({ carousel_seconds: 15, carousel_tick_at: at }, t0 + 14_999)).toBe(false);
+    expect(carouselTickDue({ carousel_seconds: 15, carousel_tick_at: at }, t0 + 15_000)).toBe(true);
+    expect(carouselTickDue({ carousel_seconds: 20, carousel_tick_at: at }, t0 + 15_000)).toBe(false);
+    expect(carouselTickDue({ carousel_seconds: 20, carousel_tick_at: at }, t0 + 20_000)).toBe(true);
+    expect(carouselTickDue({ carousel_seconds: null, carousel_tick_at: at }, t0 + 60_000)).toBe(false);
+  });
+});

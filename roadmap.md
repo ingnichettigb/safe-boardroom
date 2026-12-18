@@ -20,3 +20,7 @@
 
 - [x] Cestino recuperabile in Home: Cancella sposta, Ripristina, Elimina definitivamente.
 - [x] Anello del timer sulla schermata degli alunni: verde, rosso sotto il minuto.
+
+- [x] Carosello sulla LIM: 3 file da 3 a serpente, centro più grande, pulsanti Carosello 15 / 20 / Blocca in Regia.
+- [x] Nuovi post-it in fila davanti ai già visti; clic in Regia porta al centro.
+- [x] Leggi automatico: lettura del post-it al centro con audio preparato in anticipo.

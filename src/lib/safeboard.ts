@@ -63,6 +63,8 @@ export type Session = {
   timer_ends_at: string | null; timer_remaining_ms: number | null;
   allow_multiple_submissions: boolean; projector_speech_visible: boolean; require_signature: boolean;
   timer_duration_ms: number | null; deleted_at: string | null;
+  carousel_seconds: number | null; carousel_order: string[]; carousel_seen: string[];
+  carousel_step: number; carousel_tick_at: string | null; carousel_auto_read: boolean;
 };
 
 // Common Italian swear words; matched as whole words, ignoring case/accents.
@@ -121,4 +123,91 @@ export function timerRing(remainingMs: number, durationMs: number | null): { fra
 // "Cancella sessione" only moves a session to the trash; it leaves the list until restored.
 export function partitionSessions<T extends { deleted_at: string | null }>(sessions: readonly T[]): { active: T[]; trashed: T[] } {
   return { active: sessions.filter((s) => !s.deleted_at), trashed: sessions.filter((s) => !!s.deleted_at) };
+}
+
+// LIM carousel. `order` is a ring of approved post ids: order[0] sits in the centre (B2), the next ones wait
+// along the snake (B1, C1, C2, C3, then the queue below) and the last ones have just left it (B3, A3, A2, A1).
+// `seen` lists the posts that already passed through the centre: new posts queue ahead of them.
+export const CAROUSEL_SECONDS = [15, 20] as const;
+export type CarouselSeconds = (typeof CAROUSEL_SECONDS)[number];
+export type CarouselState = { order: string[]; seen: string[] };
+export type CarouselSlot = "A1" | "A2" | "A3" | "B1" | "B2" | "B3" | "C1" | "C2" | "C3";
+const UPCOMING_SLOTS: CarouselSlot[] = ["B1", "C1", "C2", "C3"];
+const PAST_SLOTS: CarouselSlot[] = ["B3", "A3", "A2", "A1"];
+
+/** Drops posts that are no longer published. */
+export function pruneCarousel(state: CarouselState, approvedIds: readonly string[]): CarouselState {
+  const ok = new Set(approvedIds);
+  const keep = (ids: readonly string[]) => [...new Set(ids)].filter((id) => ok.has(id));
+  return { order: keep(state.order), seen: keep(state.seen) };
+}
+
+/** Adds newly published posts, by publication number, ahead of the posts already seen (never in the centre). */
+export function reconcileCarousel(state: CarouselState, approvedIds: readonly string[]): CarouselState {
+  const { order, seen } = pruneCarousel(state, approvedIds);
+  const known = new Set(order);
+  const fresh = approvedIds.filter((id) => !known.has(id));
+  if (fresh.length === 0) return { order, seen };
+  if (order.length === 0) return { order: fresh, seen };
+  const seenSet = new Set(seen);
+  const firstSeen = order.findIndex((id, i) => i > 0 && seenSet.has(id));
+  const at = firstSeen === -1 ? order.length : firstSeen;
+  return { order: [...order.slice(0, at), ...fresh, ...order.slice(at)], seen };
+}
+
+/** One step: the centre post moves on and joins the seen ones at the back of the queue. */
+export function advanceCarousel(state: CarouselState): CarouselState {
+  const [center, ...rest] = state.order;
+  if (center === undefined) return state;
+  return { order: [...rest, center], seen: [...state.seen.filter((id) => id !== center), center] };
+}
+
+/** A timed step: rotate first, then let the posts published meanwhile enter as the first in line. */
+export function tickCarousel(state: CarouselState, approvedIds: readonly string[]): CarouselState {
+  return reconcileCarousel(advanceCarousel(pruneCarousel(state, approvedIds)), approvedIds);
+}
+
+/** The trainer picks a post: it jumps to the centre, the previous centre moves on as after a step. */
+export function centerCarouselPost(state: CarouselState, postId: string): CarouselState {
+  const [center, ...rest] = state.order;
+  if (center === undefined || center === postId || !rest.includes(postId)) return state;
+  return { order: [postId, ...rest.filter((id) => id !== postId), center], seen: [...state.seen.filter((id) => id !== center), center] };
+}
+
+export function sameCarousel(a: CarouselState, b: CarouselState): boolean {
+  const same = (x: readonly string[], y: readonly string[]) => x.length === y.length && x.every((id, i) => id === y[i]);
+  return same(a.order, b.order) && same(a.seen, b.seen);
+}
+
+/** What every screen shows: the saved ring, or plain publication order before the carousel ever ran. */
+export function carouselOrder(session: { carousel_order: string[]; carousel_seen: string[] }, approvedIds: readonly string[]): string[] {
+  const { order } = pruneCarousel({ order: session.carousel_order, seen: session.carousel_seen }, approvedIds);
+  return order.length > 0 ? order : [...approvedIds];
+}
+
+/**
+ * Places the ring on the 3×3 board (snake C3→C2→C1→B1→B2→B3→A3→A2→A1) and returns the posts waiting below.
+ * Only posts that already passed through the centre sit on the way out (B3…A1): a post not yet read always comes in from C3.
+ */
+export function carouselLayout(order: readonly string[], seen: readonly string[]): { slots: Partial<Record<CarouselSlot, string>>; queue: string[] } {
+  const slots: Partial<Record<CarouselSlot, string>> = {};
+  const n = order.length;
+  const center = order[0];
+  if (center === undefined) return { slots, queue: [] };
+  slots.B2 = center;
+  const seenSet = new Set(seen);
+  let passed = 0;
+  while (passed < n - 1 && seenSet.has(order[n - 1 - passed] ?? "")) passed++;
+  const past = Math.min(PAST_SLOTS.length, passed, Math.floor((n - 1) / 2));
+  const upcoming = Math.min(UPCOMING_SLOTS.length, n - 1 - past);
+  UPCOMING_SLOTS.slice(0, upcoming).forEach((slot, i) => { const id = order[1 + i]; if (id !== undefined) slots[slot] = id; });
+  PAST_SLOTS.slice(0, past).forEach((slot, i) => { const id = order[n - 1 - i]; if (id !== undefined) slots[slot] = id; });
+  return { slots, queue: order.slice(1 + upcoming, n - past) };
+}
+
+/** True when the centre post has had its time. `lateMs` lets a screen wait (reading aloud, or acting only as backup). */
+export function carouselTickDue(s: { carousel_seconds: number | null; carousel_tick_at: string | null }, now: number, lateMs = 0): boolean {
+  if (!s.carousel_seconds) return false;
+  if (!s.carousel_tick_at) return true;
+  return now >= new Date(s.carousel_tick_at).getTime() + s.carousel_seconds * 1000 + lateMs;
 }

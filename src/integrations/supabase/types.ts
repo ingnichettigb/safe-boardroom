@@ -159,6 +159,12 @@ export type Database = {
       sessions: {
         Row: {
           allow_multiple_submissions: boolean
+          carousel_auto_read: boolean
+          carousel_order: string[]
+          carousel_seconds: number | null
+          carousel_seen: string[]
+          carousel_step: number
+          carousel_tick_at: string | null
           code: string
           created_at: string
           deleted_at: string | null
@@ -176,6 +182,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           allow_multiple_submissions?: boolean
+          carousel_auto_read?: boolean
+          carousel_order?: string[]
+          carousel_seconds?: number | null
+          carousel_seen?: string[]
+          carousel_step?: number
+          carousel_tick_at?: string | null
           code: string
           created_at?: string
           deleted_at?: string | null
@@ -192,6 +204,12 @@ export type Database = {
         }
         Update: {
           allow_multiple_submissions?: boolean
+          carousel_auto_read?: boolean
+          carousel_order?: string[]
+          carousel_seconds?: number | null
+          carousel_seen?: string[]
+          carousel_step?: number
+          carousel_tick_at?: string | null
           code?: string
           created_at?: string
           deleted_at?: string | null

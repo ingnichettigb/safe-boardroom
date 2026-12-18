@@ -2,9 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine } from "lucide-react";
+import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
+import { CarouselControl } from "@/components/CarouselControl";
+import { useCarouselControls, useCarouselDriver, useCarouselReader, useLeader } from "@/hooks/use-carousel";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useScrollSync } from "@/hooks/use-scroll-sync";
@@ -19,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
+import { carouselOrder, nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/regia/$code")({
   head: ({ params }) => ({
@@ -47,6 +49,14 @@ function Regia() {
   useSessionRealtime(code, user ? s?.id : undefined);
   useScrollSync(code, !!user && s?.owner_id === user.id);
   const [editing, setEditing] = useState<Post | null>(null);
+  const owner = !!user && s?.owner_id === user.id;
+  const approved = numberedApprovedPosts(posts.data ?? []);
+  const approvedIds = approved.map((p) => p.id);
+  // One Regia page leads: it reads aloud and steps the carousel; projector windows only back it up.
+  const leader = useLeader(`safeboard-regia-${code}`, owner);
+  const hold = useCarouselReader(owner ? s : undefined, approved, owner && leader);
+  useCarouselDriver(code, s, approvedIds, { enabled: owner && posts.isSuccess, primary: leader, hold });
+  const carousel = useCarouselControls(code, s, approvedIds);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!user || !s || s.owner_id !== user.id)
@@ -59,7 +69,12 @@ function Regia() {
   const names = signatures.data ?? {};
   const refresh = () => { qc.invalidateQueries({ queryKey: ["posts", s.id] }); qc.invalidateQueries({ queryKey: ["signatures", s.id] }); qc.invalidateQueries({ queryKey: ["session", code] }); };
   const pending = posts.data?.filter((p) => p.status === "pending") ?? [];
-  const approved = numberedApprovedPosts(posts.data ?? []);
+  const centerId = carouselOrder(s, approvedIds)[0];
+  // A click sends the post-it to the centre of the LIM (B2); from there it goes on turning with the others.
+  const sendToCenter = async (p: Post) => {
+    await carousel.center(p.id);
+    if (!p.discussed) await markDiscussed(p, true);
+  };
 
   const approve = async (p: Post) => {
     const { error } = await supabase.from("posts").update({ status: "approved", approved_at: new Date().toISOString() }).eq("id", p.id);
@@ -123,6 +138,10 @@ function Regia() {
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={s.require_signature} onCheckedChange={(value) => updateControls({ require_signature: value })} aria-label="Firma alunno" /> Firma alunno
         </label>
+        <CarouselControl seconds={s.carousel_seconds} onChange={(v) => { void carousel.setSeconds(v); }} />
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={s.carousel_auto_read} onCheckedChange={(value) => { void carousel.setAutoRead(value); }} aria-label="Leggi automatico" /> Leggi automatico
+        </label>
         <p className="text-xs text-muted-foreground">{s.require_signature ? "Firma obbligatoria: il nome lo vedi solo tu, mai sul proiettore." : "Invii anonimi."} {s.allow_multiple_submissions ? "Gli studenti possono inviare altri contributi." : "Un solo contributo per studente, fino al tuo sblocco."} Il blocco generale prevale.</p>
       </div>
       <div className="grid gap-6 p-6 lg:grid-cols-2">
@@ -156,19 +175,23 @@ function Regia() {
         </section>
         <section>
           <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold">Pubblicati sul Proiettore <span className="rounded-full bg-secondary px-2.5 py-0.5 text-sm">{approved.length}</span></h2>
-          <p className="mb-4 text-sm text-muted-foreground">Clicca un post-it per metterlo In Evidenza a tutto schermo. Clicca di nuovo per tornare alla griglia. Puoi farlo anche dal Proiettore: Regia, scheda e LIM restano allineati, anche nello scorrimento.</p>
+          <p className="mb-4 text-sm text-muted-foreground">Clicca un post-it per portarlo al centro della LIM: poi riprende a girare con gli altri. Con «Zoom» lo apri a tutto schermo (il carosello aspetta finché lo chiudi). Puoi farlo anche dal Proiettore: Regia, scheda e LIM restano allineati.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             {approved.length === 0 && <Empty text="Nessun post-it pubblicato." />}
             {approved.map((p) => {
               const on = s.featured_post_id === p.id;
+              const centered = centerId === p.id;
               return (
                 <div key={p.id} data-post-anchor={p.id} className="group relative scroll-mt-28">
-                  <button type="button" onClick={() => toggleFeature(p)} className={`block w-full rounded-2xl text-left ring-offset-4 ring-offset-background transition ${p.discussed ? "discussed-note" : ""} ${on ? "ring-4 ring-primary" : "hover:ring-2 hover:ring-ring"}`}>
+                  <button type="button" onClick={() => { void sendToCenter(p); }} aria-label={`Porta al centro della LIM il post-it ${p.publication_number}`} className={`block w-full rounded-2xl text-left ring-offset-4 ring-offset-background transition ${p.discussed ? "discussed-note" : ""} ${centered ? "ring-4 ring-primary" : "hover:ring-2 hover:ring-ring"}`}>
                     <NoteCard post={p} number={p.publication_number} />
-                    <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
-                      {on ? <><X className="h-3 w-3" /> In Evidenza</> : <><Maximize2 className="h-3 w-3" /> Zoom</>}
-                    </span>
                   </button>
+                  <div className="absolute right-3 top-3 flex items-center gap-2">
+                    {centered && <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground"><Target className="h-3 w-3" /> Al centro</span>}
+                    <button type="button" onClick={() => toggleFeature(p)} aria-pressed={on} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${on ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-secondary/80"}`}>
+                      {on ? <><X className="h-3 w-3" /> In Evidenza</> : <><Maximize2 className="h-3 w-3" /> Zoom</>}
+                    </button>
+                  </div>
                   <div className="mt-3"><Signer name={names[p.id]} /></div>
                   {p.discussed && <p className="mt-3 text-sm font-semibold text-discussed">✓ Già visto</p>}
                   <div className="mt-3 flex flex-wrap gap-2 pr-8">

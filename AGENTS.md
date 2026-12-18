@@ -40,7 +40,7 @@ use the editor.
 - Sign-up is disabled in Cloud Auth and the home page offers login only; new trainer accounts are created by the agent on request. Why: the owner wants a private, single-trainer app.
 
 - Branding uses the shared Logo component on all screens and in projector overlays. Why: keep owner attribution consistent.
-- SpeechButton owns one active reader per page (saved AI audio first, browser speech fallback); stop on unmount and content changes. Why: prevent overlapping or stale readings.
+- `src/lib/speech-player.ts` owns the one active reader per page (saved AI audio first, browser speech fallback), shared by SpeechButton and the carousel auto-reader; stop on unmount and content changes. Why: prevent overlapping or stale readings.
 
 - Anonymous submissions go through submit_session_post; its private session_submissions ledger counts every accepted submission, even discarded posts. Why: enforce quota atomically without exposing pending content or trusting browser counters.
 - useParticipant stores only a per-session anonymous UUID in browser storage; persistent permissions and counts live in Cloud. Why: preserve anonymity and enforce quota across reloads.
@@ -53,7 +53,8 @@ use the editor.
 - Include the configured voice ID in each speech cache key. Why: a voice change must not replay audio from the previous voice.
 
 - Student names live in `post_signatures` (owner-only SELECT, written only by `submit_session_post`), never on `posts`; only Regia calls `useSignatures`. Why: approved posts are publicly readable, the name must never reach projector or student clients.
-- Zoom sync is the shared `sessions.featured_post_id` (owner-only writes, also from the projector); scroll sync is `useScrollSync` over a same-browser BroadcastChannel keyed by post id. Why: students must never be able to move the board, and scrolling needs no network traffic.
+- Zoom sync is the shared `sessions.featured_post_id` (owner-only writes, also from the projector); scroll sync is `useScrollSync` over a same-browser BroadcastChannel keyed by post id; the projector joins it only while the carousel is blocked. Why: students must never be able to move the board, and scrolling needs no network traffic.
 
 - Deleting a session is a soft delete (`sessions.deleted_at`); RLS hides trashed sessions from everyone but the owner and submissions are refused. Why: an accidental delete must be recoverable while students lose access immediately.
 - The timer's full length lives in `sessions.timer_duration_ms`, written with each preset. Why: the student ring needs the total to draw its remaining fraction.
+- LIM carousel state lives on `sessions` (`carousel_*`), its rules are pure functions in `src/lib/safeboard.ts`; only owner pages step it (`useCarouselDriver`, compare-and-set on `carousel_step`): Regia is primary and the only auto-reader, projector windows are late backups. Why: one writer per step, students and public projectors only read.
