@@ -17,3 +17,6 @@
 
 - [x] Home: pulsanti Salva sessione e Cancella sessione.
 - [x] Regia, scheda e LIM collegati: evidenza e scorrimento comandabili da ognuno dei tre.
+
+- [x] Cestino recuperabile in Home: Cancella sposta, Ripristina, Elimina definitivamente.
+- [x] Anello del timer sulla schermata degli alunni: verde, rosso sotto il minuto.

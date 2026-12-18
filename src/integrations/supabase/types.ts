@@ -161,12 +161,14 @@ export type Database = {
           allow_multiple_submissions: boolean
           code: string
           created_at: string
+          deleted_at: string | null
           featured_post_id: string | null
           id: string
           locked: boolean
           owner_id: string
           projector_speech_visible: boolean
           require_signature: boolean
+          timer_duration_ms: number | null
           timer_ends_at: string | null
           timer_remaining_ms: number | null
           title: string | null
@@ -176,12 +178,14 @@ export type Database = {
           allow_multiple_submissions?: boolean
           code: string
           created_at?: string
+          deleted_at?: string | null
           featured_post_id?: string | null
           id?: string
           locked?: boolean
           owner_id: string
           projector_speech_visible?: boolean
           require_signature?: boolean
+          timer_duration_ms?: number | null
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null
@@ -190,12 +194,14 @@ export type Database = {
           allow_multiple_submissions?: boolean
           code?: string
           created_at?: string
+          deleted_at?: string | null
           featured_post_id?: string | null
           id?: string
           locked?: boolean
           owner_id?: string
           projector_speech_visible?: boolean
           require_signature?: boolean
+          timer_duration_ms?: number | null
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null

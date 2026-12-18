@@ -99,3 +99,27 @@ describe("shared zoom", () => {
     expect(nextFeaturedPostId("a", "a")).toBeNull();
   });
 });
+
+import { timerRing, partitionSessions } from "@/lib/safeboard";
+describe("student timer ring", () => {
+  it("is green until less than one minute is left, then red", () => {
+    expect(timerRing(120_000, 180_000).urgent).toBe(false);
+    expect(timerRing(60_000, 180_000).urgent).toBe(false);
+    expect(timerRing(59_999, 180_000).urgent).toBe(true);
+    expect(timerRing(0, 180_000).urgent).toBe(true);
+  });
+  it("empties in proportion to the time left", () => {
+    expect(timerRing(180_000, 180_000).fraction).toBe(1);
+    expect(timerRing(90_000, 180_000).fraction).toBe(0.5);
+    expect(timerRing(0, 180_000).fraction).toBe(0);
+    expect(timerRing(90_000, null).fraction).toBe(1);
+  });
+});
+describe("session trash", () => {
+  it("keeps trashed sessions out of the active list until restored", () => {
+    const a = { id: "a", deleted_at: null };
+    const b = { id: "b", deleted_at: "2026-12-18T07:00:00Z" };
+    expect(partitionSessions([a, b])).toEqual({ active: [a], trashed: [b] });
+    expect(partitionSessions([a, { ...b, deleted_at: null }]).trashed).toEqual([]);
+  });
+});

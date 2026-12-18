@@ -54,3 +54,6 @@ use the editor.
 
 - Student names live in `post_signatures` (owner-only SELECT, written only by `submit_session_post`), never on `posts`; only Regia calls `useSignatures`. Why: approved posts are publicly readable, the name must never reach projector or student clients.
 - Zoom sync is the shared `sessions.featured_post_id` (owner-only writes, also from the projector); scroll sync is `useScrollSync` over a same-browser BroadcastChannel keyed by post id. Why: students must never be able to move the board, and scrolling needs no network traffic.
+
+- Deleting a session is a soft delete (`sessions.deleted_at`); RLS hides trashed sessions from everyone but the owner and submissions are refused. Why: an accidental delete must be recoverable while students lose access immediately.
+- The timer's full length lives in `sessions.timer_duration_ms`, written with each preset. Why: the student ring needs the total to draw its remaining fraction.

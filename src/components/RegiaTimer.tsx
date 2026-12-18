@@ -10,14 +10,14 @@ export function RegiaTimer({ session, onChange }: { session: Session; onChange: 
   const running = !!session.timer_ends_at;
   const now = useNow(running);
   const remaining = timerRemainingMs(session, now);
-  const set = async (patch: Partial<Pick<Session, "timer_ends_at" | "timer_remaining_ms">>) => {
+  const set = async (patch: Partial<Pick<Session, "timer_ends_at" | "timer_remaining_ms" | "timer_duration_ms">>) => {
     await supabase.from("sessions").update(patch).eq("id", session.id);
     onChange();
   };
-  const preset = (m: number) => set({ timer_ends_at: null, timer_remaining_ms: m * 60_000 });
+  const preset = (m: number) => set({ timer_ends_at: null, timer_remaining_ms: m * 60_000, timer_duration_ms: m * 60_000 });
   const start = () => remaining && remaining > 0 && set({ timer_ends_at: new Date(Date.now() + remaining).toISOString(), timer_remaining_ms: null });
   const pause = () => set({ timer_ends_at: null, timer_remaining_ms: remaining ?? 0 });
-  const reset = () => set({ timer_ends_at: null, timer_remaining_ms: null });
+  const reset = () => set({ timer_ends_at: null, timer_remaining_ms: null, timer_duration_ms: null });
   const done = remaining === 0;
   return (
     <div className="flex items-center gap-1.5 rounded-xl border bg-card px-2 py-1.5">

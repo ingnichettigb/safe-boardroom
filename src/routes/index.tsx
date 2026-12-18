@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, LogOut, ArrowRight, Download, Trash2 } from "lucide-react";
+import { Plus, LogOut, ArrowRight, Download, Trash2, RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Logo } from "@/components/Logo";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { generateSessionCode, type Post, type Session } from "@/lib/safeboard";
+import { generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
 import { downloadSessionReport } from "@/lib/session-export";
 
 export const Route = createFileRoute("/")({
@@ -68,7 +68,7 @@ function Sessions({ userId }: { userId: string }) {
   const list = useQuery({
     queryKey: ["my-sessions", userId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("sessions").select("*").eq("owner_id", userId).order("created_at", { ascending: false }).limit(20);
+      const { data, error } = await supabase.from("sessions").select("*").eq("owner_id", userId).order("created_at", { ascending: false }).order("id").limit(100);
       if (error) throw error;
       return data as Session[];
     },
@@ -99,13 +99,29 @@ function Sessions({ userId }: { userId: string }) {
     downloadSessionReport(s, posts.data as Post[], Object.fromEntries(signs.data.map((r) => [r.post_id, r.signer_name])));
     toast.success("Sessione salvata nei download.");
   };
+  const { active, trashed } = partitionSessions(list.data ?? []);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["my-sessions", userId] });
+  // "Cancella sessione" only moves the session to the trash; "Ripristina" brings it back untouched.
+  const setTrashed = useMutation({
+    mutationFn: async ({ s, trash }: { s: Session; trash: boolean }) => {
+      const { data, error } = await supabase.from("sessions").update({ deleted_at: trash ? new Date().toISOString() : null }).eq("id", s.id).select("id");
+      if (error) throw error;
+      if (data.length === 0) throw new Error("Sessione non aggiornata");
+    },
+    onSuccess: (_d, { s, trash }) => {
+      void refresh();
+      if (trash) toast.success(`Sessione ${s.code} spostata nel Cestino.`, { action: { label: "Annulla", onClick: () => setTrashed.mutate({ s, trash: false }) } });
+      else toast.success(`Sessione ${s.code} ripristinata.`);
+    },
+    onError: () => toast.error("Operazione non riuscita: riprova."),
+  });
   const remove = useMutation({
     mutationFn: async (s: Session) => {
       const { data, error } = await supabase.from("sessions").delete().eq("id", s.id).select("id");
       if (error) throw error;
       if (data.length === 0) throw new Error("Sessione non eliminata");
     },
-    onSuccess: () => { toast.success("Sessione eliminata definitivamente."); setDeleting(null); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); },
+    onSuccess: () => { toast.success("Sessione eliminata definitivamente."); setDeleting(null); void refresh(); },
     onError: () => toast.error("Non è stato possibile eliminare la sessione."),
   });
   return (
@@ -121,7 +137,7 @@ function Sessions({ userId }: { userId: string }) {
           <Button type="submit" disabled={create.isPending} className="shrink-0"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>
         <ul className="mt-8 space-y-3">
-          {list.data?.map((s) => (
+          {active.map((s) => (
             <li key={s.id} className="rounded-xl border bg-card">
               <Link to="/regia/$code" params={{ code: s.code }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-t-xl px-5 py-4 transition-colors hover:bg-accent">
                 <div className="min-w-0">
@@ -132,17 +148,35 @@ function Sessions({ userId }: { userId: string }) {
               </Link>
               <div className="flex flex-wrap gap-2 border-t px-5 py-3">
                 <Button variant="outline" size="sm" disabled={saving === s.id} onClick={() => { void save(s); }}><Download className="h-4 w-4" /> Salva sessione</Button>
-                <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleting(s)}><Trash2 className="h-4 w-4" /> Cancella sessione</Button>
+                <Button variant="outline" size="sm" className="text-destructive" disabled={setTrashed.isPending} onClick={() => setTrashed.mutate({ s, trash: true })}><Trash2 className="h-4 w-4" /> Cancella sessione</Button>
               </div>
             </li>
           ))}
-          {list.data?.length === 0 && <p className="text-muted-foreground">Nessuna sessione ancora. Creane una per iniziare.</p>}
+          {list.data && active.length === 0 && <p className="text-muted-foreground">Nessuna sessione attiva. Creane una per iniziare.</p>}
         </ul>
+        {trashed.length > 0 && (
+          <section className="mt-12" aria-labelledby="cestino">
+            <h2 id="cestino" className="flex items-center gap-2 text-xl font-bold"><Trash2 className="h-5 w-5 text-muted-foreground" /> Cestino</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Le sessioni cancellate restano qui con tutti i post-it finché non le elimini definitivamente.</p>
+            <ul className="mt-4 space-y-3">
+              {trashed.map((s) => (
+                <li key={s.id} className="rounded-xl border border-dashed bg-card/50 px-5 py-4">
+                  <p className="font-display text-lg font-bold tracking-widest text-muted-foreground">{s.code}</p>
+                  <p className="truncate text-sm text-muted-foreground">{s.title ?? "Senza titolo"} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" disabled={setTrashed.isPending} onClick={() => setTrashed.mutate({ s, trash: false })}><RotateCcw className="h-4 w-4" /> Ripristina</Button>
+                    <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleting(s)}><Trash2 className="h-4 w-4" /> Elimina definitivamente</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       <AlertDialog open={!!deleting} onOpenChange={(o) => { if (!o && !remove.isPending) setDeleting(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancellare la sessione {deleting?.code}?</AlertDialogTitle>
+            <AlertDialogTitle>Eliminare per sempre la sessione {deleting?.code}?</AlertDialogTitle>
             <AlertDialogDescription>Vuoi eliminare definitivamente la sessione {deleting?.code}{deleting?.title ? ` «${deleting.title}»` : ""} e tutti i suoi post-it? L'operazione non è reversibile.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

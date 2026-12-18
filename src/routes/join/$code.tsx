@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
+import { TimerRing } from "@/components/TimerRing";
 import { Label } from "@/components/ui/label";
+import type { Session } from "@/lib/safeboard";
 import { canSubmitPost, countWords, isValidSubmission, NOTE_COLORS, SIGNATURE_MAX, signatureMissing, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/join/$code")({
@@ -44,14 +46,14 @@ function Join() {
   if (session.isLoading) return <Shell><p>Caricamento sessione…</p></Shell>;
   if (!s) return <Shell><p className="text-center text-lg">Sessione <b>{code}</b> non trovata. Controlla il codice sullo schermo.</p></Shell>;
 
-  if (participant.count.isError || participant.storageError) return <Shell><p>Impossibile verificare gli invii. Consenti la memorizzazione nel browser e ricarica la pagina.</p></Shell>;
-  if (!participant.token || participant.count.isPending) return <Shell><p>Preparazione del tuo accesso anonimo…</p></Shell>;
+  if (participant.count.isError || participant.storageError) return <Shell session={s}><p>Impossibile verificare gli invii. Consenti la memorizzazione nel browser e ricarica la pagina.</p></Shell>;
+  if (!participant.token || participant.count.isPending) return <Shell session={s}><p>Preparazione del tuo accesso anonimo…</p></Shell>;
   const submissionCount = participant.count.data ?? 0;
   const allowed = canSubmitPost(s.locked, s.allow_multiple_submissions, submissionCount);
 
   if (sent || (!allowed && submissionCount > 0))
     return (
-      <Shell>
+      <Shell session={s}>
         <div className="text-center">
           <CheckCircle2 className="mx-auto h-16 w-16 text-success" />
           <h1 className="mt-4 text-3xl font-bold">Inviato!</h1>
@@ -63,7 +65,7 @@ function Join() {
     );
 
   if (s.locked)
-    return <Shell><div className="text-center"><Lock className="mx-auto h-12 w-12 text-muted-foreground" /><p className="mt-4 text-lg">Il formatore ha chiuso gli invii per questa sessione.</p></div></Shell>;
+    return <Shell session={s}><div className="text-center"><Lock className="mx-auto h-12 w-12 text-muted-foreground" /><p className="mt-4 text-lg">Il formatore ha chiuso gli invii per questa sessione.</p></div></Shell>;
 
   const words = countWords(v.description);
   const ws = wordCountState(words);
@@ -82,7 +84,7 @@ function Join() {
   };
 
   return (
-    <Shell>
+    <Shell session={s}>
       <form onSubmit={submit} className="space-y-5">
         <div>
           <p className="text-sm font-semibold tracking-widest text-primary">SESSIONE {code}</p>
@@ -134,6 +136,6 @@ function Field({ id, label, count, children }: { id: string; label: string; coun
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="min-h-screen bg-background px-5 py-8"><div className="mx-auto max-w-md"><div className="mb-8"><Logo /></div>{children}</div></main>;
+function Shell({ children, session }: { children: React.ReactNode; session?: Session }) {
+  return <main className="min-h-screen bg-background px-5 py-8"><div className="mx-auto max-w-md"><div className="mb-8"><Logo /></div>{session && <TimerRing session={session} />}{children}</div></main>;
 }

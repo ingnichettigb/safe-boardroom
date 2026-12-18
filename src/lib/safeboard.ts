@@ -62,6 +62,7 @@ export type Session = {
   featured_post_id: string | null; created_at: string;
   timer_ends_at: string | null; timer_remaining_ms: number | null;
   allow_multiple_submissions: boolean; projector_speech_visible: boolean; require_signature: boolean;
+  timer_duration_ms: number | null; deleted_at: string | null;
 };
 
 // Common Italian swear words; matched as whole words, ignoring case/accents.
@@ -108,4 +109,16 @@ export function sessionFileName(code: string, title: string | null, date: Date):
 // Zoom is shared by Regia and every projector: picking the featured post again returns to the grid.
 export function nextFeaturedPostId(current: string | null, postId: string): string | null {
   return current === postId ? null : postId;
+}
+
+// Student timer ring: empties as time runs out, green until less than one minute is left, then red.
+export const TIMER_URGENT_MS = 60_000;
+export function timerRing(remainingMs: number, durationMs: number | null): { fraction: number; urgent: boolean } {
+  const fraction = durationMs && durationMs > 0 ? Math.min(1, Math.max(0, remainingMs / durationMs)) : remainingMs > 0 ? 1 : 0;
+  return { fraction, urgent: remainingMs < TIMER_URGENT_MS };
+}
+
+// "Cancella sessione" only moves a session to the trash; it leaves the list until restored.
+export function partitionSessions<T extends { deleted_at: string | null }>(sessions: readonly T[]): { active: T[]; trashed: T[] } {
+  return { active: sessions.filter((s) => !s.deleted_at), trashed: sessions.filter((s) => !!s.deleted_at) };
 }
