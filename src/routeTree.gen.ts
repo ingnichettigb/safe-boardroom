@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPostSpeechRouteImport } from './routes/api/post-speech'
+import { Route as AulaQrCodeRouteImport } from './routes/aula-qr/$code'
+import { Route as AulaCodeRouteImport } from './routes/aula/$code'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
+import { Route as PresenzeCodeRouteImport } from './routes/presenze/$code'
 import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
 import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
 
@@ -25,9 +28,24 @@ const ApiPostSpeechRoute = ApiPostSpeechRouteImport.update({
   path: '/api/post-speech',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AulaQrCodeRoute = AulaQrCodeRouteImport.update({
+  id: '/aula-qr/$code',
+  path: '/aula-qr/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AulaCodeRoute = AulaCodeRouteImport.update({
+  id: '/aula/$code',
+  path: '/aula/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
   id: '/join/$code',
   path: '/join/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PresenzeCodeRoute = PresenzeCodeRouteImport.update({
+  id: '/presenze/$code',
+  path: '/presenze/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectorCodeRoute = ProjectorCodeRouteImport.update({
@@ -44,14 +62,20 @@ const RegiaCodeRoute = RegiaCodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
+  '/aula-qr/$code': typeof AulaQrCodeRoute
+  '/aula/$code': typeof AulaCodeRoute
   '/join/$code': typeof JoinCodeRoute
+  '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
+  '/aula-qr/$code': typeof AulaQrCodeRoute
+  '/aula/$code': typeof AulaCodeRoute
   '/join/$code': typeof JoinCodeRoute
+  '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
 }
@@ -59,7 +83,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
+  '/aula-qr/$code': typeof AulaQrCodeRoute
+  '/aula/$code': typeof AulaCodeRoute
   '/join/$code': typeof JoinCodeRoute
+  '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
 }
@@ -68,21 +95,30 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/api/post-speech'
+    | '/aula-qr/$code'
+    | '/aula/$code'
     | '/join/$code'
+    | '/presenze/$code'
     | '/projector/$code'
     | '/regia/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/api/post-speech'
+    | '/aula-qr/$code'
+    | '/aula/$code'
     | '/join/$code'
+    | '/presenze/$code'
     | '/projector/$code'
     | '/regia/$code'
   id:
     | '__root__'
     | '/'
     | '/api/post-speech'
+    | '/aula-qr/$code'
+    | '/aula/$code'
     | '/join/$code'
+    | '/presenze/$code'
     | '/projector/$code'
     | '/regia/$code'
   fileRoutesById: FileRoutesById
@@ -90,7 +126,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPostSpeechRoute: typeof ApiPostSpeechRoute
+  AulaQrCodeRoute: typeof AulaQrCodeRoute
+  AulaCodeRoute: typeof AulaCodeRoute
   JoinCodeRoute: typeof JoinCodeRoute
+  PresenzeCodeRoute: typeof PresenzeCodeRoute
   ProjectorCodeRoute: typeof ProjectorCodeRoute
   RegiaCodeRoute: typeof RegiaCodeRoute
 }
@@ -111,11 +150,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPostSpeechRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/aula-qr/$code': {
+      id: '/aula-qr/$code'
+      path: '/aula-qr/$code'
+      fullPath: '/aula-qr/$code'
+      preLoaderRoute: typeof AulaQrCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/aula/$code': {
+      id: '/aula/$code'
+      path: '/aula/$code'
+      fullPath: '/aula/$code'
+      preLoaderRoute: typeof AulaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$code': {
       id: '/join/$code'
       path: '/join/$code'
       fullPath: '/join/$code'
       preLoaderRoute: typeof JoinCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/presenze/$code': {
+      id: '/presenze/$code'
+      path: '/presenze/$code'
+      fullPath: '/presenze/$code'
+      preLoaderRoute: typeof PresenzeCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projector/$code': {
@@ -138,7 +198,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPostSpeechRoute: ApiPostSpeechRoute,
+  AulaQrCodeRoute: AulaQrCodeRoute,
+  AulaCodeRoute: AulaCodeRoute,
   JoinCodeRoute: JoinCodeRoute,
+  PresenzeCodeRoute: PresenzeCodeRoute,
   ProjectorCodeRoute: ProjectorCodeRoute,
   RegiaCodeRoute: RegiaCodeRoute,
 }

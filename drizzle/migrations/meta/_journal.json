@@ -57,6 +57,13 @@
       "when": 1797579687663,
       "tag": "0007_session_carousel",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797687263597,
+      "tag": "0008_attendance_classroom_map",
+      "breakpoints": true
     }
   ]
 }

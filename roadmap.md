@@ -24,3 +24,6 @@
 - [x] Carosello sulla LIM: 3 file da 3 a serpente, centro più grande, pulsanti Carosello 15 / 20 / Blocca in Regia.
 - [x] Nuovi post-it in fila davanti ai già visti; clic in Regia porta al centro.
 - [x] Leggi automatico: lettura del post-it al centro con audio preparato in anticipo.
+
+- [x] Presenze: mappa aula 3 blocchi × 5 file con cattedra, Preparazione Aula (occhio), Pubblica con QR code.
+- [x] Alunno sceglie un banco libero con cognome e nome; nomi sulla mappa del formatore, note riservate, spostamento a trascinamento.

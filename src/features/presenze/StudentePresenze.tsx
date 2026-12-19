@@ -1,0 +1,104 @@
+import { useState } from "react";
+import { CheckCircle2, Check } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useSessionByCode } from "@/hooks/use-session-data";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Logo } from "@/components/Logo";
+import { AulaMap } from "./AulaMap";
+import { canPickSeat, claimErrorMessage, NAME_MAX, seatLabel } from "./aula";
+import { useAttendanceToken, useRoom, useSeatStatus } from "./use-presenze";
+
+const MISSING_NAME = "Manca cognome e nome";
+
+export function StudentePresenze({ code }: { code: string }) {
+  const session = useSessionByCode(code);
+  const s = session.data;
+  const room = useRoom(s?.id);
+  const { token, storageError } = useAttendanceToken(s?.id);
+  const status = useSeatStatus(s?.id, token);
+  const [name, setName] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  if (session.isLoading) return <Shell><p>Caricamento…</p></Shell>;
+  if (!s) return <Shell><p className="text-center text-lg">Sessione <b>{code}</b> non trovata. Controlla il codice sullo schermo.</p></Shell>;
+  if (storageError || room.isError || status.isError) return <Shell><p>Impossibile registrare la presenza. Consenti la memorizzazione nel browser e ricarica la pagina.</p></Shell>;
+  if (!token || room.isPending || status.isPending) return <Shell><p>Preparazione dell'aula…</p></Shell>;
+
+  const hidden = room.data.hidden_seats;
+  const { taken, mine } = status.data;
+  const heading = (
+    <div>
+      <p className="text-sm font-semibold tracking-widest text-primary">SESSIONE {code}</p>
+      <h1 className="mt-1 text-2xl font-bold">{s.title ?? "Presenze"}</h1>
+    </div>
+  );
+
+  if (mine)
+    return (
+      <Shell>
+        {heading}
+        <div className="mt-6 text-center">
+          <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
+          <h2 className="mt-3 text-2xl font-bold">Presenza registrata</h2>
+          <p className="mt-1 text-muted-foreground">Il tuo banco: <b className="text-foreground">{seatLabel(mine)}</b></p>
+        </div>
+        <AulaMap className="mt-6" renderSeat={(seat) =>
+          hidden.includes(seat) ? <div className="h-11" /> :
+          <div aria-label={seat === mine ? "Il tuo banco" : undefined} className={`grid h-11 place-items-center rounded-md border ${seat === mine ? "border-success bg-success text-success-foreground" : "border-border bg-muted/40"}`}>{seat === mine && <Check className="h-5 w-5" />}</div>} />
+        <p className="mt-6 text-center text-sm text-muted-foreground">Se il banco è sbagliato o cambi posto, avvisa il formatore: lo sposta lui.</p>
+      </Shell>
+    );
+
+  if (!room.data.published)
+    return <Shell>{heading}<p className="mt-6 text-lg">Il formatore non ha ancora aperto le presenze. Resta su questa pagina: l'aula comparirà da sola.</p></Shell>;
+
+  const selected = picked && canPickSeat(picked, hidden, taken) ? picked : null;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!name.trim()) { setError(MISSING_NAME); return; }
+    if (!selected) { setError("Tocca il banco in cui sei seduto."); return; }
+    setBusy(true); setError("");
+    const { error: err } = await supabase.rpc("claim_attendance_seat", { _session_id: s.id, _participant_token: token, _seat_id: selected, _student_name: name.trim() });
+    await status.refetch();
+    setBusy(false);
+    if (err) { setPicked(null); setError(claimErrorMessage(err.message)); }
+  };
+
+  return (
+    <Shell>
+      <form onSubmit={submit} className="space-y-5">
+        {heading}
+        <div className="space-y-2">
+          <Label htmlFor="presenze-nome">Cognome e Nome</Label>
+          <Input id="presenze-nome" maxLength={NAME_MAX} autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); if (error === MISSING_NAME) setError(""); }} className="h-12 text-base" />
+        </div>
+        <div>
+          <p className="mb-3 text-sm font-medium">Tocca il banco in cui sei seduto</p>
+          <AulaMap renderSeat={(seat) => {
+            if (hidden.includes(seat)) return <div className="h-11" />;
+            const free = canPickSeat(seat, hidden, taken);
+            const on = selected === seat;
+            return (
+              <button type="button" disabled={!free} aria-pressed={on} aria-label={`${seatLabel(seat)}${free ? "" : " (occupato)"}`} onClick={() => { setPicked(seat); setError(""); }}
+                className={`grid h-11 w-full place-items-center rounded-md border-2 ${on ? "border-primary bg-primary text-primary-foreground" : free ? "border-foreground/60 bg-card" : "border-border bg-muted text-muted-foreground opacity-50"}`}>
+                {on ? <Check className="h-5 w-5" /> : !free ? <span className="text-xs">✕</span> : null}
+              </button>
+            );
+          }} />
+          <p className="mt-3 text-sm text-muted-foreground">{selected ? <>Banco scelto: <b className="text-foreground">{seatLabel(selected)}</b></> : "I banchi con la ✕ sono già occupati."}</p>
+        </div>
+        {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
+        <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={busy}>Invia</Button>
+      </form>
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return <main className="min-h-screen bg-background px-4 py-8"><div className="mx-auto max-w-md"><div className="mb-8"><Logo /></div>{children}</div></main>;
+}

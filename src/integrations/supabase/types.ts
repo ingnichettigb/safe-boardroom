@@ -14,6 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance_rooms: {
+        Row: {
+          hidden_seats: string[]
+          published: boolean
+          session_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          hidden_seats?: string[]
+          published?: boolean
+          session_id: string
+          updated_at?: string
+        }
+        Update: {
+          hidden_seats?: string[]
+          published?: boolean
+          session_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_rooms_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_seats: {
+        Row: {
+          created_at: string
+          id: string
+          note: string
+          participant_token: string
+          seat_id: string
+          session_id: string
+          student_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string
+          participant_token: string
+          seat_id: string
+          session_id: string
+          student_name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string
+          participant_token?: string
+          seat_id?: string
+          session_id?: string
+          student_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_seats_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_signatures: {
         Row: {
           post_id: string
@@ -231,7 +300,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      attendance_seat_status: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: {
+          mine: boolean
+          seat_id: string
+        }[]
+      }
+      claim_attendance_seat: {
+        Args: {
+          _participant_token: string
+          _seat_id: string
+          _session_id: string
+          _student_name: string
+        }
+        Returns: string
+      }
       is_session_owner: { Args: { _session: string }; Returns: boolean }
+      move_attendance_seat: {
+        Args: { _from: string; _session_id: string; _to: string }
+        Returns: undefined
+      }
       participant_submission_count: {
         Args: { _participant_token: string; _session_id: string }
         Returns: number

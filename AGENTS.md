@@ -58,3 +58,4 @@ use the editor.
 - Deleting a session is a soft delete (`sessions.deleted_at`); RLS hides trashed sessions from everyone but the owner and submissions are refused. Why: an accidental delete must be recoverable while students lose access immediately.
 - The timer's full length lives in `sessions.timer_duration_ms`, written with each preset. Why: the student ring needs the total to draw its remaining fraction.
 - LIM carousel state lives on `sessions` (`carousel_*`), its rules are pure functions in `src/lib/safeboard.ts`; only owner pages step it (`useCarouselDriver`, compare-and-set on `carousel_step`): Regia is primary and the only auto-reader, projector windows are late backups. Why: one writer per step, students and public projectors only read.
+- Presenze lives only in `src/features/presenze/` (routes `aula`, `aula-qr`, `presenze` just mount it; tables `attendance_*`); names and notes are owner-only. Why: isolated from post-it code, names private.
