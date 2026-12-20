@@ -251,6 +251,7 @@ export type Database = {
           owner_id: string
           projector_speech_visible: boolean
           require_signature: boolean
+          school_year: string | null
           timer_duration_ms: number | null
           timer_ends_at: string | null
           timer_remaining_ms: number | null
@@ -279,6 +280,7 @@ export type Database = {
           owner_id: string
           projector_speech_visible?: boolean
           require_signature?: boolean
+          school_year?: string | null
           timer_duration_ms?: number | null
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
@@ -306,10 +308,60 @@ export type Database = {
           owner_id?: string
           projector_speech_visible?: boolean
           require_signature?: boolean
+          school_year?: string | null
           timer_duration_ms?: number | null
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null
+        }
+        Relationships: []
+      }
+      students: {
+        Row: {
+          birth_date: string | null
+          birth_place: string | null
+          class_name: string
+          created_at: string
+          first_name: string
+          fiscal_code: string
+          id: string
+          last_name: string
+          owner_id: string
+          school: string | null
+          school_year: string
+          sex: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          birth_date?: string | null
+          birth_place?: string | null
+          class_name: string
+          created_at?: string
+          first_name: string
+          fiscal_code: string
+          id?: string
+          last_name: string
+          owner_id?: string
+          school?: string | null
+          school_year: string
+          sex?: string | null
+          updated_at?: string
+        }
+        Update: {
+          birth_date?: string | null
+          birth_place?: string | null
+          class_name?: string
+          created_at?: string
+          first_name?: string
+          fiscal_code?: string
+          id?: string
+          last_name?: string
+          owner_id?: string
+          school?: string | null
+          school_year?: string
+          sex?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -333,6 +385,13 @@ export type Database = {
           _student_name: string
         }
         Returns: string
+      }
+      import_students: {
+        Args: { _rows: Json; _school_year: string }
+        Returns: {
+          inserted: number
+          updated: number
+        }[]
       }
       is_session_owner: { Args: { _session: string }; Returns: boolean }
       move_attendance_seat: {
