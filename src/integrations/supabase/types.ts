@@ -52,8 +52,8 @@ export type Database = {
           participant_token: string
           seat_id: string
           session_id: string
-          student_name: string
           student_class: string | null
+          student_name: string
         }
         ComputedFields: never
         Insert: {
@@ -63,8 +63,8 @@ export type Database = {
           participant_token: string
           seat_id: string
           session_id: string
-          student_name: string
           student_class?: string | null
+          student_name: string
         }
         Update: {
           created_at?: string
@@ -73,8 +73,8 @@ export type Database = {
           participant_token?: string
           seat_id?: string
           session_id?: string
-          student_name?: string
           student_class?: string | null
+          student_name?: string
         }
         Relationships: [
           {
@@ -389,15 +389,6 @@ export type Database = {
         }
         Returns: string
       }
-      trainer_add_attendance_seat: {
-        Args: {
-          _seat_id: string
-          _session_id: string
-          _student_class: string
-          _student_name: string
-        }
-        Returns: string
-      }
       import_students: {
         Args: { _rows: Json; _school_year: string }
         Returns: {
@@ -426,6 +417,15 @@ export type Database = {
           _signer_name?: string
           _subtitle: string
           _title: string
+        }
+        Returns: string
+      }
+      trainer_add_attendance_seat: {
+        Args: {
+          _seat_id: string
+          _session_id: string
+          _student_class: string
+          _student_name: string
         }
         Returns: string
       }
