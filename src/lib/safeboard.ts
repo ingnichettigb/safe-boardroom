@@ -46,7 +46,7 @@ export function isValidSubmission(v: { title: string; subtitle: string; descript
 export type Post = {
   id: string; session_id: string; title: string; subtitle: string; description: string;
   color: string; status: string; created_at: string; approved_at: string | null;
-  discussed: boolean;
+  discussed: boolean; read_seconds: number | null;
 };
 export type NumberedPost = Post & { publication_number: number };
 
@@ -65,6 +65,7 @@ export type Session = {
   timer_duration_ms: number | null; deleted_at: string | null;
   carousel_seconds: number | null; carousel_order: string[]; carousel_seen: string[];
   carousel_step: number; carousel_tick_at: string | null; carousel_auto_read: boolean;
+  carousel_auto_time: boolean; carousel_rounds: number; carousel_round_seen: string[];
 };
 
 // Common Italian swear words; matched as whole words, ignoring case/accents.
@@ -125,15 +126,53 @@ export function partitionSessions<T extends { deleted_at: string | null }>(sessi
   return { active: sessions.filter((s) => !s.deleted_at), trashed: sessions.filter((s) => !!s.deleted_at) };
 }
 
-// LIM carousel. `order` is a ring of approved post ids: order[0] sits in the centre (B2), the next ones wait
-// along the snake (B1, C1, C2, C3, then the queue below) and the last ones have just left it (B3, A3, A2, A1).
+// Reading time of a whole post-it (title, subtitle and description) at a natural pace, plus a margin.
+// The student's phone computes it when sending; the carousel on "Auto" keeps the post in the centre that long.
+export const READ_WORDS_PER_MINUTE = 130;
+export const READ_MARGIN_SECONDS = 3;
+export function readingSeconds(p: { title: string; subtitle: string; description: string }): number {
+  const words = countWords(`${p.title} ${p.subtitle} ${p.description}`);
+  return Math.ceil((words * 60) / READ_WORDS_PER_MINUTE) + READ_MARGIN_SECONDS;
+}
+
+// LIM carousel. `order` is a ring of approved post ids: order[0] sits in the centre (A2), the next ones wait
+// along the snake (A1, B1, B2, B3, then the queue below) and the last one has just left it (A3).
 // `seen` lists the posts that already passed through the centre: new posts queue ahead of them.
-export const CAROUSEL_SECONDS = [15, 20] as const;
+export const CAROUSEL_SECONDS = [10, 15] as const;
 export type CarouselSeconds = (typeof CAROUSEL_SECONDS)[number];
+/** What the trainer picks: each post-it's own reading time, a fixed step, or blocked (null). */
+export type CarouselPace = "auto" | CarouselSeconds | null;
+/** Fallback step while on "Auto", for screens that cannot tell the reading time. */
+const CAROUSEL_AUTO_FALLBACK: CarouselSeconds = 15;
 export type CarouselState = { order: string[]; seen: string[] };
-export type CarouselSlot = "A1" | "A2" | "A3" | "B1" | "B2" | "B3" | "C1" | "C2" | "C3";
-const UPCOMING_SLOTS: CarouselSlot[] = ["B1", "C1", "C2", "C3"];
-const PAST_SLOTS: CarouselSlot[] = ["B3", "A3", "A2", "A1"];
+export type CarouselSlot = "A1" | "A2" | "A3" | "B1" | "B2" | "B3";
+export const CAROUSEL_CENTER: CarouselSlot = "A2";
+const UPCOMING_SLOTS: CarouselSlot[] = ["A1", "B1", "B2", "B3"];
+const PAST_SLOTS: CarouselSlot[] = ["A3"];
+
+type PaceFields = { carousel_seconds: number | null; carousel_auto_time: boolean };
+export function carouselPace(s: PaceFields): CarouselPace | number {
+  if (!s.carousel_seconds) return null;
+  return s.carousel_auto_time ? "auto" : s.carousel_seconds;
+}
+export function carouselPacePatch(pace: CarouselPace): PaceFields {
+  if (pace === null) return { carousel_seconds: null, carousel_auto_time: false };
+  return pace === "auto" ? { carousel_seconds: CAROUSEL_AUTO_FALLBACK, carousel_auto_time: true } : { carousel_seconds: pace, carousel_auto_time: false };
+}
+/** Seconds the centre post-it stays: on "Auto" its own reading time, otherwise the fixed step. Null while blocked. */
+export function carouselStepSeconds(s: PaceFields, center: { title: string; subtitle: string; description: string; read_seconds: number | null } | undefined): number | null {
+  if (!s.carousel_seconds) return null;
+  if (!s.carousel_auto_time || !center) return s.carousel_seconds;
+  return center.read_seconds ?? readingSeconds(center);
+}
+
+/** Round counter: a round is complete when every post-it on the ring has been through the centre since the last one. */
+export type CarouselRound = { rounds: number; passed: string[] };
+export function countCarouselRound(round: CarouselRound, leavingId: string, ringIds: readonly string[]): CarouselRound {
+  const ring = new Set(ringIds);
+  const passed = [...new Set([...round.passed, leavingId])].filter((id) => ring.has(id));
+  return ring.size > 0 && passed.length >= ring.size ? { rounds: round.rounds + 1, passed: [] } : { rounds: round.rounds, passed };
+}
 
 /** Drops posts that are no longer published. */
 export function pruneCarousel(state: CarouselState, approvedIds: readonly string[]): CarouselState {
@@ -186,15 +225,15 @@ export function carouselOrder(session: { carousel_order: string[]; carousel_seen
 }
 
 /**
- * Places the ring on the 3×3 board (snake C3→C2→C1→B1→B2→B3→A3→A2→A1) and returns the posts waiting below.
- * Only posts that already passed through the centre sit on the way out (B3…A1): a post not yet read always comes in from C3.
+ * Places the ring on the board of two rows of three (snake B3→B2→B1→A1→A2→A3) and returns the posts waiting below.
+ * Only a post that already passed through the centre sits on the way out (A3): a post not yet read always comes in from B3.
  */
 export function carouselLayout(order: readonly string[], seen: readonly string[]): { slots: Partial<Record<CarouselSlot, string>>; queue: string[] } {
   const slots: Partial<Record<CarouselSlot, string>> = {};
   const n = order.length;
   const center = order[0];
   if (center === undefined) return { slots, queue: [] };
-  slots.B2 = center;
+  slots[CAROUSEL_CENTER] = center;
   const seenSet = new Set(seen);
   let passed = 0;
   while (passed < n - 1 && seenSet.has(order[n - 1 - passed] ?? "")) passed++;
@@ -205,9 +244,12 @@ export function carouselLayout(order: readonly string[], seen: readonly string[]
   return { slots, queue: order.slice(1 + upcoming, n - past) };
 }
 
-/** True when the centre post has had its time. `lateMs` lets a screen wait (reading aloud, or acting only as backup). */
-export function carouselTickDue(s: { carousel_seconds: number | null; carousel_tick_at: string | null }, now: number, lateMs = 0): boolean {
-  if (!s.carousel_seconds) return false;
+/**
+ * True when the centre post has had its time. `lateMs` lets a screen wait (reading aloud, or acting only as backup);
+ * `seconds` replaces the fixed step with the centre post-it's own time (see carouselStepSeconds).
+ */
+export function carouselTickDue(s: { carousel_seconds: number | null; carousel_tick_at: string | null }, now: number, lateMs = 0, seconds: number | null = s.carousel_seconds): boolean {
+  if (!s.carousel_seconds || !seconds) return false;
   if (!s.carousel_tick_at) return true;
-  return now >= new Date(s.carousel_tick_at).getTime() + s.carousel_seconds * 1000 + lateMs;
+  return now >= new Date(s.carousel_tick_at).getTime() + seconds * 1000 + lateMs;
 }

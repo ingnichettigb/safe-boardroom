@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { usePostCount, usePosts, useSessionByCode, useSessionRealtime } from "@/hooks/use-session-data";
-import { carouselLayout, carouselOrder, nextFeaturedPostId, numberedApprovedPosts, formatClock, noteColor, timerRemainingMs, type Post, type NumberedPost, type Session } from "@/lib/safeboard";
+import { carouselLayout, carouselOrder, carouselPace, nextFeaturedPostId, numberedApprovedPosts, formatClock, noteColor, timerRemainingMs, type Post, type NumberedPost, type Session } from "@/lib/safeboard";
 import { PostNumber } from "@/components/PostNumber";
 import { Logo } from "@/components/Logo";
 import { SpeechButton } from "@/components/SpeechButton";
@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useScrollSync } from "@/hooks/use-scroll-sync";
 import { useCarouselControls, useCarouselDriver } from "@/hooks/use-carousel";
 import { CarouselStage } from "@/components/CarouselStage";
-import { CarouselControl } from "@/components/CarouselControl";
+import { CarouselControl, CarouselRounds } from "@/components/CarouselControl";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -48,7 +48,7 @@ function Projector() {
   useScrollSync(code, !!s && !running);
   useEffect(() => { if (running) window.scrollTo({ top: 0, behavior: "smooth" }); }, [running]);
   // The trainer's projector windows keep the carousel turning as a backup to Regia.
-  useCarouselDriver(code, s, ids, { enabled: isOwner && posts.isSuccess, primary: false, hold: false });
+  useCarouselDriver(code, s, approved, { enabled: isOwner && posts.isSuccess, primary: false, hold: false });
   const carousel = useCarouselControls(code, s, ids);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
@@ -75,6 +75,7 @@ function Projector() {
     if (next) void markRead(post);
   };
   const order = carouselOrder(s, ids);
+  const pace = carouselPace(s);
   const byId = new Map(approved.map((p) => [p.id, p]));
   const queue = carouselLayout(order, s.carousel_seen).queue.flatMap((id) => { const post = byId.get(id); return post ? [post] : []; });
   // Trainer only: a click brings a post-it to the centre; a click on the centre one opens it full screen.
@@ -112,13 +113,16 @@ function Projector() {
             <p className="mt-1 text-lg text-muted-foreground">{approved.length} contributi · codice <span className="font-display font-bold tracking-widest text-foreground">{code}</span>{s.locked && " · invii chiusi"}</p>
             <div className="mt-3">
               {isOwner
-                ? <CarouselControl compact seconds={s.carousel_seconds} onChange={(v) => { void carousel.setSeconds(v); }} />
-                : <p className="text-sm text-muted-foreground">{s.carousel_seconds ? `Carosello ogni ${s.carousel_seconds} secondi` : "Carosello fermo"}</p>}
+                ? <CarouselControl compact pace={pace} onChange={(v) => { void carousel.setPace(v); }} />
+                : <p className="text-sm text-muted-foreground">{pace === null ? "Carosello fermo" : pace === "auto" ? "Carosello con tempo di lettura automatico" : `Carosello ogni ${pace} secondi`}</p>}
             </div>
           </div>
-          <div className="shrink-0 rounded-2xl bg-paper p-2 text-center shadow-2xl">
-            {origin && <QRCodeSVG value={joinUrl} size={112} level="M" />}
-            <p className="font-display text-base font-bold tracking-[0.2em] text-note-ink">{code}</p>
+          <div className="flex shrink-0 items-start gap-4">
+            <div className="rounded-2xl bg-paper p-2 text-center shadow-2xl">
+              {origin && <QRCodeSVG value={joinUrl} size={112} level="M" />}
+              <p className="font-display text-base font-bold tracking-[0.2em] text-note-ink">{code}</p>
+            </div>
+            <CarouselRounds large rounds={s.carousel_rounds} />
           </div>
         </header>
         <CarouselStage order={order} seen={s.carousel_seen} posts={byId} speechVisible={s.projector_speech_visible} onRead={(p) => { void markRead(p); }} onPick={isOwner ? pick : undefined} />

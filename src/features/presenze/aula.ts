@@ -14,7 +14,19 @@ export const QUICK_NOTES = ["Distratto", "Parla con il vicino", "Svogliato", "Pa
 export const NO_PARTICIPANT = "00000000-0000-0000-0000-000000000000";
 
 export type BlockId = (typeof BLOCKS)[number]["id"];
-export type Occupant = { id: string; seat_id: string; student_name: string; note: string };
+export type Occupant = { id: string; seat_id: string; student_name: string; note: string; created_at: string };
+
+/** Arrival time shown to the trainer: rounded down to the quarter of an hour (8:12 → 8:00, 8:29 → 8:15, 8:30 → 8:30). */
+const QUARTER_MS = 15 * 60_000;
+export function arrivalQuarter(registeredAt: string | Date): Date {
+  return new Date(Math.floor(new Date(registeredAt).getTime() / QUARTER_MS) * QUARTER_MS);
+}
+/** "20/12/2026 08:15", or without the year for the small desk on the map. */
+export function arrivalLabel(registeredAt: string | Date, short = false): string {
+  const d = arrivalQuarter(registeredAt);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}${short ? "" : `/${d.getFullYear()}`} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
 
 export const seatId = (block: BlockId, row: number, col: number) => `${block}${row}${col}`;
 

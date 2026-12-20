@@ -11,7 +11,7 @@ import { Logo } from "@/components/Logo";
 import { TimerRing } from "@/components/TimerRing";
 import { Label } from "@/components/ui/label";
 import type { Session } from "@/lib/safeboard";
-import { canSubmitPost, countWords, isValidSubmission, NOTE_COLORS, SIGNATURE_MAX, signatureMissing, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
+import { canSubmitPost, countWords, isValidSubmission, NOTE_COLORS, readingSeconds, SIGNATURE_MAX, signatureMissing, SUBTITLE_MAX, TITLE_MAX, wordCountState, WORDS_MAX, type NoteColor } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/join/$code")({
   head: () => ({
@@ -76,7 +76,7 @@ function Join() {
     if (!valid || !allowed || busy || !participant.token) return;
     if (signatureMissing(s.require_signature, signer)) { setError(MISSING_SIGNATURE); return; }
     setBusy(true); setError("");
-    const { error: err } = await supabase.rpc("submit_session_post", { _session_id: s.id, _participant_token: participant.token, _title: v.title.trim(), _subtitle: v.subtitle.trim(), _description: v.description.trim(), _color: color, ...(s.require_signature ? { _signer_name: signer.trim() } : {}) });
+    const { error: err } = await supabase.rpc("submit_session_post", { _session_id: s.id, _participant_token: participant.token, _title: v.title.trim(), _subtitle: v.subtitle.trim(), _description: v.description.trim(), _color: color, _read_seconds: readingSeconds({ title: v.title.trim(), subtitle: v.subtitle.trim(), description: v.description.trim() }), ...(s.require_signature ? { _signer_name: signer.trim() } : {}) });
     await participant.count.refetch();
     setBusy(false);
     if (err) setError(err.message.includes("SIGNATURE_REQUIRED") ? MISSING_SIGNATURE : err.message.includes("SUBMISSION_LIMIT") ? "Hai già inviato il tuo contributo. Attendi lo sblocco dalla Regia." : "Invio non riuscito. La sessione potrebbe essere stata chiusa.");

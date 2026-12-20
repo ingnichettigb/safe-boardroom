@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
 import { AulaMap } from "./AulaMap";
-import { canMoveSeat, NOTE_MAX, QUICK_NOTES, seatLabel, toggleHidden, visibleSeats, type Occupant } from "./aula";
+import { arrivalLabel, canMoveSeat, NOTE_MAX, QUICK_NOTES, seatLabel, toggleHidden, visibleSeats, type Occupant } from "./aula";
 import { useOccupants, useRoom, type Room } from "./use-presenze";
 
 export function RegiaPresenze({ code }: { code: string }) {
@@ -131,11 +131,12 @@ export function RegiaPresenze({ code }: { code: string }) {
             );
           const act = () => { if (moving) { if (target) void move(moving, seat); else setMoving(null); } else setOpen(person); };
           return (
-            <div role="button" tabIndex={0} draggable aria-label={`${person.student_name}, ${seatLabel(seat)}${person.note ? `, nota: ${person.note}` : ""}`}
+            <div role="button" tabIndex={0} draggable aria-label={`${person.student_name}, ${seatLabel(seat)}, arrivo ${arrivalLabel(person.created_at)}${person.note ? `, nota: ${person.note}` : ""}`}
               onDragStart={(e) => { e.dataTransfer.setData("text/plain", seat); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDragOver(null)}
               onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }} {...dropProps}
               className={`flex min-h-20 w-full cursor-grab flex-col rounded-md border-2 border-success bg-card p-1.5 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
               <span className="line-clamp-2 break-words text-xs font-semibold leading-tight sm:text-sm">{person.student_name}</span>
+              <span className="mt-0.5 text-[11px] leading-tight tabular-nums text-muted-foreground">{arrivalLabel(person.created_at, true)}</span>
               {person.note && <span className="mt-1 line-clamp-3 break-words text-[11px] leading-tight text-warning">{person.note}</span>}
             </div>
           );
@@ -165,7 +166,7 @@ function SeatDialog({ person, onClose, onChanged, onMove }: { person: Occupant; 
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{person.student_name}</DialogTitle>
-          <DialogDescription>{seatLabel(person.seat_id)} · la nota la vedi solo tu</DialogDescription>
+          <DialogDescription>{seatLabel(person.seat_id)} · arrivo {arrivalLabel(person.created_at)} · la nota la vedi solo tu</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">

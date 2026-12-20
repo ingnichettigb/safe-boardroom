@@ -27,3 +27,8 @@
 
 - [x] Presenze: mappa aula 3 blocchi × 5 file con cattedra, Preparazione Aula (occhio), Pubblica con QR code.
 - [x] Alunno sceglie un banco libero con cognome e nome; nomi sulla mappa del formatore, note riservate, spostamento a trascinamento.
+
+- [x] Carosello su 2 file da 3 con testi più grandi; pulsanti Auto / 10 / 15 / Blocca.
+- [x] Tempo di lettura calcolato sul cellulare dell'alunno (+3 s) usato dal Carosello Auto.
+- [x] Contagiri nel cerchio in alto a destra sulla LIM e in Regia.
+- [x] Presenze: data e ora arrotondate ai 15 minuti precedenti sotto il nome.

@@ -42,3 +42,19 @@ describe("trainer controls", () => {
     expect(canMoveSeat("S13", "S12", [], ["S11"])).toBe(false);
   });
 });
+
+describe("orario di arrivo", () => {
+  it("is rounded down to the quarter of an hour", async () => {
+    const { arrivalLabel } = await import("@/features/presenze/aula");
+    const at = (h: number, m: number, s = 0) => new Date(2026, 11, 20, h, m, s);
+    expect(arrivalLabel(at(8, 0))).toBe("20/12/2026 08:00");
+    expect(arrivalLabel(at(8, 10))).toBe("20/12/2026 08:00");
+    expect(arrivalLabel(at(8, 12))).toBe("20/12/2026 08:00");
+    expect(arrivalLabel(at(8, 14, 59))).toBe("20/12/2026 08:00");
+    expect(arrivalLabel(at(8, 15))).toBe("20/12/2026 08:15");
+    expect(arrivalLabel(at(8, 29))).toBe("20/12/2026 08:15");
+    expect(arrivalLabel(at(8, 30))).toBe("20/12/2026 08:30");
+    expect(arrivalLabel(at(8, 59))).toBe("20/12/2026 08:45");
+    expect(arrivalLabel(at(8, 12), true)).toBe("20/12 08:00");
+  });
+});

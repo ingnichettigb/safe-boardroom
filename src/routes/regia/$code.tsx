@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine, Users } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
-import { CarouselControl } from "@/components/CarouselControl";
+import { CarouselControl, CarouselRounds } from "@/components/CarouselControl";
 import { useCarouselControls, useCarouselDriver, useCarouselReader, useLeader } from "@/hooks/use-carousel";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { carouselOrder, nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
+import { carouselOrder, carouselPace, readingSeconds, nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/regia/$code")({
   head: ({ params }) => ({
@@ -55,7 +55,7 @@ function Regia() {
   // One Regia page leads: it reads aloud and steps the carousel; projector windows only back it up.
   const leader = useLeader(`safeboard-regia-${code}`, owner);
   const hold = useCarouselReader(owner ? s : undefined, approved, owner && leader);
-  useCarouselDriver(code, s, approvedIds, { enabled: owner && posts.isSuccess, primary: leader, hold });
+  useCarouselDriver(code, s, approved, { enabled: owner && posts.isSuccess, primary: leader, hold });
   const carousel = useCarouselControls(code, s, approvedIds);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
@@ -70,7 +70,7 @@ function Regia() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ["posts", s.id] }); qc.invalidateQueries({ queryKey: ["signatures", s.id] }); qc.invalidateQueries({ queryKey: ["session", code] }); };
   const pending = posts.data?.filter((p) => p.status === "pending") ?? [];
   const centerId = carouselOrder(s, approvedIds)[0];
-  // A click sends the post-it to the centre of the LIM (B2); from there it goes on turning with the others.
+  // A click sends the post-it to the centre of the LIM (A2); from there it goes on turning with the others.
   const sendToCenter = async (p: Post) => {
     await carousel.center(p.id);
     if (!p.discussed) await markDiscussed(p, true);
@@ -139,7 +139,8 @@ function Regia() {
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={s.require_signature} onCheckedChange={(value) => updateControls({ require_signature: value })} aria-label="Firma alunno" /> Firma alunno
         </label>
-        <CarouselControl seconds={s.carousel_seconds} onChange={(v) => { void carousel.setSeconds(v); }} />
+        <CarouselControl pace={carouselPace(s)} onChange={(v) => { void carousel.setPace(v); }} />
+        <CarouselRounds rounds={s.carousel_rounds} />
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={s.carousel_auto_read} onCheckedChange={(value) => { void carousel.setAutoRead(value); }} aria-label="Leggi automatico" /> Leggi automatico
         </label>
@@ -226,7 +227,8 @@ function EditDialog({ post, signer, onClose, onSaved }: { post: Post; signer: st
   const [v, setV] = useState({ title: post.title, subtitle: post.subtitle, description: post.description });
   const words = countWords(v.description);
   const save = async () => {
-    const { error } = await supabase.from("posts").update(v).eq("id", post.id);
+    // The text changed: so does the time the carousel on "Auto" leaves it in the centre.
+    const { error } = await supabase.from("posts").update({ ...v, read_seconds: readingSeconds(v) }).eq("id", post.id);
     if (error) { toast.error("Salvataggio non riuscito"); return; }
     onSaved(); onClose();
   };

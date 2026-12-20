@@ -158,6 +158,7 @@ export type Database = {
           description: string
           discussed: boolean
           id: string
+          read_seconds: number | null
           session_id: string
           status: string
           subtitle: string
@@ -171,6 +172,7 @@ export type Database = {
           description: string
           discussed?: boolean
           id?: string
+          read_seconds?: number | null
           session_id: string
           status?: string
           subtitle: string
@@ -183,6 +185,7 @@ export type Database = {
           description?: string
           discussed?: boolean
           id?: string
+          read_seconds?: number | null
           session_id?: string
           status?: string
           subtitle?: string
@@ -229,7 +232,10 @@ export type Database = {
         Row: {
           allow_multiple_submissions: boolean
           carousel_auto_read: boolean
+          carousel_auto_time: boolean
           carousel_order: string[]
+          carousel_round_seen: string[]
+          carousel_rounds: number
           carousel_seconds: number | null
           carousel_seen: string[]
           carousel_step: number
@@ -252,7 +258,10 @@ export type Database = {
         Insert: {
           allow_multiple_submissions?: boolean
           carousel_auto_read?: boolean
+          carousel_auto_time?: boolean
           carousel_order?: string[]
+          carousel_round_seen?: string[]
+          carousel_rounds?: number
           carousel_seconds?: number | null
           carousel_seen?: string[]
           carousel_step?: number
@@ -274,7 +283,10 @@ export type Database = {
         Update: {
           allow_multiple_submissions?: boolean
           carousel_auto_read?: boolean
+          carousel_auto_time?: boolean
           carousel_order?: string[]
+          carousel_round_seen?: string[]
+          carousel_rounds?: number
           carousel_seconds?: number | null
           carousel_seen?: string[]
           carousel_step?: number
@@ -332,6 +344,7 @@ export type Database = {
           _color: string
           _description: string
           _participant_token: string
+          _read_seconds?: number
           _session_id: string
           _signer_name?: string
           _subtitle: string

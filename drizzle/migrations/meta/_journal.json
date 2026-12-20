@@ -64,6 +64,13 @@
       "when": 1797687263597,
       "tag": "0008_attendance_classroom_map",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797755925963,
+      "tag": "0009_carousel_auto_time_rounds",
+      "breakpoints": true
     }
   ]
 }
