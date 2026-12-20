@@ -2,10 +2,10 @@
  * File:        SceltaCorso.tsx
  * Percorso:    src/features/registro/SceltaCorso.tsx
  * Ultima mod.: 20/12/2026
- * Scopo:       Prima schermata del Registro: scelta tra corso Base e Specifico e classe e codice corso (letti dalla sessione e modificabili).
+ * Scopo:       Prima schermata del Registro: scelta tra corso Base e Specifico, classe e codice corso (letti dalla sessione e modificabili); pulsanti Anteprima, Verbali e Mappa aula.
  */
 import { useState } from "react";
-import { BookOpen, Map } from "lucide-react";
+import { BookOpen, FileText, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,7 @@ import { CLASS_MAX, COURSE_CODE_MAX } from "@/lib/safeboard";
 import { normalizzaAnno } from "@/features/alunni/anagrafica";
 import { CORSI, type CorsoKind } from "./corsi";
 
-export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, onAvanti, onAula }: { classeIniziale: string; codiceIniziale: string; annoIniziale: string; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onAula: () => void }) {
+export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, onAvanti, onVerbali, onAula }: { classeIniziale: string; codiceIniziale: string; annoIniziale: string; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onVerbali: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onAula: () => void }) {
   const [kind, setKind] = useState<CorsoKind | null>(null);
   const [classe, setClasse] = useState(classeIniziale);
   const [codiceCorso, setCodiceCorso] = useState(codiceIniziale);
@@ -21,14 +21,16 @@ export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, onAv
   const [tutta, setTutta] = useState(false);
   const [errore, setErrore] = useState("");
 
-  const avanti = () => {
+  const procedi = (vai: typeof onAvanti) => {
     if (!kind) { setErrore("Scegli il tipo di corso."); return; }
     if (!classe.trim()) { setErrore("Scrivi la classe (per esempio 4C LI)."); return; }
     if (!codiceCorso.replace(/#/g, "").trim()) { setErrore("Scrivi il codice del corso."); return; }
     const annoOk = normalizzaAnno(anno);
     if (!annoOk) { setErrore("Scrivi l'anno scolastico (per esempio 2026/2027): ogni anno le classi cambiano nome."); return; }
-    onAvanti(kind, classe, codiceCorso, annoOk, tutta);
+    vai(kind, classe, codiceCorso, annoOk, tutta);
   };
+  const avanti = () => procedi(onAvanti);
+  const verbali = () => procedi(onVerbali);
 
   return (
     <section className="mx-auto max-w-3xl px-6 py-8">
@@ -74,6 +76,7 @@ export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, onAv
       {errore && <p role="alert" className="mt-2 text-sm text-destructive">{errore}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
         <Button onClick={avanti}>Apri anteprima</Button>
+        <Button variant="outline" onClick={verbali}><FileText className="h-4 w-4" /> Verbali – vedi allegati</Button>
         <Button variant="outline" onClick={onAula}><Map className="h-4 w-4" /> Mappa aula con note riservate</Button>
       </div>
     </section>
