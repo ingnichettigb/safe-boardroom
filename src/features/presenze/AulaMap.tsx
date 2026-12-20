@@ -1,11 +1,23 @@
 import type { ReactNode } from "react";
 import { BLOCKS, COLS, ROWS, seatId } from "./aula";
 
-/** The room seen from the students' side: teacher's desk on top, then 5 rows of 3 blocks of 3 desks. */
-export function AulaMap({ renderSeat, className = "" }: { renderSeat: (seat: string) => ReactNode; className?: string }) {
+/**
+ * The room seen from the students' side: teacher's desk on top, then 5 rows of 3 blocks of 3 desks.
+ * `paper`: the map sits on a white printed sheet (Registro), so the desk must be white with black text
+ * instead of the app's dark card colour, which would print as a dark block with unreadable text.
+ */
+export function AulaMap({ renderSeat, className = "", paper = false }: { renderSeat: (seat: string) => ReactNode; className?: string; paper?: boolean }) {
+  const cattedra = paper
+    ? "border-black bg-white text-black"
+    : "border-foreground/70 bg-card";
   return (
     <div className={className}>
-      <div className="mx-auto mb-6 grid h-14 w-2/5 place-items-center rounded-lg border-2 border-foreground/70 bg-card text-sm font-semibold tracking-wide">Cattedra</div>
+      <div
+        className={`mx-auto mb-6 grid h-14 w-2/5 place-items-center rounded-lg border-2 text-sm font-semibold tracking-wide ${cattedra}`}
+        style={paper ? { printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" } : undefined}
+      >
+        Cattedra
+      </div>
       <div className="grid gap-3">
         {ROWS.map((row) => (
           <div key={row} className="grid grid-cols-3 gap-x-[5%]">

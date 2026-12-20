@@ -51,6 +51,7 @@ export function RegistroDocumento({
       <div className="mb-6">
         <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-800">Disposizione Banchi in Aula</h2>
         <AulaMap
+          paper
           renderSeat={(seat) => {
             if (hidden.includes(seat)) return <div className="min-h-16 border border-dashed border-gray-300 opacity-20" />;
             const person = bySeat.get(seat);

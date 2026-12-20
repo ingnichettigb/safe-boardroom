@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, LogOut, ArrowRight, Download, Trash2, RotateCcw } from "lucide-react";
+import { Plus, LogOut, ArrowRight, Download, Trash2, RotateCcw, FileSpreadsheet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Logo } from "@/components/Logo";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { CLASS_MAX, COURSE_CODE_MAX, classCourseLabel, cleanClassCourse, generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
 import { downloadSessionReport } from "@/lib/session-export";
+import { annoPredefinito, normalizzaAnno } from "@/features/alunni/anagrafica";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -67,6 +68,7 @@ function Sessions({ userId }: { userId: string }) {
   const [title, setTitle] = useState("");
   const [classe, setClasse] = useState("");
   const [codiceCorso, setCodiceCorso] = useState("");
+  const [annoScolastico, setAnnoScolastico] = useState(annoPredefinito());
   const list = useQuery({
     queryKey: ["my-sessions", userId],
     queryFn: async () => {
@@ -79,16 +81,18 @@ function Sessions({ userId }: { userId: string }) {
     mutationFn: async () => {
       const cc = cleanClassCourse(classe, codiceCorso);
       if (!cc) throw new Error("CLASS_COURSE_REQUIRED");
+      const school_year = normalizzaAnno(annoScolastico);
+      if (!school_year) throw new Error("SCHOOL_YEAR_INVALID");
       for (let i = 0; i < 5; i++) {
         const code = generateSessionCode();
-        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, ...cc });
+        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, ...cc });
         if (!error) return code;
         if (error.code !== "23505") throw error;
       }
       throw new Error("Impossibile generare un codice");
     },
     onSuccess: (code) => { qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
-    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : "Non è stato possibile creare la sessione."),
+    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -135,11 +139,15 @@ function Sessions({ userId }: { userId: string }) {
         <Button variant="ghost" size="sm" onClick={() => supabase.auth.signOut()}><LogOut className="h-4 w-4" /> Esci</Button>
       </header>
       <div className="mx-auto max-w-3xl px-6 py-10">
-        <h1 className="text-3xl font-bold">Le tue sessioni</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Le tue sessioni</h1>
+          <Button variant="outline" asChild><Link to="/alunni"><FileSpreadsheet className="h-4 w-4" /> Alunni e classi</Link></Button>
+        </div>
         <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="mt-6 grid gap-3 rounded-2xl border bg-card p-5 sm:grid-cols-2">
           <Input aria-label="Classe" placeholder="Classe (es. 4C LI)" value={classe} onChange={(e) => setClasse(e.target.value)} maxLength={CLASS_MAX} required />
           <Input aria-label="Codice corso" placeholder="Codice corso (es. 25-014)" value={codiceCorso} onChange={(e) => setCodiceCorso(e.target.value)} maxLength={COURSE_CODE_MAX} required />
-          <Input className="sm:col-span-2" placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
+          <Input aria-label="Anno scolastico" placeholder="Anno scolastico (es. 2026/2027)" value={annoScolastico} onChange={(e) => setAnnoScolastico(e.target.value)} maxLength={9} required />
+          <Input placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           <Button type="submit" disabled={create.isPending} className="shrink-0 sm:col-span-2 sm:justify-self-start"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>
         <ul className="mt-8 space-y-3">

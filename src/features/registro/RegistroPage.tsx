@@ -11,6 +11,7 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { classCourseLabel, cleanClassCourse } from "@/lib/safeboard";
+import { abbinaPresenti, alunniDellaClasse, annoPredefinito } from "@/features/alunni/anagrafica";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
@@ -52,16 +53,31 @@ export function RegistroPage({ code }: { code: string }) {
     // Aperto dalla Regia in una scheda propria: chiudendola si torna alla Regia, ancora in funzione.
     if (window.opener && !window.opener.closed) { e.preventDefault(); window.close(); }
   };
-  const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string) => {
+  const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     const cc = cleanClassCourse(classeIn, codiceIn);
     if (!cc) return;
     // Classe e codice corso vivono sulla sessione: se li cambi qui, cambiano in tutta la sessione.
-    if (cc.class_name !== s.class_name || cc.course_code !== s.course_code) {
-      const { data, error } = await supabase.from("sessions").update(cc).eq("id", s.id).select("id");
+    if (cc.class_name !== s.class_name || cc.course_code !== s.course_code || anno !== s.school_year) {
+      const { data, error } = await supabase.from("sessions").update({ ...cc, school_year: anno }).eq("id", s.id).select("id");
       if (error || data.length === 0) { toast.error("Non è stato possibile salvare classe e codice corso: riprova."); return; }
       void qc.invalidateQueries({ queryKey: ["session", code] });
     }
-    setIniziale(statoIniziale({ kind, classe: cc.class_name, codice: codiceRegistro(s.code, cc.course_code), data: sessionDateLabel(s.created_at), nomi: ordinati.map((o) => o.student_name) }));
+    // Anagrafica caricata da Excel (solo tua): i presenti trovati prendono il nome ufficiale COGNOME NOME.
+    let nomi = ordinati.map((o) => o.student_name);
+    const roster = await supabase.from("students").select("class_name, last_name, first_name").eq("school_year", anno).limit(1000);
+    if (roster.error) {
+      toast.error("Anagrafica alunni non disponibile: uso i nomi scritti dagli alunni.");
+    } else {
+      const classe = alunniDellaClasse(roster.data, cc.class_name);
+      if (classe.length === 0) {
+        toast.info(`Nessun alunno in anagrafica per ${cc.class_name} ${anno}: uso i nomi scritti dagli alunni.`);
+      } else {
+        const m = abbinaPresenti(nomi, classe, tuttaLaClasse);
+        nomi = m.nomi;
+        if (m.nonAbbinati.length) toast.info(`${m.nonAbbinati.length} presenti non trovati in anagrafica (nome lasciato com'è scritto): ${m.nonAbbinati.join(", ")}`, { duration: 10000 });
+      }
+    }
+    setIniziale(statoIniziale({ kind, classe: cc.class_name, codice: codiceRegistro(s.code, cc.course_code), data: sessionDateLabel(s.created_at), nomi }));
     setVista("registro");
   };
 
@@ -83,7 +99,7 @@ export function RegistroPage({ code }: { code: string }) {
         </div>
         <p className="ml-auto text-sm font-semibold">Alunni registrati: {people.length}</p>
       </header>
-      <SceltaCorso classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} onAvanti={apri} onAula={() => setVista("aula")} />
+      <SceltaCorso classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} annoIniziale={s.school_year ?? annoPredefinito()} onAvanti={apri} onAula={() => setVista("aula")} />
     </main>
   );
 }

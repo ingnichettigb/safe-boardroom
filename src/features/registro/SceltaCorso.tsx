@@ -10,19 +10,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CLASS_MAX, COURSE_CODE_MAX } from "@/lib/safeboard";
+import { normalizzaAnno } from "@/features/alunni/anagrafica";
 import { CORSI, type CorsoKind } from "./corsi";
 
-export function SceltaCorso({ classeIniziale, codiceIniziale, onAvanti, onAula }: { classeIniziale: string; codiceIniziale: string; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string) => void; onAula: () => void }) {
+export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, onAvanti, onAula }: { classeIniziale: string; codiceIniziale: string; annoIniziale: string; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onAula: () => void }) {
   const [kind, setKind] = useState<CorsoKind | null>(null);
   const [classe, setClasse] = useState(classeIniziale);
   const [codiceCorso, setCodiceCorso] = useState(codiceIniziale);
+  const [anno, setAnno] = useState(annoIniziale);
+  const [tutta, setTutta] = useState(false);
   const [errore, setErrore] = useState("");
 
   const avanti = () => {
     if (!kind) { setErrore("Scegli il tipo di corso."); return; }
     if (!classe.trim()) { setErrore("Scrivi la classe (per esempio 4C LI)."); return; }
     if (!codiceCorso.replace(/#/g, "").trim()) { setErrore("Scrivi il codice del corso."); return; }
-    onAvanti(kind, classe, codiceCorso);
+    const annoOk = normalizzaAnno(anno);
+    if (!annoOk) { setErrore("Scrivi l'anno scolastico (per esempio 2026/2027): ogni anno le classi cambiano nome."); return; }
+    onAvanti(kind, classe, codiceCorso, annoOk, tutta);
   };
 
   return (
@@ -54,6 +59,17 @@ export function SceltaCorso({ classeIniziale, codiceIniziale, onAvanti, onAula }
           <Input id="codice-corso" maxLength={COURSE_CODE_MAX} value={codiceCorso} placeholder="es. 25-014" onChange={(e) => { setCodiceCorso(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
           <p className="text-xs text-muted-foreground">Salvati sulla sessione: se li cambi, cambiano ovunque. Nel registro: codice sessione # codice corso.</p>
         </div>
+      </div>
+      <div className="mt-4 max-w-xl space-y-3">
+        <div className="space-y-2">
+          <Label htmlFor="anno-registro">Anno scolastico</Label>
+          <Input id="anno-registro" className="max-w-40" maxLength={9} value={anno} placeholder="es. 2026/2027" onChange={(e) => { setAnno(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
+          <p className="text-xs text-muted-foreground">Serve a trovare gli alunni della classe nell'anagrafica caricata da Excel.</p>
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={tutta} onChange={(e) => setTutta(e.target.checked)} />
+          <span>Nell'elenco del registro metti tutta la classe dall'anagrafica, anche chi non ha registrato la presenza.</span>
+        </label>
       </div>
       {errore && <p role="alert" className="mt-2 text-sm text-destructive">{errore}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
