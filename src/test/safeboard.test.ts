@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countWords, wordCountState, generateSessionCode, isValidSubmission, numberedApprovedPosts, sessionFileName, nextFeaturedPostId, type Post } from "@/lib/safeboard";
+import { countWords, wordCountState, generateSessionCode, isValidSubmission, classCourseLabel, cleanClassCourse, numberedApprovedPosts, sessionFileName, nextFeaturedPostId, type Post } from "@/lib/safeboard";
 
 describe("publication numbering", () => {
   const post = (id: string, status: string, approved_at: string | null): Post => ({
@@ -222,5 +222,17 @@ describe("carosello della LIM", () => {
     expect(countCarouselRound(round, "p4", [...ring, "p4"])).toEqual({ rounds: 2, passed: [] });
     // the same post-it passing twice does not count for two
     expect(countCarouselRound({ rounds: 0, passed: ["p1"] }, "p1", ring)).toEqual({ rounds: 0, passed: ["p1"] });
+  });
+});
+
+describe("class and course code of a session", () => {
+  it("requires both, trims them and never keeps the # separator", () => {
+    expect(cleanClassCourse("  4C   LI ", " 25#-014 ")).toEqual({ class_name: "4C LI", course_code: "25-014" });
+    expect(cleanClassCourse("", "25-014")).toBeNull();
+    expect(cleanClassCourse("4C LI", " # ")).toBeNull();
+  });
+  it("shows only the parts that exist", () => {
+    expect(classCourseLabel({ class_name: "4C LI", course_code: "25-014" })).toBe("4C LI · 25-014");
+    expect(classCourseLabel({ class_name: null, course_code: null })).toBe("");
   });
 });

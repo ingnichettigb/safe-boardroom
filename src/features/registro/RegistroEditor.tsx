@@ -27,6 +27,7 @@ const ZOOM = [0.5, 0.75, 1] as const;
 export type DatiAula = {
   code: string;
   title: string | null;
+  classeCorso?: string | undefined;
   createdAt: string;
   hidden: readonly string[];
   people: readonly Occupant[];
@@ -98,6 +99,7 @@ export function RegistroEditor({
           a4
           code={aula.code}
           title={aula.title}
+          classeCorso={aula.classeCorso}
           createdAt={aula.createdAt}
           hidden={aula.hidden}
           people={aula.people}

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
+import { CLASS_MAX, COURSE_CODE_MAX, classCourseLabel, cleanClassCourse, generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
 import { downloadSessionReport } from "@/lib/session-export";
 
 export const Route = createFileRoute("/")({
@@ -65,6 +65,8 @@ function Sessions({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [title, setTitle] = useState("");
+  const [classe, setClasse] = useState("");
+  const [codiceCorso, setCodiceCorso] = useState("");
   const list = useQuery({
     queryKey: ["my-sessions", userId],
     queryFn: async () => {
@@ -75,16 +77,18 @@ function Sessions({ userId }: { userId: string }) {
   });
   const create = useMutation({
     mutationFn: async () => {
+      const cc = cleanClassCourse(classe, codiceCorso);
+      if (!cc) throw new Error("CLASS_COURSE_REQUIRED");
       for (let i = 0; i < 5; i++) {
         const code = generateSessionCode();
-        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null });
+        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, ...cc });
         if (!error) return code;
         if (error.code !== "23505") throw error;
       }
       throw new Error("Impossibile generare un codice");
     },
     onSuccess: (code) => { qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
-    onError: () => toast.error("Non è stato possibile creare la sessione."),
+    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -132,9 +136,11 @@ function Sessions({ userId }: { userId: string }) {
       </header>
       <div className="mx-auto max-w-3xl px-6 py-10">
         <h1 className="text-3xl font-bold">Le tue sessioni</h1>
-        <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="mt-6 flex flex-col gap-3 rounded-2xl border bg-card p-5 sm:flex-row">
-          <Input placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
-          <Button type="submit" disabled={create.isPending} className="shrink-0"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
+        <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="mt-6 grid gap-3 rounded-2xl border bg-card p-5 sm:grid-cols-2">
+          <Input aria-label="Classe" placeholder="Classe (es. 4C LI)" value={classe} onChange={(e) => setClasse(e.target.value)} maxLength={CLASS_MAX} required />
+          <Input aria-label="Codice corso" placeholder="Codice corso (es. 25-014)" value={codiceCorso} onChange={(e) => setCodiceCorso(e.target.value)} maxLength={COURSE_CODE_MAX} required />
+          <Input className="sm:col-span-2" placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
+          <Button type="submit" disabled={create.isPending} className="shrink-0 sm:col-span-2 sm:justify-self-start"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>
         <ul className="mt-8 space-y-3">
           {active.map((s) => (
@@ -142,7 +148,7 @@ function Sessions({ userId }: { userId: string }) {
               <Link to="/regia/$code" params={{ code: s.code }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-t-xl px-5 py-4 transition-colors hover:bg-accent">
                 <div className="min-w-0">
                   <p className="font-display text-xl font-bold tracking-widest">{s.code}</p>
-                  <p className="truncate text-sm text-muted-foreground">{s.title ?? "Senza titolo"} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
+                  <p className="truncate text-sm text-muted-foreground">{[classCourseLabel(s), s.title ?? "Senza titolo"].filter(Boolean).join(" · ")} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
                 </div>
                 <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
               </Link>
@@ -162,7 +168,7 @@ function Sessions({ userId }: { userId: string }) {
               {trashed.map((s) => (
                 <li key={s.id} className="rounded-xl border border-dashed bg-card/50 px-5 py-4">
                   <p className="font-display text-lg font-bold tracking-widest text-muted-foreground">{s.code}</p>
-                  <p className="truncate text-sm text-muted-foreground">{s.title ?? "Senza titolo"} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
+                  <p className="truncate text-sm text-muted-foreground">{[classCourseLabel(s), s.title ?? "Senza titolo"].filter(Boolean).join(" · ")} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" disabled={setTrashed.isPending} onClick={() => setTrashed.mutate({ s, trash: false })}><RotateCcw className="h-4 w-4" /> Ripristina</Button>
                     <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleting(s)}><Trash2 className="h-4 w-4" /> Elimina definitivamente</Button>

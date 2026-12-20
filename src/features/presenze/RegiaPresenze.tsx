@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
+import { classCourseLabel } from "@/lib/safeboard";
 import { AulaMap } from "./AulaMap";
 import {
   arrivalLabel,
@@ -93,7 +94,7 @@ export function RegiaPresenze({ code }: { code: string }) {
         <Logo />
         <div className="min-w-0">
           <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
-          <p className="truncate text-sm text-muted-foreground">Presenze{s.title ? ` · ${s.title}` : ""}</p>
+          <p className="truncate text-sm text-muted-foreground">Presenze{classCourseLabel(s) ? ` · ${classCourseLabel(s)}` : ""}{s.title ? ` · ${s.title}` : ""}</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold" aria-live="polite">Presenti: {people.length} / {visibleSeats(hidden).length}</p>

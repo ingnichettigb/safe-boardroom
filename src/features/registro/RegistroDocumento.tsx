@@ -12,6 +12,7 @@ import { sessionDateLabel, sortOccupantsByName } from "./registro";
 export function RegistroDocumento({
   code,
   title,
+  classeCorso,
   createdAt,
   hidden,
   people,
@@ -20,6 +21,8 @@ export function RegistroDocumento({
 }: {
   code: string;
   title: string | null;
+  /** Classe e codice corso della sessione, es. "4C LI · 25-014". */
+  classeCorso?: string | undefined;
   createdAt: string;
   hidden: readonly string[];
   people: readonly Occupant[];
@@ -34,6 +37,7 @@ export function RegistroDocumento({
         <div>
           <p className="font-display text-3xl font-bold tracking-[0.2em]">{code}</p>
           <h1 className="mt-1 text-2xl font-bold">{title ?? "Sessione di formazione"}</h1>
+          {classeCorso && <p className="mt-1 text-sm font-semibold">{classeCorso}</p>}
           <p className="mt-1 text-sm text-gray-700">
             Data: {sessionDateLabel(createdAt)} · Presenti: {people.length} su {visibleSeats(hidden).length} banchi attivi
           </p>

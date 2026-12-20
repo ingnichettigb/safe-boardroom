@@ -58,7 +58,7 @@ export function numberedApprovedPosts(posts: readonly Post[]): NumberedPost[] {
 }
 
 export type Session = {
-  id: string; code: string; title: string | null; owner_id: string; locked: boolean;
+  id: string; code: string; title: string | null; class_name: string | null; course_code: string | null; owner_id: string; locked: boolean;
   featured_post_id: string | null; created_at: string;
   timer_ends_at: string | null; timer_remaining_ms: number | null;
   allow_multiple_submissions: boolean; projector_speech_visible: boolean; require_signature: boolean;
@@ -67,6 +67,22 @@ export type Session = {
   carousel_step: number; carousel_tick_at: string | null; carousel_auto_read: boolean;
   carousel_auto_time: boolean; carousel_rounds: number; carousel_round_seen: string[];
 };
+
+export const CLASS_MAX = 30;
+export const COURSE_CODE_MAX = 40;
+
+/** Classe e codice corso della sessione: obbligatori. Il "#" non è ammesso nel codice corso perché nel registro separa i due codici. */
+export function cleanClassCourse(classe: string, codiceCorso: string): { class_name: string; course_code: string } | null {
+  const class_name = classe.replace(/\s+/g, " ").trim().slice(0, CLASS_MAX);
+  const course_code = codiceCorso.replace(/#/g, "").replace(/\s+/g, " ").trim().slice(0, COURSE_CODE_MAX);
+  if (!class_name || !course_code) return null;
+  return { class_name, course_code };
+}
+
+/** "4C LI · 25-014" (solo le parti presenti): la riga che identifica la sessione in tutte le schermate. */
+export function classCourseLabel(s: { class_name?: string | null; course_code?: string | null }): string {
+  return [s.class_name, s.course_code].filter(Boolean).join(" · ");
+}
 
 // Common Italian swear words; matched as whole words, ignoring case/accents.
 const BANNED = [

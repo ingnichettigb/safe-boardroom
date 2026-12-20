@@ -1,11 +1,11 @@
-import { NOTE_COLORS, noteColor, numberedApprovedPosts, sessionFileName, type Post, type Session } from "@/lib/safeboard";
+import { NOTE_COLORS, noteColor, classCourseLabel, numberedApprovedPosts, sessionFileName, type Post, type Session } from "@/lib/safeboard";
 
 const HEX: Record<string, string> = { yellow: "#f5d547", blue: "#7cc4f0", mint: "#7fdcb5", pink: "#f5a3c0" };
 
 const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Standalone page with the approved post-its of one session; names are for the trainer only. */
-export function sessionReportHtml(session: Pick<Session, "code" | "title" | "created_at">, posts: readonly Post[], names: Record<string, string | undefined>): string {
+export function sessionReportHtml(session: Pick<Session, "code" | "title" | "created_at"> & Partial<Pick<Session, "class_name" | "course_code">>, posts: readonly Post[], names: Record<string, string | undefined>): string {
   const approved = numberedApprovedPosts(posts);
   const date = new Date(session.created_at).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const title = session.title ?? "Lezione senza titolo";
@@ -33,13 +33,13 @@ p{margin:8px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 footer{margin-top:32px;font-size:12px;opacity:.6}
 </style></head><body>
 <header><p class="brand">SafeBoard By Ing. Nichetti Gian Battista · Riepilogo della sessione ${esc(session.code)}</p>
-<h1>${esc(title)}</h1><p>${esc(date)} · ${approved.length} contributi approvati</p></header>
+<h1>${esc(title)}</h1>${classCourseLabel(session) ? `<p><strong>${esc(classCourseLabel(session))}</strong></p>` : ""}<p>${esc(date)} · ${approved.length} contributi approvati</p></header>
 ${approved.length ? `<ol>\n${items}\n</ol>` : "<p>Nessun post-it pubblicato in questa sessione.</p>"}
 <footer>${signed ? "Contributi raccolti con SafeBoard. Le firme sono riservate al formatore e non sono state proiettate." : "Contributi raccolti in forma anonima con SafeBoard."}</footer>
 </body></html>`;
 }
 
-export function downloadSessionReport(session: Pick<Session, "code" | "title" | "created_at">, posts: readonly Post[], names: Record<string, string | undefined>) {
+export function downloadSessionReport(session: Pick<Session, "code" | "title" | "created_at"> & Partial<Pick<Session, "class_name" | "course_code">>, posts: readonly Post[], names: Record<string, string | undefined>) {
   const url = URL.createObjectURL(new Blob([sessionReportHtml(session, posts, names)], { type: "text/html;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;

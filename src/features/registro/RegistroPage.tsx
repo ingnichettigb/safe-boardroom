@@ -6,7 +6,11 @@
  */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { classCourseLabel, cleanClassCourse } from "@/lib/safeboard";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
@@ -24,6 +28,7 @@ export function RegistroPage({ code }: { code: string }) {
   const { user, loading } = useAuth();
   const session = useSessionByCode(code);
   const s = session.data;
+  const qc = useQueryClient();
   const owner = !!user && s?.owner_id === user.id;
   const room = useRoom(owner ? s?.id : undefined);
   const occupants = useOccupants(owner ? s?.id : undefined);
@@ -47,13 +52,21 @@ export function RegistroPage({ code }: { code: string }) {
     // Aperto dalla Regia in una scheda propria: chiudendola si torna alla Regia, ancora in funzione.
     if (window.opener && !window.opener.closed) { e.preventDefault(); window.close(); }
   };
-  const apri = (kind: CorsoKind, classe: string, codiceCorso: string) => {
-    setIniziale(statoIniziale({ kind, classe, codice: codiceRegistro(s.code, codiceCorso), data: sessionDateLabel(s.created_at), nomi: ordinati.map((o) => o.student_name) }));
+  const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string) => {
+    const cc = cleanClassCourse(classeIn, codiceIn);
+    if (!cc) return;
+    // Classe e codice corso vivono sulla sessione: se li cambi qui, cambiano in tutta la sessione.
+    if (cc.class_name !== s.class_name || cc.course_code !== s.course_code) {
+      const { data, error } = await supabase.from("sessions").update(cc).eq("id", s.id).select("id");
+      if (error || data.length === 0) { toast.error("Non è stato possibile salvare classe e codice corso: riprova."); return; }
+      void qc.invalidateQueries({ queryKey: ["session", code] });
+    }
+    setIniziale(statoIniziale({ kind, classe: cc.class_name, codice: codiceRegistro(s.code, cc.course_code), data: sessionDateLabel(s.created_at), nomi: ordinati.map((o) => o.student_name) }));
     setVista("registro");
   };
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} alunniTotali={people.length} aula={{ code: s.code, title: s.title, createdAt: s.created_at, hidden, people }} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor iniziale={iniziale} alunniTotali={people.length} aula={{ code: s.code, title: s.title, classeCorso: classCourseLabel(s), createdAt: s.created_at, hidden, people }} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
     return <RegistroAula s={s} hidden={hidden} people={people} onIndietro={() => setVista("scelta")} />;
 
@@ -66,11 +79,11 @@ export function RegistroPage({ code }: { code: string }) {
         <Logo />
         <div className="min-w-0">
           <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
-          <p className="truncate text-sm text-muted-foreground">Registro{s.title ? ` · ${s.title}` : ""}</p>
+          <p className="truncate text-sm text-muted-foreground">Registro{classCourseLabel(s) ? ` · ${classCourseLabel(s)}` : ""}{s.title ? ` · ${s.title}` : ""}</p>
         </div>
         <p className="ml-auto text-sm font-semibold">Alunni registrati: {people.length}</p>
       </header>
-      <SceltaCorso onAvanti={apri} onAula={() => setVista("aula")} />
+      <SceltaCorso classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} onAvanti={apri} onAula={() => setVista("aula")} />
     </main>
   );
 }

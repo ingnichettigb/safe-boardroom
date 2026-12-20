@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { carouselOrder, carouselPace, readingSeconds, nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, type Post, type NumberedPost } from "@/lib/safeboard";
+import { carouselOrder, carouselPace, readingSeconds, nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, classCourseLabel, type Post, type NumberedPost } from "@/lib/safeboard";
 
 export const Route = createFileRoute("/regia/$code")({
   head: ({ params }) => ({
@@ -113,6 +113,7 @@ function Regia() {
         <Logo />
         <div className="min-w-0">
           <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
+          {classCourseLabel(s) && <p className="truncate text-sm font-semibold">{classCourseLabel(s)}</p>}
           {s.title && <p className="truncate text-sm text-muted-foreground">{s.title}</p>}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-4">
@@ -210,7 +211,7 @@ function Regia() {
       </div>
       {editing && <EditDialog post={editing} signer={names[editing.id]} onClose={() => setEditing(null)} onSaved={refresh} />}
     </main>
-    <PrintReport title={s.title} code={s.code} date={s.created_at} posts={approved} names={names} />
+    <PrintReport title={s.title} classe={classCourseLabel(s)} code={s.code} date={s.created_at} posts={approved} names={names} />
     </>
   );
 }
@@ -253,13 +254,14 @@ function EditDialog({ post, signer, onClose, onSaved }: { post: Post; signer: st
   );
 }
 
-function PrintReport({ title, code, date, posts, names }: { title: string | null; code: string; date: string; posts: NumberedPost[]; names: Record<string, string | undefined> }) {
+function PrintReport({ title, classe, code, date, posts, names }: { title: string | null; classe?: string; code: string; date: string; posts: NumberedPost[]; names: Record<string, string | undefined> }) {
   const signed = posts.some((p) => names[p.id]);
   return (
     <section className="hidden bg-paper p-8 text-note-ink print:block">
       <header className="mb-6 border-b-2 border-note-ink pb-4">
         <p className="text-xs font-semibold uppercase tracking-widest">SafeBoard By Ing. Nichetti Gian Battista · Riepilogo della sessione {code}</p>
         <h1 className="mt-1 text-3xl font-bold">{title ?? "Lezione senza titolo"}</h1>
+        {classe && <p className="mt-1 text-sm font-semibold">{classe}</p>}
         <p className="mt-1 text-sm">{new Date(date).toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {posts.length} contributi approvati</p>
       </header>
       <ol className="grid grid-cols-2 gap-4">
