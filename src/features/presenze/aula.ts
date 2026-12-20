@@ -1,3 +1,11 @@
+/**
+ * File:        aula.ts
+ * Percorso:    src/features/presenze/aula.ts
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Regole pure della mappa aula del modulo Presenze (nessun React, nessuna rete).
+ * Modifica:    aggiunte in fondo sortOccupantsByName e sessionDateLabel
+ *              (usate dalla stampa/PDF "Salva classe" in RegiaPresenze.tsx).
+ */
 /** Classroom map rules for the Presenze module. Pure functions only: no React, no network. */
 
 export const BLOCKS = [
@@ -67,4 +75,18 @@ export function claimErrorMessage(message: string): string {
   if (message.includes("INVALID_SEAT")) return "Questo banco non è disponibile: scegline un altro.";
   if (message.includes("ROOM_CLOSED")) return "Le presenze non sono aperte in questo momento.";
   return "Invio non riuscito. Riprova.";
+}
+
+/** Ordina gli studenti alfabeticamente per cognome e nome per la tabella del riepilogo */
+export function sortOccupantsByName(occupants: readonly Occupant[]): Occupant[] {
+  return [...occupants].sort((a, b) =>
+    a.student_name.trim().localeCompare(b.student_name.trim(), "it", { sensitivity: "base" })
+  );
+}
+
+/** Formatta la data della sessione in formato GG/MM/AAAA */
+export function sessionDateLabel(dateString: string): string {
+  const d = new Date(dateString);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
