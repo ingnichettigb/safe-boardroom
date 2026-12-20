@@ -13,6 +13,11 @@ export function sortOccupantsByName(occupants: readonly Occupant[]): Occupant[] 
   );
 }
 
+/** Codice del registro: codice sessione e codice corso separati da "#" (es. XCPQ68#25-014). */
+export function codiceRegistro(codiceSessione: string, codiceCorso: string): string {
+  return `${codiceSessione.trim()}#${codiceCorso.trim()}`;
+}
+
 /** Data della sessione in formato GG/MM/AAAA. */
 export function sessionDateLabel(dateString: string): string {
   const d = new Date(dateString);

@@ -2,7 +2,7 @@
  * File:        SceltaCorso.tsx
  * Percorso:    src/features/registro/SceltaCorso.tsx
  * Ultima mod.: 20/12/2026
- * Scopo:       Prima schermata del Registro: scelta tra corso Base e Specifico e inserimento della classe.
+ * Scopo:       Prima schermata del Registro: scelta tra corso Base e Specifico e inserimento di classe e codice corso.
  */
 import { useState } from "react";
 import { BookOpen, Map } from "lucide-react";
@@ -11,15 +11,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CORSI, type CorsoKind } from "./corsi";
 
-export function SceltaCorso({ onAvanti, onAula }: { onAvanti: (kind: CorsoKind, classe: string) => void; onAula: () => void }) {
+export function SceltaCorso({ onAvanti, onAula }: { onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string) => void; onAula: () => void }) {
   const [kind, setKind] = useState<CorsoKind | null>(null);
   const [classe, setClasse] = useState("");
+  const [codiceCorso, setCodiceCorso] = useState("");
   const [errore, setErrore] = useState("");
 
   const avanti = () => {
     if (!kind) { setErrore("Scegli il tipo di corso."); return; }
     if (!classe.trim()) { setErrore("Scrivi la classe (per esempio 4C LI)."); return; }
-    onAvanti(kind, classe);
+    if (!codiceCorso.trim()) { setErrore("Scrivi il codice del corso."); return; }
+    onAvanti(kind, classe, codiceCorso);
   };
 
   return (
@@ -41,9 +43,16 @@ export function SceltaCorso({ onAvanti, onAula }: { onAvanti: (kind: CorsoKind, 
           </button>
         ))}
       </div>
-      <div className="mt-6 max-w-xs space-y-2">
-        <Label htmlFor="classe-registro">Classe</Label>
-        <Input id="classe-registro" value={classe} placeholder="es. 4C LI" onChange={(e) => { setClasse(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
+      <div className="mt-6 grid max-w-xl gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="classe-registro">Classe</Label>
+          <Input id="classe-registro" value={classe} placeholder="es. 4C LI" onChange={(e) => { setClasse(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="codice-corso">Codice corso</Label>
+          <Input id="codice-corso" value={codiceCorso} placeholder="es. 25-014" onChange={(e) => { setCodiceCorso(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
+          <p className="text-xs text-muted-foreground">Nel registro: codice sessione # codice corso.</p>
+        </div>
       </div>
       {errore && <p role="alert" className="mt-2 text-sm text-destructive">{errore}</p>}
       <div className="mt-6 flex flex-wrap gap-3">

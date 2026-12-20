@@ -16,7 +16,7 @@ import { RegistroAula } from "./RegistroAula";
 import { RegistroEditor } from "./RegistroEditor";
 import { SceltaCorso } from "./SceltaCorso";
 import { statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
-import { sessionDateLabel, sortOccupantsByName } from "./registro";
+import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
 
 type Vista = "scelta" | "registro" | "aula";
 
@@ -47,8 +47,8 @@ export function RegistroPage({ code }: { code: string }) {
     // Aperto dalla Regia in una scheda propria: chiudendola si torna alla Regia, ancora in funzione.
     if (window.opener && !window.opener.closed) { e.preventDefault(); window.close(); }
   };
-  const apri = (kind: CorsoKind, classe: string) => {
-    setIniziale(statoIniziale({ kind, classe, codice: s.code, data: sessionDateLabel(s.created_at), nomi: ordinati.map((o) => o.student_name) }));
+  const apri = (kind: CorsoKind, classe: string, codiceCorso: string) => {
+    setIniziale(statoIniziale({ kind, classe, codice: codiceRegistro(s.code, codiceCorso), data: sessionDateLabel(s.created_at), nomi: ordinati.map((o) => o.student_name) }));
     setVista("registro");
   };
 

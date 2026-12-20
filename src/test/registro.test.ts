@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Occupant } from "@/features/presenze/aula";
 import {
   REGISTRO_PRINT_A4_CSS,
+  codiceRegistro,
   sessionDateLabel,
   sortOccupantsByName,
 } from "@/features/registro/registro";
@@ -42,5 +43,8 @@ describe("registro", () => {
       nomi,
     });
     expect(dati.righe.map((r) => r.nome)).toEqual(["BIANCHI ANNA", "NERI CARLA", "VERDI PAOLO"]);
+  });
+  it("joins the session code and the course code with #", () => {
+    expect(codiceRegistro("XCPQ68", " 25-014 ")).toBe("XCPQ68#25-014");
   });
 });
