@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Eye, EyeOff, Move, NotebookPen, QrCode, Trash2 } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Move, NotebookPen, QrCode, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
@@ -16,10 +18,12 @@ import { AulaMap } from "./AulaMap";
 import {
   arrivalLabel,
   canMoveSeat,
+  NAME_MAX,
   NOTE_MAX,
   QUICK_NOTES,
   seatLabel,
   toggleHidden,
+  trainerAddErrorMessage,
   visibleSeats,
   type Occupant,
 } from "./aula";
@@ -35,6 +39,7 @@ export function RegiaPresenze({ code }: { code: string }) {
   const occupants = useOccupants(owner ? s?.id : undefined);
   const [prepChoice, setPrepChoice] = useState<boolean | null>(null);
   const [open, setOpen] = useState<Occupant | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
 
@@ -114,7 +119,7 @@ export function RegiaPresenze({ code }: { code: string }) {
             ? <>Tocca l'<b className="text-foreground">occhio</b> per nascondere i banchi che in aula non ci sono: gli alunni vedranno solo quelli rimasti. Poi premi <b className="text-foreground">Pubblica</b>.</>
             : movingPerson
               ? <span className="font-semibold text-primary">Scegli il banco dove spostare {movingPerson.student_name}. <button type="button" className="underline" onClick={() => setMoving(null)}>Annulla</button></span>
-              : <>Clicca un alunno per scrivere una <b className="text-foreground">nota</b>; <b className="text-foreground">trascinalo</b> su un altro banco per spostarlo (su un banco occupato i due si scambiano). Nomi e note li vedi solo tu.</>}
+              : <>Clicca un <b className="text-foreground">banco vuoto</b> per aggiungere un alunno; clicca un alunno per scrivere una <b className="text-foreground">nota</b>; <b className="text-foreground">trascinalo</b> su un altro banco per spostarlo (su un banco occupato i due si scambiano). Nomi e note li vedi solo tu.</>}
         </p>
         <AulaMap renderSeat={(seat) => {
           const person = bySeat.get(seat);
@@ -138,7 +143,9 @@ export function RegiaPresenze({ code }: { code: string }) {
           if (!person)
             return (
               <div {...dropProps} className={`grid min-h-20 w-full place-items-stretch rounded-md border-2 border-dashed border-border ${ring}`}>
-                {target && <button type="button" aria-label={`Sposta qui: ${seatLabel(seat)}`} onClick={() => moving && void move(moving, seat)} className="rounded-md text-xs font-semibold text-primary">Sposta qui</button>}
+                {target
+                  ? <button type="button" aria-label={`Sposta qui: ${seatLabel(seat)}`} onClick={() => moving && void move(moving, seat)} className="rounded-md text-xs font-semibold text-primary">Sposta qui</button>
+                  : <button type="button" aria-label={`Aggiungi alunno: ${seatLabel(seat)}`} onClick={() => setAdding(seat)} className="grid place-items-center rounded-md text-muted-foreground hover:bg-card/60"><UserPlus className="h-5 w-5" aria-hidden="true" /></button>}
               </div>
             );
           const act = () => { if (moving) { if (target) void move(moving, seat); else setMoving(null); } else setOpen(person); };
@@ -148,6 +155,7 @@ export function RegiaPresenze({ code }: { code: string }) {
               onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }} {...dropProps}
               className={`flex min-h-20 w-full cursor-grab flex-col rounded-md border-2 border-success bg-card p-1.5 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
               <span className="line-clamp-2 break-words text-xs font-semibold leading-tight sm:text-sm">{person.student_name}</span>
+              {person.student_class && <span className="text-[11px] font-semibold leading-tight text-primary">{person.student_class}</span>}
               <span className="mt-0.5 text-[11px] leading-tight tabular-nums text-muted-foreground">{arrivalLabel(person.created_at, true)}</span>
               {person.note && <span className="mt-1 line-clamp-3 break-words text-[11px] leading-tight text-warning">{person.note}</span>}
             </div>
@@ -155,6 +163,7 @@ export function RegiaPresenze({ code }: { code: string }) {
         }} />
       </section>
 
+      {adding && <AddDialog key={adding} seat={adding} sessionId={s.id} classeIniziale={s.class_name ?? ""} onClose={() => setAdding(null)} onChanged={refresh} />}
       {open && <SeatDialog key={open.id} person={open} onClose={() => setOpen(null)} onChanged={refresh} onMove={() => { setMoving(open.seat_id); setOpen(null); }} />}
     </main>
   );
@@ -196,6 +205,57 @@ function SeatDialog({ person, onClose, onChanged, onMove }: { person: Occupant; 
               : <Button type="button" variant="outline" onClick={() => setConfirmFree(true)}><Trash2 className="h-4 w-4" /> Libera banco</Button>}
           </div>
           <Button type="button" onClick={save}><NotebookPen className="h-4 w-4" /> Salva nota</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Il formatore aggiunge un alunno a un banco vuoto: cognome, nome e classe. */
+function AddDialog({ seat, sessionId, classeIniziale, onClose, onChanged }: { seat: string; sessionId: string; classeIniziale: string; onClose: () => void; onChanged: () => void }) {
+  const [cognome, setCognome] = useState("");
+  const [nome, setNome] = useState("");
+  const [classe, setClasse] = useState(classeIniziale);
+  const [errore, setErrore] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const full = `${cognome} ${nome}`.replace(/\s+/g, " ").trim().toUpperCase();
+    if (!cognome.trim() || !nome.trim()) { setErrore("Scrivi cognome e nome."); return; }
+    if (!classe.trim()) { setErrore("Scrivi la classe."); return; }
+    if (full.length > NAME_MAX) { setErrore("Cognome e nome sono troppo lunghi."); return; }
+    setBusy(true);
+    const { error } = await supabase.rpc("trainer_add_attendance_seat", { _session_id: sessionId, _seat_id: seat, _student_name: full, _student_class: classe.trim().toUpperCase() });
+    setBusy(false);
+    if (error) { setErrore(trainerAddErrorMessage(error.message)); return; }
+    toast.success("Alunno aggiunto");
+    onChanged(); onClose();
+  };
+  const invio = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); void save(); } };
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Aggiungi alunno</DialogTitle>
+          <DialogDescription>{seatLabel(seat)} · comparirà come se si fosse registrato col QR</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="add-cognome">Cognome</Label>
+            <Input id="add-cognome" autoFocus maxLength={NAME_MAX} value={cognome} onChange={(e) => { setCognome(e.target.value); setErrore(""); }} onKeyDown={invio} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="add-nome">Nome</Label>
+            <Input id="add-nome" maxLength={NAME_MAX} value={nome} onChange={(e) => { setNome(e.target.value); setErrore(""); }} onKeyDown={invio} />
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="add-classe">Classe</Label>
+            <Input id="add-classe" className="max-w-40" maxLength={20} value={classe} placeholder="es. 3A LIC" onChange={(e) => { setClasse(e.target.value); setErrore(""); }} onKeyDown={invio} />
+          </div>
+        </div>
+        {errore && <p role="alert" className="text-sm text-destructive">{errore}</p>}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>Annulla</Button>
+          <Button type="button" disabled={busy} onClick={save}><UserPlus className="h-4 w-4" /> Aggiungi</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

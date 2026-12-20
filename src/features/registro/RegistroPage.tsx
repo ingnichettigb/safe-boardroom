@@ -11,7 +11,8 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { classCourseLabel, cleanClassCourse } from "@/lib/safeboard";
-import { abbinaPresenti, alunniDellaClasse, annoPredefinito } from "@/features/alunni/anagrafica";
+import { abbinaPresenti, alunniDellaClasse, annoPredefinito, chiaveNome } from "@/features/alunni/anagrafica";
+import { stessaClasse } from "@/features/presenze/aula";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
@@ -83,18 +84,21 @@ export function RegistroPage({ code }: { code: string }) {
         if (m.nonAbbinati.length) toast.info(`${m.nonAbbinati.length} presenti non trovati in anagrafica (nome lasciato com'è scritto): ${m.nonAbbinati.join(", ")}`, { duration: 10000 });
       }
     }
-    return { cc, nomi, iscritti };
+    // Classe di ogni alunno (quella scritta in Presenze); chi non ne ha una prende la classe del corso.
+    const perChiave = new Map(people.map((o) => [chiaveNome(o.student_name), o.student_class ?? null]));
+    const classi = nomi.map((n) => perChiave.get(chiaveNome(n)) ?? null);
+    return { cc, nomi, classi, iscritti };
   };
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
-    setIniziale(statoIniziale({ kind, classe: p.cc.class_name, codice: codiceRegistro(s.code, p.cc.course_code), data: sessionDateLabel(s.created_at), nomi: p.nomi }));
+    setIniziale(statoIniziale({ kind, classe: p.cc.class_name, codice: codiceRegistro(s.code, p.cc.course_code), data: sessionDateLabel(s.created_at), nomi: p.nomi, classi: p.classi }));
     setVista("registro");
   };
   const apriVerbali = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
-    setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: sessionDateLabel(s.created_at), iscritti: p.iscritti, presenti: people.length }));
+    setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: sessionDateLabel(s.created_at), iscritti: p.iscritti, presenti: people.filter((o) => !o.student_class || stessaClasse(o.student_class, p.cc.class_name)).length }));
     setVista("verbali");
   };
 

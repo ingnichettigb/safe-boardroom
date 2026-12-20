@@ -52,7 +52,7 @@ export function useOccupants(sessionId: string | undefined) {
     enabled: !!sessionId,
     refetchInterval: 5000,
     queryFn: async (): Promise<Occupant[]> => {
-      const { data, error } = await supabase.from("attendance_seats").select("id, seat_id, student_name, note, created_at").eq("session_id", sessionId!).order("seat_id");
+      const { data, error } = await supabase.from("attendance_seats").select("id, seat_id, student_name, student_class, note, created_at").eq("session_id", sessionId!).order("seat_id");
       if (error) throw error;
       return data;
     },

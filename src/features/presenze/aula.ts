@@ -14,7 +14,10 @@ export const QUICK_NOTES = ["Distratto", "Parla con il vicino", "Svogliato", "Pa
 export const NO_PARTICIPANT = "00000000-0000-0000-0000-000000000000";
 
 export type BlockId = (typeof BLOCKS)[number]["id"];
-export type Occupant = { id: string; seat_id: string; student_name: string; note: string; created_at: string };
+export type Occupant = { id: string; seat_id: string; student_name: string; student_class?: string | null; note: string; created_at: string };
+
+/** Confronto tra classi senza badare a spazi e maiuscole: "3a lic" = "3A LIC". */
+export const stessaClasse = (a: string, b: string) => a.replace(/\s+/g, "").toUpperCase() === b.replace(/\s+/g, "").toUpperCase();
 
 /** Arrival time shown to the trainer: rounded down to the quarter of an hour (8:12 → 8:00, 8:29 → 8:15, 8:30 → 8:30). */
 const QUARTER_MS = 15 * 60_000;
@@ -58,6 +61,17 @@ export function toggleHidden(hidden: readonly string[], seat: string, taken: rea
 /** The trainer may move a seated student to any other visible desk; an occupied target means a swap. */
 export const canMoveSeat = (from: string, to: string, hidden: readonly string[], taken: readonly string[]) =>
   from !== to && taken.includes(from) && isSeatId(to) && !hidden.includes(to);
+
+/** What the trainer reads when adding a student to a desk is refused. */
+export function trainerAddErrorMessage(message: string): string {
+  if (message.includes("NAME_REQUIRED")) return "Manca cognome e nome.";
+  if (message.includes("INVALID_NAME")) return "Cognome e nome sono troppo lunghi.";
+  if (message.includes("INVALID_CLASS")) return "La classe è troppo lunga.";
+  if (message.includes("SEAT_TAKEN")) return "Questo banco è già occupato.";
+  if (message.includes("INVALID_SEAT")) return "Questo banco non è disponibile.";
+  if (message.includes("NOT_OWNER")) return "Solo chi ha creato la sessione può aggiungere alunni.";
+  return "Alunno non aggiunto. Riprova.";
+}
 
 /** What the student reads when the claim is refused. */
 export function claimErrorMessage(message: string): string {

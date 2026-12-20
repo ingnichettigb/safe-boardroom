@@ -135,7 +135,8 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
 export const nFogli = (kind: CorsoKind) => Math.ceil(CORSI[kind].ore / BLOCCHI_PER_FOGLIO);
 
 /** Stato di partenza del registro: tutto precompilato e modificabile prima di creare il PDF. */
-export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: string; data: string; nomi: readonly string[] }): DatiRegistro {
+/** classi: classe di ciascun nome (stesso ordine di nomi); null o uguale alla classe del corso = classe del corso. */
+export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: string; data: string; nomi: readonly string[]; classi?: readonly (string | null)[] | undefined }): DatiRegistro {
   const def = CORSI[p.kind];
   // Data e ore delle lezioni restano vuote: le scrive il formatore, se vuole.
   const blocchi: Blocco[] = Array.from({ length: def.ore }, () => ({ data: "", dalle: "", alle: "", lezioni: ["presenza"], argomenti: [], test: false }));
@@ -162,7 +163,11 @@ export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: stri
     docente: "Prof. Nichetti Gian Battista",
     datore: "D.S. Prof.ssa Maria Grazia Nolli",
     luogo: "Cremona",
-    righe: p.nomi.slice(0, MAX_ALUNNI).map((n) => ({ nome: n.trim().toUpperCase(), classe: null })),
+    righe: p.nomi.slice(0, MAX_ALUNNI).map((n, i) => {
+      const cl = p.classi?.[i]?.trim() ?? "";
+      const norm = (x: string) => x.replace(/\s+/g, "").toUpperCase();
+      return { nome: n.trim().toUpperCase(), classe: cl && norm(cl) !== norm(p.classe) ? cl : null };
+    }),
     blocchi,
     esito: "",
     esitoNomi: "",
