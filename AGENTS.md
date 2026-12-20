@@ -31,12 +31,12 @@ use the editor.
 
 ## Project rules
 - Data reads/writes go from the browser through the Supabase client with RLS; public pages (projector, join) rely on anon policies. Why: no SSR session, realtime needs client.
-- Pending posts are owner-only via RLS; the projector shows the pending count through the `session_post_count` RPC. Why: students' unmoderated text must never reach public clients.
+- Pending posts are owner-only via RLS; the projector gets only the pending count (`session_post_count` RPC). Why: unmoderated text never reaches public clients.
 - Live sync lives in `src/hooks/use-session-data.ts` (postgres_changes + light polling for deletes). Why: DELETE events can't be filtered.
 - Submission limits live in `src/lib/safeboard.ts`, tested in `src/test/safeboard.test.ts`.
 - Publication numbers use numberedApprovedPosts (src/lib/safeboard.ts) and PostNumber on all displays; sort by approval time then id. Why: identical numbering everywhere.
 - Timer state lives on `sessions` (`timer_ends_at` running, `timer_remaining_ms` paused); clients count down locally. Why: one write per action.
-- The PDF summary is a print-only section in the regia page plus `window.print()`. Why: no PDF library, the browser's "Save as PDF" gives clean output.
+- The PDF summary is a print-only section in the regia page plus `window.print()`. Why: no PDF library needed.
 - Sign-up is disabled in Cloud Auth and the home page offers login only; the agent creates trainer accounts on request. Why: private single-trainer app.
 
 - Branding uses the shared Logo component on all screens and in projector overlays. Why: keep owner attribution consistent.
@@ -45,18 +45,18 @@ use the editor.
 - Anonymous submissions go through submit_session_post; its private session_submissions ledger counts every accepted submission. Why: atomic quota without exposing pending content.
 - useParticipant stores only a per-session anonymous UUID in browser storage; permissions and counts live in Cloud. Why: anonymity plus quota across reloads.
 - Projector speech visibility and multiple-submission permissions live on sessions; `discussed` lives on posts, owner-updated only. Why: sync trainer decisions without public moderation rights.
-- SpeechButton calls onRead only on active audio playing or browser utterance start, never during preparation or stop. Why: avoid marking unread notes as discussed.
+- SpeechButton calls onRead only when audio or the browser utterance actually starts. Why: never mark unread notes as discussed.
 - Voice ranking lives in src/lib/speech-voices.ts (Italian Natural/Neural, then Online/Google, then local); SpeechButton retries once on voice failure. Why: better fallback voice without retry loops.
 
 - Natural speech uses the AI Gateway SDK on the server; only session owners generate from stored post text, public projectors replay approved audio. Why: protect pending content and credits.
 - Audio cache leases live in `post_speech_audio`, bytes in the private post-speech bucket; content hashes invalidate edits, unique leases prevent duplicate generation. Why: reuse audio and never rebill failed requests.
-- Include the configured voice ID in each speech cache key. Why: a voice change must not replay audio from the previous voice.
+- Each speech cache key includes the configured voice ID. Why: a voice change must not replay old audio.
 
 - Student names live in `post_signatures` (owner-only SELECT, written only by `submit_session_post`), never on `posts`; only Regia calls `useSignatures`. Why: approved posts are public, names are not.
 - Zoom sync is `sessions.featured_post_id` (owner-only writes); scroll sync is `useScrollSync` (same-browser BroadcastChannel by post id), joined by the projector only while the carousel is blocked. Why: students never move the board.
 
 - Deleting a session is a soft delete (`sessions.deleted_at`); RLS hides trashed sessions from non-owners and refuses submissions. Why: recoverable delete.
-- The timer's full length lives in `sessions.timer_duration_ms`, written with each preset. Why: the student ring needs the total to draw its remaining fraction.
+- The timer's full length lives in `sessions.timer_duration_ms`, written with each preset. Why: the student ring needs the total.
 - LIM carousel state lives on `sessions` (`carousel_*`), rules are pure functions in `src/lib/safeboard.ts`; only owner pages step it (`useCarouselDriver`, compare-and-set on `carousel_step`): Regia is primary and sole auto-reader, projectors are late backups. Why: one writer per step.
 - Read time: `readingSeconds` (safeboard.ts), sent by the phone into `posts.read_seconds`; Auto pace = `carousel_auto_time`, `carousel_seconds` as fallback. Why: old clients stay valid.
 - Presenze lives only in `src/features/presenze/` (routes `aula`, `aula-qr`, `presenze` just mount it; tables `attendance_*`); names and notes are owner-only. Why: isolated module, names private.
