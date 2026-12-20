@@ -71,6 +71,13 @@
       "when": 1797755925963,
       "tag": "0009_carousel_auto_time_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797764965584,
+      "tag": "0010_sessions_class_name_course_code",
+      "breakpoints": true
     }
   ]
 }

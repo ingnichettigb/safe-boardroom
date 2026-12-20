@@ -240,7 +240,9 @@ export type Database = {
           carousel_seen: string[]
           carousel_step: number
           carousel_tick_at: string | null
+          class_name: string | null
           code: string
+          course_code: string | null
           created_at: string
           deleted_at: string | null
           featured_post_id: string | null
@@ -266,7 +268,9 @@ export type Database = {
           carousel_seen?: string[]
           carousel_step?: number
           carousel_tick_at?: string | null
+          class_name?: string | null
           code: string
+          course_code?: string | null
           created_at?: string
           deleted_at?: string | null
           featured_post_id?: string | null
@@ -291,7 +295,9 @@ export type Database = {
           carousel_seen?: string[]
           carousel_step?: number
           carousel_tick_at?: string | null
+          class_name?: string | null
           code?: string
+          course_code?: string | null
           created_at?: string
           deleted_at?: string | null
           featured_post_id?: string | null
