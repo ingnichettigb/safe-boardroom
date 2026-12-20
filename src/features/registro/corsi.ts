@@ -60,7 +60,6 @@ export type CorsoDef = {
   titoloLato: string;
   norma: string;
   ore: number;
-  oraInizio: number;
   argomenti: readonly string[];
   durataRighe: readonly string[];
   durataSel: number;
@@ -83,7 +82,6 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     norma:
       "Con riferimento alla lettera a) del comma 1 dell’articolo 37 del D.Lgs. n. 81/08, la durata del modulo generale non deve essere inferiore alle 4 ore, e deve essere dedicata alla presentazione dei concetti generali in tema di prevenzione e sicurezza sul lavoro.",
     ore: 4,
-    oraInizio: 8,
     argomenti: [
       "concetti di rischio,",
       "danno,",
@@ -109,7 +107,6 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     norma:
       "Con riferimento alla lettera b) del comma 1 e al comma 3 dell’articolo 37 del D.Lgs. n. 81/08, la formazione deve avvenire nelle occasioni di cui alle lettere a), b) e c) del comma 4 del medesimo articolo, ed avere durata minima di 4, 8 o 12 ore, in funzione dei rischi riferiti alle mansioni e ai possibili danni e alle conseguenti misure e procedure di prevenzione e protezione caratteristici del settore o comparto di appartenenza dell’azienda. Tali aspetti e i rischi specifici di cui ai Titoli del D.Lgs. n. 81/08 successivi al I costituiscono oggetto della formazione. Infine, tale formazione è soggetta alle ripetizioni periodiche previste al comma 6 dell’articolo 37 del D.Lgs. n. 81/08, con riferimento ai rischi individuati ai sensi dell’articolo 28.",
     ore: 8,
-    oraInizio: 14,
     argomenti: [
       "Rischi infortuni,", "Meccanici generali,", "Elettrici generali,", "Macchine,", "Attrezzature,",
       "Cadute dall’alto,", "Rischi da esplosione,", "Rischi chimici,", "Nebbie - Oli - Fumi - Vapori - Polveri,",
@@ -137,15 +134,11 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
 
 export const nFogli = (kind: CorsoKind) => Math.ceil(CORSI[kind].ore / BLOCCHI_PER_FOGLIO);
 
-const ora = (h: number) => `${String(h).padStart(2, "0")},00`;
-
 /** Stato di partenza del registro: tutto precompilato e modificabile prima di creare il PDF. */
 export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: string; data: string; nomi: readonly string[] }): DatiRegistro {
   const def = CORSI[p.kind];
-  const blocchi: Blocco[] = Array.from({ length: def.ore }, (_, i) => {
-    const h = def.oraInizio + (i % BLOCCHI_PER_FOGLIO);
-    return { data: p.data, dalle: ora(h), alle: ora(h + 1), lezioni: ["presenza"], argomenti: [], test: false };
-  });
+  // Data e ore delle lezioni restano vuote: le scrive il formatore, se vuole.
+  const blocchi: Blocco[] = Array.from({ length: def.ore }, () => ({ data: "", dalle: "", alle: "", lezioni: ["presenza"], argomenti: [], test: false }));
   return {
     kind: p.kind,
     classe: p.classe.trim(),
@@ -156,7 +149,7 @@ export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: stri
     accordo: ACCORDO,
     titoloLato: def.titoloLato,
     norma: def.norma,
-    argomenti: def.argomenti.map((testo, i) => ({ n: i + 1, testo, trattato: true })),
+    argomenti: def.argomenti.map((testo, i) => ({ n: i + 1, testo, trattato: false })),
     durataTitolo: "Durata Minima:",
     durataRighe: [...def.durataRighe],
     durataSel: def.durataSel,
@@ -176,7 +169,7 @@ export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: stri
   };
 }
 
-/** Un argomento tolto dai trattati sparisce anche dalle spunte di tutte le ore. */
-export function impostaTrattato(blocchi: readonly Blocco[], n: number, trattato: boolean): Blocco[] {
-  return trattato ? [...blocchi] : blocchi.map((b) => ({ ...b, argomenti: b.argomenti.filter((x) => x !== n) }));
+/** Un argomento è trattato se è spuntato in almeno un'ora (spuntato in due ore = trattato due volte, nessun problema). */
+export function sincronizzaArgomenti(argomenti: readonly Argomento[], blocchi: readonly Blocco[]): Argomento[] {
+  return argomenti.map((a) => ({ ...a, trattato: blocchi.some((b) => b.argomenti.includes(a.n)) }));
 }

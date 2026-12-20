@@ -14,7 +14,7 @@ import { RegistroDocumento } from "./RegistroDocumento";
 import {
   CORSI,
   MAX_ALUNNI,
-  impostaTrattato,
+  sincronizzaArgomenti,
   nFogli,
   type Blocco,
   type DatiRegistro,
@@ -56,13 +56,13 @@ export function RegistroEditor({
       return { ...d, righe };
     });
   const setBlocco = (i: number, p: Partial<Blocco>) =>
-    setDati((d) => ({ ...d, blocchi: d.blocchi.map((b, k) => (k === i ? { ...b, ...p } : b)) }));
-  const setArgomento = (n: number, p: { testo?: string; trattato?: boolean }) =>
-    setDati((d) => ({
-      ...d,
-      argomenti: d.argomenti.map((a) => (a.n === n ? { ...a, ...p } : a)),
-      blocchi: p.trattato === undefined ? d.blocchi : impostaTrattato(d.blocchi, n, p.trattato),
-    }));
+    setDati((d) => {
+      const blocchi = d.blocchi.map((b, k) => (k === i ? { ...b, ...p } : b));
+      // Gli argomenti spuntati nelle ore si spuntano da soli anche nell'elenco degli argomenti.
+      return { ...d, blocchi, argomenti: sincronizzaArgomenti(d.argomenti, blocchi) };
+    });
+  const setArgomento = (n: number, p: { testo?: string }) =>
+    setDati((d) => ({ ...d, argomenti: d.argomenti.map((a) => (a.n === n ? { ...a, ...p } : a)) }));
 
   const fogli = nFogli(dati.kind);
   const parti = Array.from({ length: fogli }, (_, k) => k);

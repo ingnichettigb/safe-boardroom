@@ -11,7 +11,7 @@ import intestazione from "./assets/intestazione-aselli.png";
 type Props = {
   dati: DatiRegistro;
   set: (p: Partial<DatiRegistro>) => void;
-  setArgomento: (n: number, p: { testo?: string; trattato?: boolean }) => void;
+  setArgomento: (n: number, p: { testo?: string }) => void;
 };
 
 const FIRMA = "inline-block h-4 w-52 border-b border-black align-bottom";
@@ -207,10 +207,11 @@ export function PaginaArgomenti({ dati, set, setArgomento }: Props) {
           <li key={a.n} className="mb-0.5 flex break-inside-avoid items-start gap-1">
             <input
               type="checkbox"
-              aria-label={`Argomento ${a.n} trattato`}
+              aria-label={`Argomento ${a.n} trattato (si spunta dalle ore di lezione)`}
               checked={a.trattato}
-              onChange={(e) => setArgomento(a.n, { trattato: e.target.checked })}
-              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-black"
+              onChange={() => {}}
+              tabIndex={-1}
+              className="pointer-events-none mt-0.5 h-3.5 w-3.5 shrink-0 accent-black"
             />
             <span className="shrink-0">{a.n})</span>
             <div className="min-w-0 flex-1">

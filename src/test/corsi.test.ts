@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORSI, MAX_ALUNNI, impostaTrattato, nFogli, statoIniziale } from "@/features/registro/corsi";
+import { CORSI, MAX_ALUNNI, nFogli, sincronizzaArgomenti, statoIniziale } from "@/features/registro/corsi";
 
 const base = { classe: " 4C LI ", codice: "AB12CD", data: "20/01/2027" };
 
@@ -10,20 +10,22 @@ describe("corsi", () => {
     expect(CORSI.base.argomenti).toHaveLength(7);
     expect(CORSI.specifico.argomenti).toHaveLength(40);
   });
-  it("precompila: argomenti trattati, un blocco per ora, nomi in maiuscolo, max 35 alunni", () => {
+  it("precompila: argomenti da spuntare, un blocco per ora senza data né ore, nomi in maiuscolo, max 35 alunni", () => {
     const nomi = Array.from({ length: 40 }, (_, i) => `rossi ${i}`);
     const s = statoIniziale({ ...base, kind: "specifico", nomi });
     expect(s.classe).toBe("4C LI");
     expect(s.blocchi).toHaveLength(8);
-    expect(s.blocchi[0]?.dalle).toBe("14,00");
-    expect(s.argomenti.every((a) => a.trattato)).toBe(true);
+    expect(s.blocchi.every((b) => b.data === "" && b.dalle === "" && b.alle === "")).toBe(true);
+    expect(s.argomenti.every((a) => !a.trattato)).toBe(true);
     expect(s.righe).toHaveLength(MAX_ALUNNI);
     expect(s.righe[0]?.nome).toBe("ROSSI 0");
     expect(statoIniziale({ ...base, kind: "base", nomi: [] }).blocchi).toHaveLength(4);
   });
-  it("un argomento non trattato sparisce dalle spunte di tutte le ore", () => {
-    const b = [{ data: "", dalle: "", alle: "", lezioni: [], argomenti: [1, 2, 3], test: false }];
-    expect(impostaTrattato(b, 2, false)[0]?.argomenti).toEqual([1, 3]);
-    expect(impostaTrattato(b, 2, true)[0]?.argomenti).toEqual([1, 2, 3]);
+  it("un argomento spuntato in almeno un'ora risulta trattato nell'elenco (anche se spuntato due volte)", () => {
+    const blocco = (argomenti: number[]) => ({ data: "", dalle: "", alle: "", lezioni: [], argomenti, test: false });
+    const arg = [1, 2, 3].map((n) => ({ n, testo: `a${n}`, trattato: false }));
+    const r = sincronizzaArgomenti(arg, [blocco([1, 3]), blocco([3])]);
+    expect(r.map((a) => a.trattato)).toEqual([true, false, true]);
+    expect(sincronizzaArgomenti(r, [blocco([])]).every((a) => !a.trattato)).toBe(true);
   });
 });

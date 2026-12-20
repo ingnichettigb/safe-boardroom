@@ -71,7 +71,7 @@ export function PaginaElenco({ dati, parte, set, setRiga }: PropsElenco) {
               >
                 {b.data}
                 <br />
-                {b.dalle}-{b.alle}
+                {b.dalle || b.alle ? `${b.dalle}-${b.alle}` : "\u00a0"}
               </span>
             ))}
           </div>
@@ -114,7 +114,6 @@ export function PaginaElenco({ dati, parte, set, setRiga }: PropsElenco) {
 export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
   const primo = parte * BLOCCHI_PER_FOGLIO;
   const blocchi = dati.blocchi.slice(primo, primo + BLOCCHI_PER_FOGLIO);
-  const trattati = dati.argomenti.filter((a) => a.trattato);
   const toggleLezione = (i: number, b: Blocco, l: Lezione, on: boolean) =>
     setBlocco(i, { lezioni: on ? [...b.lezioni, l] : b.lezioni.filter((x) => x !== l) });
   const toggleArg = (i: number, b: Blocco, n: number, on: boolean) =>
@@ -146,7 +145,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-black px-1 py-1">
                 <span className="mr-2">Argomento</span>
-                {trattati.map((a) => (
+                {dati.argomenti.map((a) => (
                   <Spunta
                     key={a.n}
                     checked={b.argomenti.includes(a.n)}
