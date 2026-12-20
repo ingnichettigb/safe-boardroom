@@ -1,4 +1,12 @@
 /*
+ * File:        styles.css
+ * Percorso:    src/styles.css
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Entry Tailwind v4, token del design system e stili globali.
+ * Modifica:    aggiunto in fondo il blocco @media print (pagina di stampa orizzontale)
+ *              per il PDF "Salva classe" del modulo Presenze.
+ */
+/*
  * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
  * - Keep every @import in this top block, above @theme and the rest of the file. Install an
  *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
@@ -193,4 +201,11 @@
 @utility discussed-note {
   outline: 6px double var(--discussed);
   outline-offset: 2px;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 8mm;
+  }
 }
