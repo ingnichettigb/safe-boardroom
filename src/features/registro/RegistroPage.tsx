@@ -1,0 +1,76 @@
+/**
+ * File:        RegistroPage.tsx
+ * Percorso:    src/features/registro/RegistroPage.tsx
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Pagina Registro (solo formatore): scelta corso Base/Specifico, anteprima modificabile e PDF; accesso alla mappa aula.
+ */
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useSessionByCode } from "@/hooks/use-session-data";
+import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/Logo";
+import { useOccupants, useRoom } from "@/features/presenze/use-presenze";
+import { RegistroAula } from "./RegistroAula";
+import { RegistroEditor } from "./RegistroEditor";
+import { SceltaCorso } from "./SceltaCorso";
+import { statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
+import { sessionDateLabel, sortOccupantsByName } from "./registro";
+
+type Vista = "scelta" | "registro" | "aula";
+
+export function RegistroPage({ code }: { code: string }) {
+  const { user, loading } = useAuth();
+  const session = useSessionByCode(code);
+  const s = session.data;
+  const owner = !!user && s?.owner_id === user.id;
+  const room = useRoom(owner ? s?.id : undefined);
+  const occupants = useOccupants(owner ? s?.id : undefined);
+  const [vista, setVista] = useState<Vista>("scelta");
+  const [iniziale, setIniziale] = useState<DatiRegistro | null>(null);
+
+  if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
+  if (!user || !s || s.owner_id !== user.id)
+    return (
+      <main className="grid min-h-screen place-items-center bg-background text-center">
+        <div><p className="text-lg">Sessione non disponibile o accesso richiesto.</p><Link to="/" className="mt-4 inline-block text-primary underline">Vai alla regia</Link></div>
+      </main>
+    );
+  if (room.isPending || occupants.isPending) return <div className="min-h-screen bg-background" />;
+
+  const hidden = room.data?.hidden_seats ?? [];
+  const people = occupants.data ?? [];
+  const ordinati = sortOccupantsByName(people);
+
+  const backToRegia = (e: React.MouseEvent) => {
+    // Aperto dalla Regia in una scheda propria: chiudendola si torna alla Regia, ancora in funzione.
+    if (window.opener && !window.opener.closed) { e.preventDefault(); window.close(); }
+  };
+  const apri = (kind: CorsoKind, classe: string) => {
+    setIniziale(statoIniziale({ kind, classe, codice: s.code, data: sessionDateLabel(s.created_at), nomi: ordinati.map((o) => o.student_name) }));
+    setVista("registro");
+  };
+
+  if (vista === "registro" && iniziale)
+    return <RegistroEditor iniziale={iniziale} alunniTotali={people.length} onIndietro={() => setVista("scelta")} />;
+  if (vista === "aula")
+    return <RegistroAula s={s} hidden={hidden} people={people} onIndietro={() => setVista("scelta")} />;
+
+  return (
+    <main className="min-h-screen bg-background">
+      <header className="flex flex-wrap items-center gap-4 border-b px-6 py-4">
+        <Button variant="secondary" asChild>
+          <Link to="/regia/$code" params={{ code: s.code }} onClick={backToRegia}><ArrowLeft className="h-4 w-4" /> Torna alla Regia</Link>
+        </Button>
+        <Logo />
+        <div className="min-w-0">
+          <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
+          <p className="truncate text-sm text-muted-foreground">Registro{s.title ? ` · ${s.title}` : ""}</p>
+        </div>
+        <p className="ml-auto text-sm font-semibold">Alunni registrati: {people.length}</p>
+      </header>
+      <SceltaCorso onAvanti={apri} onAula={() => setVista("aula")} />
+    </main>
+  );
+}

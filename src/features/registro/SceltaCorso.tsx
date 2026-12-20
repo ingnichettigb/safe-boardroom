@@ -1,0 +1,55 @@
+/**
+ * File:        SceltaCorso.tsx
+ * Percorso:    src/features/registro/SceltaCorso.tsx
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Prima schermata del Registro: scelta tra corso Base e Specifico e inserimento della classe.
+ */
+import { useState } from "react";
+import { BookOpen, Map } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CORSI, type CorsoKind } from "./corsi";
+
+export function SceltaCorso({ onAvanti, onAula }: { onAvanti: (kind: CorsoKind, classe: string) => void; onAula: () => void }) {
+  const [kind, setKind] = useState<CorsoKind | null>(null);
+  const [classe, setClasse] = useState("");
+  const [errore, setErrore] = useState("");
+
+  const avanti = () => {
+    if (!kind) { setErrore("Scegli il tipo di corso."); return; }
+    if (!classe.trim()) { setErrore("Scrivi la classe (per esempio 4C LI)."); return; }
+    onAvanti(kind, classe);
+  };
+
+  return (
+    <section className="mx-auto max-w-3xl px-6 py-8">
+      <h1 className="font-display text-2xl font-bold">Registro corsi sicurezza</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Scegli il corso: vedrai e potrai modificare tutte le pagine prima di creare il PDF.</p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {(Object.keys(CORSI) as CorsoKind[]).map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => { setKind(k); setErrore(""); }}
+            className={`flex flex-col gap-2 rounded-xl border-2 p-5 text-left ${kind === k ? "border-primary bg-card" : "border-border"}`}
+          >
+            <BookOpen className="h-6 w-6" aria-hidden="true" />
+            <span className="text-lg font-semibold">{CORSI[k].scelta}</span>
+            <span className="text-sm text-muted-foreground">{CORSI[k].dettaglio}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-6 max-w-xs space-y-2">
+        <Label htmlFor="classe-registro">Classe</Label>
+        <Input id="classe-registro" value={classe} placeholder="es. 4C LI" onChange={(e) => { setClasse(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
+      </div>
+      {errore && <p role="alert" className="mt-2 text-sm text-destructive">{errore}</p>}
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Button onClick={avanti}>Apri anteprima</Button>
+        <Button variant="outline" onClick={onAula}><Map className="h-4 w-4" /> Mappa aula con note riservate</Button>
+      </div>
+    </section>
+  );
+}

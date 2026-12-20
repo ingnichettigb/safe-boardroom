@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine, Users } from "lucide-react";
+import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine, Users, BookOpen } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
 import { CarouselControl, CarouselRounds } from "@/components/CarouselControl";
@@ -126,6 +126,7 @@ function Regia() {
             <a href={`/projector/${s.code}`} target="_blank" rel="noopener"><Maximize2 className="h-4 w-4" /> Vedi Proiettore in Scheda</a>
           </Button>
           <Button variant="outline" onClick={() => { const w = window.open(`/aula/${s.code}`, `safeboard-presenze-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><Users className="h-4 w-4" /> Presenze</Button>
+          <Button variant="outline" onClick={() => { const w = window.open(`/registro/${s.code}`, `safeboard-registro-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><BookOpen className="h-4 w-4" /> Registro</Button>
           <RegiaGuide />
         </div>
       </header>

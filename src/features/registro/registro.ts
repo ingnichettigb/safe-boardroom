@@ -1,0 +1,28 @@
+/**
+ * File:        registro.ts
+ * Percorso:    src/features/registro/registro.ts
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Funzioni pure del modulo Registro (ordinamento alfabetico, data sessione, stili di stampa).
+ */
+import type { Occupant } from "@/features/presenze/aula";
+
+/** Ordina gli studenti alfabeticamente per cognome e nome (la tabella del registro). */
+export function sortOccupantsByName(occupants: readonly Occupant[]): Occupant[] {
+  return [...occupants].sort((a, b) =>
+    a.student_name.trim().localeCompare(b.student_name.trim(), "it", { sensitivity: "base" }),
+  );
+}
+
+/** Data della sessione in formato GG/MM/AAAA. */
+export function sessionDateLabel(dateString: string): string {
+  const d = new Date(dateString);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+/** Pagina di stampa orizzontale: inserita solo mentre il Registro è aperto, così non tocca le altre stampe. */
+export const REGISTRO_PRINT_CSS = "@media print { @page { size: landscape; margin: 8mm; } }";
+
+/** Registro dei corsi: foglio A3 orizzontale senza margini, una pagina per foglio. */
+export const REGISTRO_PRINT_A3_CSS =
+  "@media print { @page { size: A3 landscape; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } }";

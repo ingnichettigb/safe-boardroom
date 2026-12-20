@@ -1,0 +1,119 @@
+/**
+ * File:        PaginaCopertina.tsx
+ * Percorso:    src/features/registro/PaginaCopertina.tsx
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Foglio A3 della copertina: metà destra = prima pagina, metà sinistra = ultima pagina con gli argomenti del corso.
+ */
+import { Campo, Spunta, Testo } from "./campi";
+import { CORSI, type DatiRegistro } from "./corsi";
+import intestazione from "./assets/intestazione-aselli.png";
+
+type Props = {
+  dati: DatiRegistro;
+  set: (p: Partial<DatiRegistro>) => void;
+  setArgomento: (n: number, p: { testo?: string; trattato?: boolean }) => void;
+};
+
+const FIRMA = "inline-block h-4 w-52 border-b border-black align-bottom";
+
+export function PaginaCopertina({ dati, set, setArgomento }: Props) {
+  const def = CORSI[dati.kind];
+  const specifico = dati.kind === "specifico";
+  const setDurata = (i: number, v: string) => set({ durataRighe: dati.durataRighe.map((r, k) => (k === i ? v : r)) });
+
+  return (
+    <div className="grid h-full grid-cols-2 text-[11px] leading-snug">
+      <section className="flex flex-col gap-3 p-[12mm]" aria-label="Ultima pagina: argomenti del corso">
+        <Campo label="Titolo laterale" value={dati.titoloLato} onChange={(v) => set({ titoloLato: v })} className="w-full text-[12px] font-bold" />
+        <Testo label="Testo normativo" value={dati.norma} onChange={(v) => set({ norma: v })} />
+        <p className="mt-2 font-bold">Contenuti:</p>
+        <ul className={specifico ? "columns-2 gap-6" : ""}>
+          {dati.argomenti.map((a) => (
+            <li key={a.n} className="mb-0.5 flex break-inside-avoid items-start gap-1">
+              <input
+                type="checkbox"
+                aria-label={`Argomento ${a.n} trattato`}
+                checked={a.trattato}
+                onChange={(e) => setArgomento(a.n, { trattato: e.target.checked })}
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-black"
+              />
+              <span className="shrink-0">{a.n})</span>
+              <div className="min-w-0 flex-1">
+                <Testo label={`Testo argomento ${a.n}`} value={a.testo} onChange={(v) => setArgomento(a.n, { testo: v })} className={a.trattato ? "" : "text-gray-400 line-through"} />
+                {!a.trattato && <span className="px-0.5 text-[10px] italic text-gray-500">non trattato</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-auto">
+          <Campo label="Titolo durata" value={dati.durataTitolo} onChange={(v) => set({ durataTitolo: v })} className="font-bold" />
+          {dati.durataRighe.map((r, i) => (
+            <div key={i} className="flex items-center gap-1">
+              {specifico && (
+                <input type="checkbox" aria-label={`Durata: ${r}`} checked={dati.durataSel === i} onChange={() => set({ durataSel: dati.durataSel === i ? -1 : i })} className="h-3.5 w-3.5 accent-black" />
+              )}
+              <Campo label={`Riga durata ${i + 1}`} value={r} onChange={(v) => setDurata(i, v)} className="flex-1" />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="flex flex-col p-[12mm] text-center" aria-label="Prima pagina: copertina">
+        <img src={intestazione} alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli" className="mx-auto w-[150mm]" />
+        <div className="mx-auto mt-1 flex w-[150mm] items-center justify-between px-6 font-bold">
+          <Campo label="Classe" value={dati.classe} onChange={(v) => set({ classe: v })} className="w-24" />
+          <Campo label="Etichetta corso" value={dati.etichetta} onChange={(v) => set({ etichetta: v })} className="w-28 text-right" />
+        </div>
+
+        <div className="mt-10 space-y-1">
+          <Campo label="Titolo del corso" value={dati.titoloCorso} onChange={(v) => set({ titoloCorso: v })} className="w-full text-center text-[12px] font-bold text-red-600" />
+          <Campo label="Sottotitolo" value={dati.sottotitolo} onChange={(v) => set({ sottotitolo: v })} className="w-full text-center text-[16px] font-bold" />
+          <Campo label="Accordo" value={dati.accordo} onChange={(v) => set({ accordo: v })} className="w-full text-center" />
+        </div>
+
+        <div className="mt-14 space-y-1">
+          <div className="flex items-center justify-center gap-6">
+            {def.monteOre !== null && (
+              <span className="flex items-center gap-1">Monte ore corso <Campo label="Monte ore" value={dati.monteOre} onChange={(v) => set({ monteOre: v })} className="w-10 text-center" /></span>
+            )}
+            <span className="flex items-center gap-1">Periodo di svolgimento del corso <Campo label="Periodo" value={dati.periodo} onChange={(v) => set({ periodo: v })} className="w-44 text-center" /></span>
+          </div>
+          <div className="flex items-center justify-center gap-1">
+            {def.monteOre !== null && <span>Settore di riferimento</span>}
+            <Campo label="ATECO" value={dati.ateco} onChange={(v) => set({ ateco: v })} className="w-72 text-center font-bold text-red-600" />
+          </div>
+        </div>
+
+        <div className="mt-10 space-y-1 font-bold">
+          <p>Soggetto che ha organizzato il corso</p>
+          <Campo label="Soggetto organizzatore" value={dati.organizzatore} onChange={(v) => set({ organizzatore: v })} className="w-full text-center" />
+          <Campo label="Sede del corso" value={dati.sede} onChange={(v) => set({ sede: v })} className="w-full text-center" />
+        </div>
+
+        <p className="mt-14 flex items-center justify-center gap-2">
+          N° progressivo di registrazione <Campo label="Codice" value={dati.codice} onChange={(v) => set({ codice: v })} className="w-44 text-center font-bold" />
+        </p>
+
+        <div className="mt-12 space-y-3">
+          {def.tutor && (
+            <p className="flex items-end justify-center gap-2">Tutor : <Campo label="Tutor" value={dati.tutor} onChange={(v) => set({ tutor: v })} className="w-56" /></p>
+          )}
+          <p className="flex items-end justify-center gap-2">
+            {def.tutor && "Docente :"}
+            <Campo label="Docente" value={dati.docente} onChange={(v) => set({ docente: v })} className="w-56 text-center" />
+            <span className={FIRMA} />
+          </p>
+          <p className="mt-2 text-left">Soggetto organizzatore del corso <span className="text-[9px]">(firma del responsabile)</span></p>
+          <p className="flex items-end justify-center gap-2 font-bold">
+            Datore di Lavoro <Campo label="Datore di lavoro" value={dati.datore} onChange={(v) => set({ datore: v })} className="w-64" />
+            <span className={FIRMA} />
+          </p>
+          <p className="flex items-end justify-center gap-6">
+            {def.dataFirma && <span className="flex items-end gap-1 font-bold">Data <span className="inline-block h-4 w-32 border-b border-black" /></span>}
+            <span className="flex items-end gap-1"><b>Luogo</b> <Campo label="Luogo" value={dati.luogo} onChange={(v) => set({ luogo: v })} className="w-36" /></span>
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -17,6 +17,7 @@ import { Route as JoinCodeRouteImport } from './routes/join/$code'
 import { Route as PresenzeCodeRouteImport } from './routes/presenze/$code'
 import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
 import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
+import { Route as RegistroCodeRouteImport } from './routes/registro/$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,11 @@ const RegiaCodeRoute = RegiaCodeRouteImport.update({
   path: '/regia/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegistroCodeRoute = RegistroCodeRouteImport.update({
+  id: '/registro/$code',
+  path: '/registro/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
+  '/registro/$code': typeof RegistroCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
+  '/registro/$code': typeof RegistroCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/regia/$code': typeof RegiaCodeRoute
+  '/registro/$code': typeof RegistroCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/presenze/$code'
     | '/projector/$code'
     | '/regia/$code'
+    | '/registro/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/presenze/$code'
     | '/projector/$code'
     | '/regia/$code'
+    | '/registro/$code'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/presenze/$code'
     | '/projector/$code'
     | '/regia/$code'
+    | '/registro/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   PresenzeCodeRoute: typeof PresenzeCodeRoute
   ProjectorCodeRoute: typeof ProjectorCodeRoute
   RegiaCodeRoute: typeof RegiaCodeRoute
+  RegistroCodeRoute: typeof RegistroCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegiaCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/registro/$code': {
+      id: '/registro/$code'
+      path: '/registro/$code'
+      fullPath: '/registro/$code'
+      preLoaderRoute: typeof RegistroCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   PresenzeCodeRoute: PresenzeCodeRoute,
   ProjectorCodeRoute: ProjectorCodeRoute,
   RegiaCodeRoute: RegiaCodeRoute,
+  RegistroCodeRoute: RegistroCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

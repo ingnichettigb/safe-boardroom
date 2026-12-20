@@ -1,0 +1,182 @@
+/**
+ * File:        corsi.ts
+ * Percorso:    src/features/registro/corsi.ts
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Definizione dei corsi (Base e Specifico), stato iniziale modificabile del registro, regole pure.
+ */
+export const MAX_ALUNNI = 35;
+export const BLOCCHI_PER_FOGLIO = 4;
+
+export type CorsoKind = "base" | "specifico";
+export type Lezione = "presenza" | "video" | "gruppo" | "pratica";
+
+export const LEZIONI: readonly { id: Lezione; label: string }[] = [
+  { id: "presenza", label: "Lezione Presenza" },
+  { id: "video", label: "Video conferenza sincrona" },
+  { id: "gruppo", label: "Esercitazione di Gruppo" },
+  { id: "pratica", label: "Eserc. Pratica" },
+];
+
+export type Argomento = { n: number; testo: string; trattato: boolean };
+export type Blocco = { data: string; dalle: string; alle: string; lezioni: Lezione[]; argomenti: number[]; test: boolean };
+export type Riga = { nome: string; classe: string | null };
+export type Esito = "" | "tutti" | "alcuni";
+
+export type DatiRegistro = {
+  kind: CorsoKind;
+  classe: string;
+  codice: string;
+  etichetta: string;
+  titoloCorso: string;
+  sottotitolo: string;
+  accordo: string;
+  titoloLato: string;
+  norma: string;
+  argomenti: Argomento[];
+  durataTitolo: string;
+  durataRighe: string[];
+  durataSel: number;
+  monteOre: string;
+  periodo: string;
+  ateco: string;
+  organizzatore: string;
+  sede: string;
+  tutor: string;
+  docente: string;
+  datore: string;
+  luogo: string;
+  righe: Riga[];
+  blocchi: Blocco[];
+  esito: Esito;
+  esitoNomi: string;
+};
+
+export type CorsoDef = {
+  kind: CorsoKind;
+  scelta: string;
+  dettaglio: string;
+  etichetta: string;
+  sottotitolo: string;
+  titoloLato: string;
+  norma: string;
+  ore: number;
+  oraInizio: number;
+  argomenti: readonly string[];
+  durataRighe: readonly string[];
+  durataSel: number;
+  monteOre: string | null;
+  tutor: boolean;
+  dataFirma: boolean;
+};
+
+const TITOLO_CORSO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
+const ACCORDO = "(Accordo “Stato-Regioni” del 17/04/2025)";
+
+export const CORSI: Record<CorsoKind, CorsoDef> = {
+  base: {
+    kind: "base",
+    scelta: "Corso base",
+    dettaglio: "Formazione generale dei lavoratori · 4 ore",
+    etichetta: "base",
+    sottotitolo: "Formazione Generale di Base Lavoratori",
+    titoloLato: "Formazione Generale",
+    norma:
+      "Con riferimento alla lettera a) del comma 1 dell’articolo 37 del D.Lgs. n. 81/08, la durata del modulo generale non deve essere inferiore alle 4 ore, e deve essere dedicata alla presentazione dei concetti generali in tema di prevenzione e sicurezza sul lavoro.",
+    ore: 4,
+    oraInizio: 8,
+    argomenti: [
+      "concetti di rischio,",
+      "danno,",
+      "prevenzione,",
+      "protezione,",
+      "organizzazione della prevenzione aziendale e il sistema di partecipazione dei lavoratori e dei loro rappresentanti previsto dal D. Lgs. 81 del 2008,",
+      "diritti, doveri e sanzioni per i vari soggetti aziendali,",
+      "organi di vigilanza, controllo e assistenza.",
+    ],
+    durataRighe: ["4 ore per tutti i settori."],
+    durataSel: -1,
+    monteOre: null,
+    tutor: false,
+    dataFirma: false,
+  },
+  specifico: {
+    kind: "specifico",
+    scelta: "Corso specifico",
+    dettaglio: "Formazione specifica dei lavoratori · 8 ore, rischio medio",
+    etichetta: "SPECIFICO",
+    sottotitolo: "Formazione Specifica per i Lavoratori",
+    titoloLato: "Formazione Specifica",
+    norma:
+      "Con riferimento alla lettera b) del comma 1 e al comma 3 dell’articolo 37 del D.Lgs. n. 81/08, la formazione deve avvenire nelle occasioni di cui alle lettere a), b) e c) del comma 4 del medesimo articolo, ed avere durata minima di 4, 8 o 12 ore, in funzione dei rischi riferiti alle mansioni e ai possibili danni e alle conseguenti misure e procedure di prevenzione e protezione caratteristici del settore o comparto di appartenenza dell’azienda. Tali aspetti e i rischi specifici di cui ai Titoli del D.Lgs. n. 81/08 successivi al I costituiscono oggetto della formazione. Infine, tale formazione è soggetta alle ripetizioni periodiche previste al comma 6 dell’articolo 37 del D.Lgs. n. 81/08, con riferimento ai rischi individuati ai sensi dell’articolo 28.",
+    ore: 8,
+    oraInizio: 14,
+    argomenti: [
+      "Rischi infortuni,", "Meccanici generali,", "Elettrici generali,", "Macchine,", "Attrezzature,",
+      "Cadute dall’alto,", "Rischi da esplosione,", "Rischi chimici,", "Nebbie - Oli - Fumi - Vapori - Polveri,",
+      "Etichettatura,", "Rischi cancerogeni e mutageni,", "Rischi biologici,", "Rischi fisici,", "Rumore,",
+      "Vibrazione,", "Radiazioni e campi elettromagnetici,", "Microclima e illuminazione,", "Videoterminali,",
+      "DPI e Organizzazione del lavoro,", "Ambienti di lavoro,",
+      "rischi da fattori psicosociali e stress lavoro-correlato,", "Movimentazione manuale carichi,",
+      "Movimentazione merci (apparecchi di sollevamento, mezzi trasporto),", "Segnaletica,", "Emergenze,",
+      "Le procedure di sicurezza con riferimento al profilo di rischio specifico,", "Procedure esodo e incendi,",
+      "Procedure organizzative per il primo soccorso,", "Incidenti e infortuni mancati,",
+      "Formazione informazione ed addestramento", "Altri Rischi specifici dell'attività lavorativa in Aselli",
+      "Uso scale a libro mansione CS", "Mansione Docente, AA, AT in Aselli", "Evacuazione dell'Istituto",
+      "Rischi specifici Istituto", "DVR Aziendale", "modifiche normative;",
+      "aggiornamenti tecnici sui rischi ai quali sono esposti i lavoratori;",
+      "aggiornamenti su organizzazione e gestione della sicurezza in azienda;",
+      "fonti di rischio e relative misure di prevenzione.",
+    ],
+    durataRighe: ["4 ore per settori a rischio BASSO.", "8 ore per settori a rischio MEDIO.", "12 ore per settori a rischio ALTO."],
+    durataSel: 1,
+    monteOre: "08",
+    tutor: true,
+    dataFirma: true,
+  },
+};
+
+export const nFogli = (kind: CorsoKind) => Math.ceil(CORSI[kind].ore / BLOCCHI_PER_FOGLIO);
+
+const ora = (h: number) => `${String(h).padStart(2, "0")},00`;
+
+/** Stato di partenza del registro: tutto precompilato e modificabile prima di creare il PDF. */
+export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: string; data: string; nomi: readonly string[] }): DatiRegistro {
+  const def = CORSI[p.kind];
+  const blocchi: Blocco[] = Array.from({ length: def.ore }, (_, i) => {
+    const h = def.oraInizio + (i % BLOCCHI_PER_FOGLIO);
+    return { data: p.data, dalle: ora(h), alle: ora(h + 1), lezioni: ["presenza"], argomenti: [], test: false };
+  });
+  return {
+    kind: p.kind,
+    classe: p.classe.trim(),
+    codice: p.codice,
+    etichetta: def.etichetta,
+    titoloCorso: TITOLO_CORSO,
+    sottotitolo: def.sottotitolo,
+    accordo: ACCORDO,
+    titoloLato: def.titoloLato,
+    norma: def.norma,
+    argomenti: def.argomenti.map((testo, i) => ({ n: i + 1, testo, trattato: true })),
+    durataTitolo: "Durata Minima:",
+    durataRighe: [...def.durataRighe],
+    durataSel: def.durataSel,
+    monteOre: def.monteOre ?? "",
+    periodo: p.data,
+    ateco: "ATECO P 85 Istruzione / alternanza",
+    organizzatore: "Liceo Scientifico Statale “Gaspare Aselli”",
+    sede: "Sede del corso Via Palestro, 31/a - 26100 Cremona (CR)",
+    tutor: "",
+    docente: "Prof. Nichetti Gian Battista",
+    datore: "D.S. Prof.ssa Maria Grazia Nolli",
+    luogo: "Cremona",
+    righe: p.nomi.slice(0, MAX_ALUNNI).map((n) => ({ nome: n.trim().toUpperCase(), classe: null })),
+    blocchi,
+    esito: "",
+    esitoNomi: "",
+  };
+}
+
+/** Un argomento tolto dai trattati sparisce anche dalle spunte di tutte le ore. */
+export function impostaTrattato(blocchi: readonly Blocco[], n: number, trattato: boolean): Blocco[] {
+  return trattato ? [...blocchi] : blocchi.map((b) => ({ ...b, argomenti: b.argomenti.filter((x) => x !== n) }));
+}
