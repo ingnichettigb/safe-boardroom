@@ -246,15 +246,18 @@ export type Database = {
           class_name: string | null
           code: string
           course_code: string | null
+          course_kind: string | null
           created_at: string
           deleted_at: string | null
           featured_post_id: string | null
+          first_session_id: string | null
           id: string
           locked: boolean
           owner_id: string
           projector_speech_visible: boolean
           require_signature: boolean
           school_year: string | null
+          sitting: number
           timer_duration_ms: number | null
           timer_ends_at: string | null
           timer_remaining_ms: number | null
@@ -275,15 +278,18 @@ export type Database = {
           class_name?: string | null
           code: string
           course_code?: string | null
+          course_kind?: string | null
           created_at?: string
           deleted_at?: string | null
           featured_post_id?: string | null
+          first_session_id?: string | null
           id?: string
           locked?: boolean
           owner_id: string
           projector_speech_visible?: boolean
           require_signature?: boolean
           school_year?: string | null
+          sitting?: number
           timer_duration_ms?: number | null
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
@@ -303,21 +309,32 @@ export type Database = {
           class_name?: string | null
           code?: string
           course_code?: string | null
+          course_kind?: string | null
           created_at?: string
           deleted_at?: string | null
           featured_post_id?: string | null
+          first_session_id?: string | null
           id?: string
           locked?: boolean
           owner_id?: string
           projector_speech_visible?: boolean
           require_signature?: boolean
           school_year?: string | null
+          sitting?: number
           timer_duration_ms?: number | null
           timer_ends_at?: string | null
           timer_remaining_ms?: number | null
           title?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sessions_first_session_id_fkey"
+            columns: ["first_session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       students: {
         Row: {
