@@ -37,16 +37,16 @@ function PeriodoCodice({ dati, set }: P) {
 
 function Foglio({ n, dati, set, titolo, riga = false, larga = false, blocco = true, children }: P & { n: number; titolo: string; riga?: boolean; larga?: boolean; blocco?: boolean; children?: ReactNode }) {
   return (
-    <section className="flex h-full flex-col p-[12mm] text-[12px] leading-snug" aria-label={`Pagina ${n}: ${titolo}`}>
+    <section className={`flex h-full flex-col ${larga ? "p-[8mm]" : "p-[12mm]"} text-[12px] leading-snug`} aria-label={`Pagina ${n}: ${titolo}`}>
       <p className="text-[20px] font-bold leading-none text-red-600">{n}</p>
-      <img src={intestazione} alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli" className={`mx-auto mt-1 ${larga ? "w-[230mm]" : "w-[170mm]"}`} />
+      <img src={intestazione} alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli" className={`mx-auto mt-1 ${larga ? "w-[120mm]" : "w-[170mm]"}`} />
       {riga && (
         <div className="flex items-center justify-between text-[11px]">
           <Campo label="Classe" value={dati.classe} onChange={(v) => set({ classe: v })} className="w-24" />
           <Campo label="Codice del corso" value={dati.codiceCorso} onChange={(v) => set({ codiceCorso: v })} className="w-44 text-right" />
         </div>
       )}
-      <h1 className="mt-6 text-center text-[16px] font-bold">{titolo}</h1>
+      <h1 className={`${larga ? "mt-2" : "mt-6"} text-center text-[16px] font-bold`}>{titolo}</h1>
       {blocco && (
         <>
           <TitoloRosso dati={dati} />
@@ -165,15 +165,15 @@ export function PaginaProgetto({ dati, set }: P) {
 
 /** Pagina 5 (orizzontale): verbale della verifica finale. */
 export function PaginaVerbale({ dati, set }: P) {
-  const riga = "mt-3 flex items-end justify-between gap-6 text-[12px]";
+  const riga = "mt-2 flex items-end justify-between gap-6 text-[12px]";
   return (
     <Foglio n={5} dati={dati} set={set} titolo="Verbale della verifica finale" riga larga blocco={false}>
       <p className="text-center text-[9px] font-bold">(ai sensi Dell' accordo Stato Regioni {ANNO_ACCORDO} )</p>
-      <div className="mt-4 border border-black px-2 py-3 text-center text-[12px] font-bold text-red-600">
+      <div className="mt-2 border border-black px-2 py-2 text-center text-[12px] font-bold text-red-600">
         <p>{dati.titoloCorso}</p>
         <p>{dati.titoloLato}</p>
       </div>
-      <div className="mt-4">
+      <div className="mt-1">
         <div className={riga}>
           <span>Settore di riferimento <Campo label="ATECO" value={dati.ateco} onChange={(v) => set({ ateco: v })} className="ml-4 w-56" /></span>
           <span>Monte ore <Campo label="Monte ore" value={dati.monteOre} onChange={(v) => set({ monteOre: v })} className="ml-3 w-16" /></span>
@@ -201,7 +201,7 @@ export function PaginaVerbale({ dati, set }: P) {
           <span>modalità di erogazione del corso: <Campo label="Modalità" value={dati.modalita} onChange={(v) => set({ modalita: v })} className="w-28" /></span>
         </div>
       </div>
-      <div className="mt-5 border border-black text-[11px]">
+      <div className="mt-3 border border-black text-[11px]">
         <div className="grid grid-cols-2">
           <div className="border-r border-black p-2">
             <p>Docente che ha erogato il corso RSPP</p>
