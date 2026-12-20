@@ -13,8 +13,8 @@ import { CLASS_MAX, COURSE_CODE_MAX } from "@/lib/safeboard";
 import { normalizzaAnno } from "@/features/alunni/anagrafica";
 import { CORSI, type CorsoKind } from "./corsi";
 
-export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, onAvanti, onVerbali, onAula }: { classeIniziale: string; codiceIniziale: string; annoIniziale: string; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onVerbali: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onAula: () => void }) {
-  const [kind, setKind] = useState<CorsoKind | null>(null);
+export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, kindFisso = null, onAvanti, onVerbali, onAula }: { classeIniziale: string; codiceIniziale: string; annoIniziale: string; /** Tipo già dichiarato alla creazione della sessione: non si sceglie di nuovo. */ kindFisso?: CorsoKind | null; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onVerbali: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onAula: () => void }) {
+  const [kind, setKind] = useState<CorsoKind | null>(kindFisso);
   const [classe, setClasse] = useState(classeIniziale);
   const [codiceCorso, setCodiceCorso] = useState(codiceIniziale);
   const [anno, setAnno] = useState(annoIniziale);
@@ -36,7 +36,17 @@ export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, onAv
     <section className="mx-auto max-w-3xl px-6 py-8">
       <h1 className="font-display text-2xl font-bold">Registro corsi sicurezza</h1>
       <p className="mt-1 text-sm text-muted-foreground">Scegli il corso: vedrai e potrai modificare tutte le pagine prima di creare il PDF.</p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      {kindFisso && (
+        <div className="mt-6 flex items-start gap-3 rounded-xl border-2 border-primary bg-card p-5">
+          <BookOpen className="h-6 w-6" aria-hidden="true" />
+          <div>
+            <p className="text-lg font-semibold">{CORSI[kindFisso].scelta}</p>
+            <p className="text-sm text-muted-foreground">{CORSI[kindFisso].dettaglio}{kindFisso === "specifico" ? " · due sedute, ognuna con le sue presenze" : ""}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Dichiarato alla creazione della sessione.</p>
+          </div>
+        </div>
+      )}
+      <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${kindFisso ? "hidden" : ""}`}>
         {(Object.keys(CORSI) as CorsoKind[]).map((k) => (
           <button
             key={k}

@@ -1,0 +1,45 @@
+/**
+ * File:        PaginaAssenti.tsx
+ * Percorso:    src/features/registro/PaginaAssenti.tsx
+ * Ultima mod.: 20/12/2026
+ * Scopo:       Foglio in aggiunta al registro: assenti di ogni seduta e alunni presenti a una sola seduta (*). Tutto modificabile.
+ */
+import { Testo } from "./campi";
+import { BLOCCHI_PER_FOGLIO, type DatiRegistro } from "./corsi";
+
+export function PaginaAssenti({ dati, set }: { dati: DatiRegistro; set: (p: Partial<DatiRegistro>) => void }) {
+  const sedute = Array.from({ length: dati.nSedute }, (_, k) => k);
+  const unaSola = dati.righe.filter((r) => r.asterisco && r.nome).map((r) => r.nome);
+  const setAssenti = (k: number, v: string) => set({ assenti: k === 0 ? [v, dati.assenti[1]] : [dati.assenti[0], v] });
+  return (
+    <div className="flex h-full min-h-0 flex-col p-[10mm] text-[11px] leading-snug">
+      <section aria-label="Foglio assenti" className="flex min-h-0 flex-1 flex-col gap-4">
+        <div className="text-center font-bold leading-tight">
+          <p>{dati.titoloCorso}</p>
+          <p>{dati.sottotitolo}</p>
+          <p className="mt-2 text-[13px]">FOGLIO ASSENTI</p>
+          <p className="font-normal">
+            {dati.classe} · {dati.codice}
+          </p>
+        </div>
+        {sedute.map((k) => (
+          <div key={k} className="border border-black">
+            <p className="border-b border-black px-1 py-0.5 font-bold">
+              Assenti alla seduta {k + 1}
+              {dati.blocchi[k * BLOCCHI_PER_FOGLIO]?.data ? ` del ${dati.blocchi[k * BLOCCHI_PER_FOGLIO]?.data}` : ""}
+            </p>
+            <div className="h-[75mm]">
+              <Testo fisso label={`Assenti seduta ${k + 1}`} value={dati.assenti[k] ?? ""} onChange={(v) => setAssenti(k, v)} className="h-full !border-0" />
+            </div>
+          </div>
+        ))}
+        {dati.nSedute === 2 && (
+          <div className="border border-black">
+            <p className="border-b border-black px-1 py-0.5 font-bold">* Presenti a una sola seduta (segnati con * nell'elenco)</p>
+            <p className="min-h-[20mm] whitespace-pre-line px-1 py-0.5">{unaSola.length ? unaSola.join("\n") : "Nessuno."}</p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

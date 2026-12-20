@@ -58,7 +58,7 @@ export function numberedApprovedPosts(posts: readonly Post[]): NumberedPost[] {
 }
 
 export type Session = {
-  id: string; code: string; title: string | null; class_name: string | null; course_code: string | null; school_year?: string | null; owner_id: string; locked: boolean;
+  id: string; code: string; title: string | null; class_name: string | null; course_code: string | null; school_year?: string | null; course_kind?: string | null; sitting?: number; first_session_id?: string | null; owner_id: string; locked: boolean;
   featured_post_id: string | null; created_at: string;
   timer_ends_at: string | null; timer_remaining_ms: number | null;
   allow_multiple_submissions: boolean; projector_speech_visible: boolean; require_signature: boolean;

@@ -48,6 +48,9 @@ export function PaginaElenco({ dati, parte, set, setRiga }: PropsElenco) {
         <Titolo dati={dati} parte={parte} />
         <div className="mb-0.5 flex items-end justify-between">
           <span className="ml-[10mm]">REGISTRO DEL GIORNO</span>
+          {dati.righe.some((r) => r.asterisco) && (
+            <span className="text-[9px]">* presente a una sola seduta (vedi foglio assenti)</span>
+          )}
           <span>
             {dati.codice}_1-{dati.righe.length}
           </span>
@@ -91,6 +94,18 @@ export function PaginaElenco({ dati, parte, set, setRiga }: PropsElenco) {
                     onChange={(v) => setRiga(i, { nome: v })}
                     className="flex-1"
                   />
+                  {r && r.nome && (dati.nSedute === 2 || r.asterisco) && (
+                    <button
+                      type="button"
+                      aria-label={`Asterisco alunno ${i + 1}`}
+                      aria-pressed={!!r.asterisco}
+                      title="Presente a una sola seduta"
+                      onClick={() => setRiga(i, { asterisco: !r.asterisco })}
+                      className={r.asterisco ? "font-bold" : "text-gray-300 hover:text-black print:invisible"}
+                    >
+                      *
+                    </button>
+                  )}
                   <Campo
                     label={`Classe alunno ${i + 1}`}
                     value={r ? (r.classe ?? dati.classe) : ""}

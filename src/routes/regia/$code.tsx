@@ -14,6 +14,8 @@ import { usePosts, useSessionByCode, useSessionRealtime, useSignatures } from "@
 import { NoteCard } from "@/components/NoteCard";
 import { PostNumber } from "@/components/PostNumber";
 import { Logo } from "@/components/Logo";
+import { SecondaSeduta } from "@/features/registro/SecondaSeduta";
+import { etichettaCorso } from "@/features/registro/sedute";
 import { SpeechButton } from "@/components/SpeechButton";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -113,7 +115,7 @@ function Regia() {
         <Logo />
         <div className="min-w-0">
           <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
-          {classCourseLabel(s) && <p className="truncate text-sm font-semibold">{classCourseLabel(s)}</p>}
+          {classCourseLabel(s) && <p className="truncate text-sm font-semibold">{[classCourseLabel(s), etichettaCorso(s)].filter(Boolean).join(" · ")}</p>}
           {s.title && <p className="truncate text-sm text-muted-foreground">{s.title}</p>}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-4">
@@ -128,6 +130,7 @@ function Regia() {
           </Button>
           <Button variant="outline" onClick={() => { const w = window.open(`/aula/${s.code}`, `safeboard-presenze-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><Users className="h-4 w-4" /> Presenze</Button>
           <Button variant="outline" onClick={() => { const w = window.open(`/registro/${s.code}`, `safeboard-registro-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><BookOpen className="h-4 w-4" /> Registro</Button>
+          {user && <SecondaSeduta s={s} userId={user.id} />}
           <RegiaGuide />
         </div>
       </header>

@@ -9,6 +9,7 @@ import { ArrowLeft, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Occupant } from "@/features/presenze/aula";
 import { PaginaArgomenti, PaginaCopertina } from "./PaginaCopertina";
+import { PaginaAssenti } from "./PaginaAssenti";
 import { PaginaElenco, PaginaOre } from "./PaginaRegistro";
 import { RegistroDocumento } from "./RegistroDocumento";
 import {
@@ -36,12 +37,13 @@ export type DatiAula = {
 export function RegistroEditor({
   iniziale,
   alunniTotali,
-  aula,
+  aule,
   onIndietro,
 }: {
   iniziale: DatiRegistro;
   alunniTotali: number;
-  aula: DatiAula;
+  /** Una mappa aula per seduta (1 per il Base, 2 per lo Specifico). */
+  aule: readonly DatiAula[];
   onIndietro: () => void;
 }) {
   const [dati, setDati] = useState<DatiRegistro>(iniziale);
@@ -90,9 +92,9 @@ export function RegistroEditor({
       nome: "Argomenti del corso (ultima pagina del registro)",
       corpo: <PaginaArgomenti dati={dati} set={set} setArgomento={setArgomento} />,
     },
-    {
-      chiave: "aula",
-      nome: "Mappa aula con cattedra e alunni (come rilevata in Presenze)",
+    ...aule.map((aula, k) => ({
+      chiave: `aula${k}`,
+      nome: aule.length > 1 ? `Mappa aula, seduta ${k + 1} (come rilevata in Presenze)` : "Mappa aula con cattedra e alunni (come rilevata in Presenze)",
       libera: true,
       corpo: (
         <RegistroDocumento
@@ -106,7 +108,10 @@ export function RegistroEditor({
           withNotes={false}
         />
       ),
-    },
+    })),
+    ...(dati.nSedute === 2 || dati.assenti.some((a) => a.trim())
+      ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={dati} set={set} /> }]
+      : []),
   ];
 
   return (

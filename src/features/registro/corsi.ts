@@ -19,7 +19,7 @@ export const LEZIONI: readonly { id: Lezione; label: string }[] = [
 
 export type Argomento = { n: number; testo: string; trattato: boolean };
 export type Blocco = { data: string; dalle: string; alle: string; lezioni: Lezione[]; argomenti: number[]; test: boolean };
-export type Riga = { nome: string; classe: string | null };
+export type Riga = { nome: string; classe: string | null; /** Presente a una sola delle due sedute. */ asterisco?: boolean };
 export type Esito = "" | "tutti" | "alcuni";
 
 export type DatiRegistro = {
@@ -49,6 +49,10 @@ export type DatiRegistro = {
   blocchi: Blocco[];
   esito: Esito;
   esitoNomi: string;
+  /** 1 = una sola seduta (Base), 2 = Specifico su due sedute. */
+  nSedute: 1 | 2;
+  /** Assenti di ogni seduta, un nome per riga (foglio assenti in aggiunta). */
+  assenti: [string, string];
 };
 
 export type CorsoDef = {
@@ -136,10 +140,24 @@ export const nFogli = (kind: CorsoKind) => Math.ceil(CORSI[kind].ore / BLOCCHI_P
 
 /** Stato di partenza del registro: tutto precompilato e modificabile prima di creare il PDF. */
 /** classi: classe di ciascun nome (stesso ordine di nomi); null o uguale alla classe del corso = classe del corso. */
-export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: string; data: string; nomi: readonly string[]; classi?: readonly (string | null)[] | undefined }): DatiRegistro {
+export function statoIniziale(p: {
+  kind: CorsoKind;
+  classe: string;
+  codice: string;
+  data: string;
+  nomi: readonly string[];
+  classi?: readonly (string | null)[] | undefined;
+  /** Nomi (maiuscoli) presenti a una sola seduta: vengono segnati con *. */
+  asterischi?: readonly string[] | undefined;
+  nSedute?: 1 | 2 | undefined;
+  assenti?: readonly [string, string] | undefined;
+  /** Data di ogni seduta: riempie le ore di quella seduta (4 ore per seduta). Vuoto = ore senza data. */
+  dateSedute?: readonly string[] | undefined;
+}): DatiRegistro {
   const def = CORSI[p.kind];
   // Data e ore delle lezioni restano vuote: le scrive il formatore, se vuole.
-  const blocchi: Blocco[] = Array.from({ length: def.ore }, () => ({ data: "", dalle: "", alle: "", lezioni: ["presenza"], argomenti: [], test: false }));
+  const blocchi: Blocco[] = Array.from({ length: def.ore }, (_, i) => ({ data: p.dateSedute?.[Math.floor(i / BLOCCHI_PER_FOGLIO)] ?? "", dalle: "", alle: "", lezioni: ["presenza"], argomenti: [], test: false }));
+  const stella = new Set(p.asterischi ?? []);
   return {
     kind: p.kind,
     classe: p.classe.trim(),
@@ -166,11 +184,14 @@ export function statoIniziale(p: { kind: CorsoKind; classe: string; codice: stri
     righe: p.nomi.slice(0, MAX_ALUNNI).map((n, i) => {
       const cl = p.classi?.[i]?.trim() ?? "";
       const norm = (x: string) => x.replace(/\s+/g, "").toUpperCase();
-      return { nome: n.trim().toUpperCase(), classe: cl && norm(cl) !== norm(p.classe) ? cl : null };
+      const nome = n.trim().toUpperCase();
+      return { nome, classe: cl && norm(cl) !== norm(p.classe) ? cl : null, ...(stella.has(nome) ? { asterisco: true } : {}) };
     }),
     blocchi,
     esito: "",
     esitoNomi: "",
+    nSedute: p.nSedute ?? 1,
+    assenti: [p.assenti?.[0] ?? "", p.assenti?.[1] ?? ""],
   };
 }
 

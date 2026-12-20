@@ -13,6 +13,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { CLASS_MAX, COURSE_CODE_MAX, classCourseLabel, cleanClassCourse, generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
 import { downloadSessionReport } from "@/lib/session-export";
 import { annoPredefinito, normalizzaAnno } from "@/features/alunni/anagrafica";
+import { CORSI, type CorsoKind } from "@/features/registro/corsi";
+import { etichettaCorso } from "@/features/registro/sedute";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -69,6 +71,7 @@ function Sessions({ userId }: { userId: string }) {
   const [classe, setClasse] = useState("");
   const [codiceCorso, setCodiceCorso] = useState("");
   const [annoScolastico, setAnnoScolastico] = useState(annoPredefinito());
+  const [tipoCorso, setTipoCorso] = useState<CorsoKind | null>(null);
   const list = useQuery({
     queryKey: ["my-sessions", userId],
     queryFn: async () => {
@@ -81,18 +84,19 @@ function Sessions({ userId }: { userId: string }) {
     mutationFn: async () => {
       const cc = cleanClassCourse(classe, codiceCorso);
       if (!cc) throw new Error("CLASS_COURSE_REQUIRED");
+      if (!tipoCorso) throw new Error("COURSE_KIND_REQUIRED");
       const school_year = normalizzaAnno(annoScolastico);
       if (!school_year) throw new Error("SCHOOL_YEAR_INVALID");
       for (let i = 0; i < 5; i++) {
         const code = generateSessionCode();
-        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, ...cc });
+        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc });
         if (!error) return code;
         if (error.code !== "23505") throw error;
       }
       throw new Error("Impossibile generare un codice");
     },
     onSuccess: (code) => { qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
-    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
+    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso: Base o Specifico." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -147,6 +151,20 @@ function Sessions({ userId }: { userId: string }) {
           <Input aria-label="Classe" placeholder="Classe (es. 4C LI)" value={classe} onChange={(e) => setClasse(e.target.value)} maxLength={CLASS_MAX} required />
           <Input aria-label="Codice corso" placeholder="Codice corso (es. 25-014)" value={codiceCorso} onChange={(e) => setCodiceCorso(e.target.value)} maxLength={COURSE_CODE_MAX} required />
           <Input aria-label="Anno scolastico" placeholder="Anno scolastico (es. 2026/2027)" value={annoScolastico} onChange={(e) => setAnnoScolastico(e.target.value)} maxLength={9} required />
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-2 text-sm font-medium">Tipo di corso</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(Object.keys(CORSI) as CorsoKind[]).map((k) => (
+                <label key={k} className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 ${tipoCorso === k ? "border-primary bg-background" : "border-border"}`}>
+                  <input type="radio" name="tipo-corso" className="mt-1" checked={tipoCorso === k} onChange={() => setTipoCorso(k)} required />
+                  <span>
+                    <span className="block font-semibold">{CORSI[k].scelta}</span>
+                    <span className="block text-xs text-muted-foreground">{k === "base" ? "Una sola sessione · 4 ore" : "Due sedute (due sessioni) · 8 ore"}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <Input placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           <Button type="submit" disabled={create.isPending} className="shrink-0 sm:col-span-2 sm:justify-self-start"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>
@@ -156,7 +174,7 @@ function Sessions({ userId }: { userId: string }) {
               <Link to="/regia/$code" params={{ code: s.code }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-t-xl px-5 py-4 transition-colors hover:bg-accent">
                 <div className="min-w-0">
                   <p className="font-display text-xl font-bold tracking-widest">{s.code}</p>
-                  <p className="truncate text-sm text-muted-foreground">{[classCourseLabel(s), s.title ?? "Senza titolo"].filter(Boolean).join(" · ")} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
+                  <p className="truncate text-sm text-muted-foreground">{[classCourseLabel(s), etichettaCorso(s), s.title ?? "Senza titolo"].filter(Boolean).join(" · ")} · {new Date(s.created_at).toLocaleDateString("it-IT")}</p>
                 </div>
                 <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
               </Link>
