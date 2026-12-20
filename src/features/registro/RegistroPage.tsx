@@ -2,7 +2,7 @@
  * File:        RegistroPage.tsx
  * Percorso:    src/features/registro/RegistroPage.tsx
  * Ultima mod.: 20/12/2026
- * Scopo:       Pagina Registro (solo formatore): scelta corso Base/Specifico, anteprima modificabile e PDF; accesso alla mappa aula.
+ * Scopo:       Pagina Registro (solo formatore): scelta corso Base/Specifico, anteprima modificabile delle pagine A4 e PDF; accesso alla mappa aula.
  */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -53,7 +53,7 @@ export function RegistroPage({ code }: { code: string }) {
   };
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} alunniTotali={people.length} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor iniziale={iniziale} alunniTotali={people.length} aula={{ code: s.code, title: s.title, createdAt: s.created_at, hidden, people }} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
     return <RegistroAula s={s} hidden={hidden} people={people} onIndietro={() => setVista("scelta")} />;
 

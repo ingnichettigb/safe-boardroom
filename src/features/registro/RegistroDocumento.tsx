@@ -16,6 +16,7 @@ export function RegistroDocumento({
   hidden,
   people,
   withNotes,
+  a4 = false,
 }: {
   code: string;
   title: string | null;
@@ -23,10 +24,12 @@ export function RegistroDocumento({
   hidden: readonly string[];
   people: readonly Occupant[];
   withNotes: boolean;
+  /** Dentro il registro: pagine A4 verticali, senza larghezza massima. */
+  a4?: boolean;
 }) {
   const bySeat = new Map(people.map((o) => [o.seat_id, o]));
   return (
-    <section className="mx-auto max-w-6xl bg-white p-6 text-black">
+    <section className={a4 ? "bg-white p-[10mm] text-black" : "mx-auto max-w-6xl bg-white p-6 text-black"}>
       <header className="mb-6 flex items-start justify-between border-b-2 border-black pb-4">
         <div>
           <p className="font-display text-3xl font-bold tracking-[0.2em]">{code}</p>

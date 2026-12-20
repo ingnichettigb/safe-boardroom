@@ -23,6 +23,6 @@ export function sessionDateLabel(dateString: string): string {
 /** Pagina di stampa orizzontale: inserita solo mentre il Registro è aperto, così non tocca le altre stampe. */
 export const REGISTRO_PRINT_CSS = "@media print { @page { size: landscape; margin: 8mm; } }";
 
-/** Registro dei corsi: foglio A3 orizzontale senza margini, una pagina per foglio. */
-export const REGISTRO_PRINT_A3_CSS =
-  "@media print { @page { size: A3 landscape; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } }";
+/** Registro dei corsi: pagine A4 verticali singole senza margini, una pagina per foglio (la mappa aula può occuparne più di una). */
+export const REGISTRO_PRINT_A4_CSS =
+  "@media print { @page { size: A4 portrait; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } }";

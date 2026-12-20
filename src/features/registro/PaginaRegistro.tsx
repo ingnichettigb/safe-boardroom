@@ -2,10 +2,19 @@
  * File:        PaginaRegistro.tsx
  * Percorso:    src/features/registro/PaginaRegistro.tsx
  * Ultima mod.: 20/12/2026
- * Scopo:       Foglio A3 del registro del giorno: elenco alunni (max 35) a sinistra, 4 ore di lezione a destra.
+ * Scopo:       Due pagine A4 verticali del registro del giorno: elenco alunni (max 35, ordine alfabetico per cognome) e 4 ore di lezione.
  */
 import { Campo, Spunta, Testo } from "./campi";
-import { BLOCCHI_PER_FOGLIO, LEZIONI, MAX_ALUNNI, nFogli, type Blocco, type DatiRegistro, type Lezione, type Riga } from "./corsi";
+import {
+  BLOCCHI_PER_FOGLIO,
+  LEZIONI,
+  MAX_ALUNNI,
+  nFogli,
+  type Blocco,
+  type DatiRegistro,
+  type Lezione,
+  type Riga,
+} from "./corsi";
 
 type Props = {
   dati: DatiRegistro;
@@ -14,8 +23,10 @@ type Props = {
   setRiga: (i: number, p: Partial<Riga>) => void;
   setBlocco: (i: number, p: Partial<Blocco>) => void;
 };
+type PropsElenco = Pick<Props, "dati" | "parte" | "set" | "setRiga">;
+type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco">;
 
-const COLONNE = { gridTemplateColumns: "8mm 74mm repeat(4, 1fr)" } as const;
+const COLONNE = { gridTemplateColumns: "8mm 72mm repeat(4, 1fr)" } as const;
 
 function Titolo({ dati, parte }: { dati: DatiRegistro; parte: number }) {
   return (
@@ -27,50 +38,94 @@ function Titolo({ dati, parte }: { dati: DatiRegistro; parte: number }) {
   );
 }
 
-export function PaginaRegistro({ dati, parte, set, setRiga, setBlocco }: Props) {
+/** Pagina A4: elenco alunni in ordine alfabetico con le colonne delle 4 ore della parte. */
+export function PaginaElenco({ dati, parte, set, setRiga }: PropsElenco) {
   const primo = parte * BLOCCHI_PER_FOGLIO;
   const blocchi = dati.blocchi.slice(primo, primo + BLOCCHI_PER_FOGLIO);
-  const trattati = dati.argomenti.filter((a) => a.trattato);
-    const toggleLezione = (i: number, b: Blocco, l: Lezione, on: boolean) =>
-    setBlocco(i, { lezioni: on ? [...b.lezioni, l] : b.lezioni.filter((x) => x !== l) });
-  const toggleArg = (i: number, b: Blocco, n: number, on: boolean) =>
-    setBlocco(i, { argomenti: on ? [...b.argomenti, n].sort((x, y) => x - y) : b.argomenti.filter((x) => x !== n) });
-
   return (
-    <div className="grid h-full grid-cols-2 gap-[12mm] p-[12mm] text-[11px] leading-snug">
-      <section aria-label="Elenco alunni" className="flex min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col p-[10mm] text-[11px] leading-snug">
+      <section aria-label="Elenco alunni" className="flex min-h-0 flex-1 flex-col">
         <Titolo dati={dati} parte={parte} />
         <div className="mb-0.5 flex items-end justify-between">
           <span className="ml-[10mm]">REGISTRO DEL GIORNO</span>
-          <span>{dati.codice}_1-{dati.righe.length}</span>
+          <span>
+            {dati.codice}_1-{dati.righe.length}
+          </span>
         </div>
         <div className="border border-black">
           <div className="grid h-[9mm] items-center" style={COLONNE}>
             <span className="text-center">n°</span>
             <span className="flex items-center gap-1 border-l border-black px-1 font-bold">
-              <Campo label="Classe nell'intestazione" value={dati.classe} onChange={(v) => set({ classe: v })} className="w-16 font-bold" /> cognome e nome
+              <Campo
+                label="Classe nell'intestazione"
+                value={dati.classe}
+                onChange={(v) => set({ classe: v })}
+                className="w-16 font-bold"
+              />{" "}
+              cognome e nome
             </span>
             {blocchi.map((b, k) => (
-              <span key={k} className="border-l border-black px-1 text-center text-[9px] leading-tight">{b.data}<br />{b.dalle}-{b.alle}</span>
+              <span
+                key={k}
+                className="border-l border-black px-1 text-center text-[9px] leading-tight"
+              >
+                {b.data}
+                <br />
+                {b.dalle}-{b.alle}
+              </span>
             ))}
           </div>
           {Array.from({ length: MAX_ALUNNI }, (_, i) => {
             const r = dati.righe[i];
             return (
-              <div key={i} className="grid h-[6.2mm] items-center border-t border-gray-500" style={COLONNE}>
+              <div
+                key={i}
+                className="grid h-[6.2mm] items-center border-t border-gray-500"
+                style={COLONNE}
+              >
                 <span className="text-center">{i + 1}</span>
                 <span className="flex items-center gap-1 border-l border-black px-1">
-                  <Campo label={`Alunno ${i + 1}`} value={r?.nome ?? ""} onChange={(v) => setRiga(i, { nome: v })} className="flex-1" />
-                  <Campo label={`Classe alunno ${i + 1}`} value={r ? (r.classe ?? dati.classe) : ""} onChange={(v) => setRiga(i, { classe: v === dati.classe ? null : v })} className="w-14" />
+                  <Campo
+                    label={`Alunno ${i + 1}`}
+                    value={r?.nome ?? ""}
+                    onChange={(v) => setRiga(i, { nome: v })}
+                    className="flex-1"
+                  />
+                  <Campo
+                    label={`Classe alunno ${i + 1}`}
+                    value={r ? (r.classe ?? dati.classe) : ""}
+                    onChange={(v) => setRiga(i, { classe: v === dati.classe ? null : v })}
+                    className="w-14"
+                  />
                 </span>
-                {blocchi.map((_, k) => <span key={k} className="h-full border-l border-black" />)}
+                {blocchi.map((_, k) => (
+                  <span key={k} className="h-full border-l border-black" />
+                ))}
               </div>
             );
           })}
         </div>
       </section>
+    </div>
+  );
+}
 
-      <section aria-label="Ore di lezione" className="flex min-h-0 flex-col gap-3">
+/** Pagina A4: le 4 ore di lezione della parte, firme, note ed esito. */
+export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
+  const primo = parte * BLOCCHI_PER_FOGLIO;
+  const blocchi = dati.blocchi.slice(primo, primo + BLOCCHI_PER_FOGLIO);
+  const trattati = dati.argomenti.filter((a) => a.trattato);
+  const toggleLezione = (i: number, b: Blocco, l: Lezione, on: boolean) =>
+    setBlocco(i, { lezioni: on ? [...b.lezioni, l] : b.lezioni.filter((x) => x !== l) });
+  const toggleArg = (i: number, b: Blocco, n: number, on: boolean) =>
+    setBlocco(i, {
+      argomenti: on
+        ? [...b.argomenti, n].sort((x, y) => x - y)
+        : b.argomenti.filter((x) => x !== n),
+    });
+  return (
+    <div className="flex h-full min-h-0 flex-col p-[10mm] text-[11px] leading-snug">
+      <section aria-label="Ore di lezione" className="flex min-h-0 flex-1 flex-col gap-3">
         <Titolo dati={dati} parte={parte} />
         <p className="font-bold">{dati.organizzatore}</p>
         {blocchi.map((b, k) => {
@@ -80,28 +135,61 @@ export function PaginaRegistro({ dati, parte, set, setRiga, setBlocco }: Props) 
               <div className="grid grid-cols-4 border-b border-black">
                 {LEZIONI.map((l) => (
                   <div key={l.id} className="border-r border-black px-1 py-0.5 last:border-r-0">
-                    <Spunta checked={b.lezioni.includes(l.id)} onChange={(v) => toggleLezione(i, b, l.id, v)}>{l.label}</Spunta>
+                    <Spunta
+                      checked={b.lezioni.includes(l.id)}
+                      onChange={(v) => toggleLezione(i, b, l.id, v)}
+                    >
+                      {l.label}
+                    </Spunta>
                   </div>
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-black px-1 py-1">
                 <span className="mr-2">Argomento</span>
                 {trattati.map((a) => (
-                  <Spunta key={a.n} checked={b.argomenti.includes(a.n)} onChange={(v) => toggleArg(i, b, a.n, v)}>{a.n};</Spunta>
+                  <Spunta
+                    key={a.n}
+                    checked={b.argomenti.includes(a.n)}
+                    onChange={(v) => toggleArg(i, b, a.n, v)}
+                  >
+                    {a.n};
+                  </Spunta>
                 ))}
               </div>
               <div className="grid grid-cols-[30mm_1fr] border-b border-black">
                 <div className="border-r border-black px-1 py-0.5">
-                  <Spunta checked={b.test} onChange={(v) => setBlocco(i, { test: v })}>TEST</Spunta>
+                  <Spunta checked={b.test} onChange={(v) => setBlocco(i, { test: v })}>
+                    TEST
+                  </Spunta>
                 </div>
                 <div className="flex items-center gap-1 px-1 py-0.5">
-                  DATA <Campo label={`Data ora ${i + 1}`} value={b.data} onChange={(v) => setBlocco(i, { data: v })} className="w-24" />
-                  dalle ore <Campo label={`Dalle ore ${i + 1}`} value={b.dalle} onChange={(v) => setBlocco(i, { dalle: v })} className="w-12 text-center" />
-                  alle <Campo label={`Alle ore ${i + 1}`} value={b.alle} onChange={(v) => setBlocco(i, { alle: v })} className="w-12 text-center" />
+                  DATA{" "}
+                  <Campo
+                    label={`Data ora ${i + 1}`}
+                    value={b.data}
+                    onChange={(v) => setBlocco(i, { data: v })}
+                    className="w-24"
+                  />
+                  dalle ore{" "}
+                  <Campo
+                    label={`Dalle ore ${i + 1}`}
+                    value={b.dalle}
+                    onChange={(v) => setBlocco(i, { dalle: v })}
+                    className="w-12 text-center"
+                  />
+                  alle{" "}
+                  <Campo
+                    label={`Alle ore ${i + 1}`}
+                    value={b.alle}
+                    onChange={(v) => setBlocco(i, { alle: v })}
+                    className="w-12 text-center"
+                  />
                 </div>
               </div>
               <div className="grid h-[9mm] grid-cols-2">
-                <div className="border-r border-black px-1 py-0.5">Firme: <span className="text-[9px]">(docente)</span></div>
+                <div className="border-r border-black px-1 py-0.5">
+                  Firme: <span className="text-[9px]">(docente)</span>
+                </div>
                 <div className="px-1 py-0.5 text-[9px]">(Tutor)</div>
               </div>
             </div>
@@ -110,13 +198,35 @@ export function PaginaRegistro({ dati, parte, set, setRiga, setBlocco }: Props) 
         <div className="mt-auto border border-black">
           <div className="flex items-center gap-4 border-b border-black px-1 py-0.5">
             <span>Note</span>
-            <Spunta checked={dati.esito === "tutti"} onChange={(v) => set({ esito: v ? "tutti" : "" })}>Tutti gli alunni hanno superato il test e frequentato le ore minime richieste</Spunta>
+            <Spunta
+              checked={dati.esito === "tutti"}
+              onChange={(v) => set({ esito: v ? "tutti" : "" })}
+            >
+              Tutti gli alunni hanno superato il test e frequentato le ore minime richieste
+            </Spunta>
           </div>
           <div className="border-b border-black px-1 py-0.5">
-            <Spunta checked={dati.esito === "alcuni"} onChange={(v) => set({ esito: v ? "alcuni" : "" })}>i seguenti alunni non hanno superato il test o non hanno una frequenza minima richiesta:</Spunta>
+            <Spunta
+              checked={dati.esito === "alcuni"}
+              onChange={(v) => set({ esito: v ? "alcuni" : "" })}
+            >
+              i seguenti alunni non hanno superato il test o non hanno una frequenza minima
+              richiesta:
+            </Spunta>
           </div>
-          <div className="h-[9mm] border-b border-black"><Testo fisso label="Alunni non idonei" value={dati.esitoNomi} onChange={(v) => set({ esitoNomi: v })} className="h-full !border-0" /></div>
-          <p className="px-1 py-0.5">N.B. LE ASSENZE SUPERIORI AL 10% DEL MONTE ORE DEL CORSO NON CONSENTONO IL RILASCIO DELL'ATTESTATO</p>
+          <div className="h-[9mm] border-b border-black">
+            <Testo
+              fisso
+              label="Alunni non idonei"
+              value={dati.esitoNomi}
+              onChange={(v) => set({ esitoNomi: v })}
+              className="h-full !border-0"
+            />
+          </div>
+          <p className="px-1 py-0.5">
+            N.B. LE ASSENZE SUPERIORI AL 10% DEL MONTE ORE DEL CORSO NON CONSENTONO IL RILASCIO
+            DELL'ATTESTATO
+          </p>
         </div>
       </section>
     </div>
