@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine, Users, BookOpen } from "lucide-react";
+import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine, Users, BookOpen, Eye, EyeOff, UserRound } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
 import { CarouselControl, CarouselRounds } from "@/components/CarouselControl";
@@ -10,13 +10,14 @@ import { useCarouselControls, useCarouselDriver, useCarouselReader, useLeader } 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useScrollSync } from "@/hooks/use-scroll-sync";
-import { usePosts, useSessionByCode, useSessionRealtime, useSignatures } from "@/hooks/use-session-data";
+import { useAuthors, usePosts, useSessionByCode, useSessionRealtime, useSignatures } from "@/hooks/use-session-data";
 import { NoteCard } from "@/components/NoteCard";
 import { PostNumber } from "@/components/PostNumber";
 import { Logo } from "@/components/Logo";
 import { SecondaSeduta } from "@/features/registro/SecondaSeduta";
 import { etichettaCorso } from "@/features/registro/sedute";
 import { SpeechButton } from "@/components/SpeechButton";
+import { authorLabel, type PostAuthor } from "@/features/presenze/aula";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -48,6 +49,9 @@ function Regia() {
   const s = session.data;
   const posts = usePosts(user ? s?.id : undefined);
   const signatures = useSignatures(user && s?.owner_id === user.id ? s.id : undefined);
+  const authors = useAuthors(user && s?.owner_id === user.id ? s.id : undefined);
+  // Off at every page load: the real author never shows by accident on a shared screen.
+  const [showAuthor, setShowAuthor] = useState(false);
   useSessionRealtime(code, user ? s?.id : undefined);
   useScrollSync(code, !!user && s?.owner_id === user.id);
   const [editing, setEditing] = useState<Post | null>(null);
@@ -69,7 +73,8 @@ function Regia() {
     );
 
   const names = signatures.data ?? {};
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["posts", s.id] }); qc.invalidateQueries({ queryKey: ["signatures", s.id] }); qc.invalidateQueries({ queryKey: ["session", code] }); };
+  const realAuthors = authors.data ?? {};
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["posts", s.id] }); qc.invalidateQueries({ queryKey: ["signatures", s.id] }); qc.invalidateQueries({ queryKey: ["authors", s.id] }); qc.invalidateQueries({ queryKey: ["session", code] }); };
   const pending = posts.data?.filter((p) => p.status === "pending") ?? [];
   const centerId = carouselOrder(s, approvedIds)[0];
   // A click sends the post-it to the centre of the LIM (A2); from there it goes on turning with the others.
@@ -144,6 +149,9 @@ function Regia() {
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={s.require_signature} onCheckedChange={(value) => updateControls({ require_signature: value })} aria-label="Firma alunno" /> Firma alunno
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={showAuthor} onCheckedChange={setShowAuthor} aria-label="Mostra autore reale" /> {showAuthor ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4 text-muted-foreground" />} Mostra autore reale
+        </label>
         <CarouselControl pace={carouselPace(s)} onChange={(v) => { void carousel.setPace(v); }} />
         <CarouselRounds rounds={s.carousel_rounds} />
         <label className="flex items-center gap-2 text-sm">
@@ -167,6 +175,7 @@ function Regia() {
                 )}
                 <div className={`rounded-2xl ${p.discussed ? "discussed-note" : ""}`}><NoteCard post={p} /></div>
                 <Signer name={names[p.id]} />
+                {showAuthor && <RealAuthor author={realAuthors[p.id]} />}
                 {p.discussed && <p className="text-sm font-semibold text-discussed">✓ Già visto</p>}
                 <div className="flex flex-wrap gap-2">
                   <SpeechButton post={p} onRead={() => { if (!p.discussed) void markDiscussed(p, true); }} />
@@ -200,6 +209,7 @@ function Regia() {
                     </button>
                   </div>
                   <div className="mt-3"><Signer name={names[p.id]} /></div>
+                  {showAuthor && <div className="mt-3"><RealAuthor author={realAuthors[p.id]} /></div>}
                   {p.discussed && <p className="mt-3 text-sm font-semibold text-discussed">✓ Già visto</p>}
                   <div className="mt-3 flex flex-wrap gap-2 pr-8">
                     <SpeechButton post={p} onRead={() => { if (!p.discussed) void markDiscussed(p, true); }} />
@@ -226,6 +236,14 @@ function Empty({ text }: { text: string }) {
 function Signer({ name }: { name: string | undefined }) {
   if (!name) return null;
   return <p className="flex items-center gap-1.5 text-sm font-semibold"><PenLine className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 break-words">{name}</span><span className="font-normal text-muted-foreground">· solo in regia</span></p>;
+}
+
+function RealAuthor({ author }: { author: PostAuthor | undefined }) {
+  return (
+    <p className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${author ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
+      <UserRound className="h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{authorLabel(author)}</span>
+    </p>
+  );
 }
 
 function EditDialog({ post, signer, onClose, onSaved }: { post: Post; signer: string | undefined; onClose: () => void; onSaved: () => void }) {

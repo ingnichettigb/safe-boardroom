@@ -33,3 +33,6 @@
 - [x] Contagiri nel cerchio in alto a destra sulla LIM e in Regia.
 - [x] Presenze: data e ora arrotondate ai 15 minuti precedenti sotto il nome.
 - [x] Registro: pulsante in Regia, scelta corso Base/Specifico con classe, anteprima A3 modificabile (registro del giorno, copertina, argomenti trattati) e PDF; mappa aula con note riservate come terza voce (cartella `src/features/registro/`).
+
+- [x] Modulo alunno: campo «Argomento» al posto di «Titolo».
+- [x] Autore reale e banco collegati al post-it, visibili solo in Regia con «Mostra autore reale».

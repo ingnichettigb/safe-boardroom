@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_SEATS, canMoveSeat, canPickSeat, claimErrorMessage, seatLabel, toggleHidden, visibleSeats } from "@/features/presenze/aula";
+import { ALL_SEATS, authorLabel, canMoveSeat, canPickSeat, claimErrorMessage, seatLabel, toggleHidden, visibleSeats } from "@/features/presenze/aula";
 
 describe("classroom map", () => {
   it("has 3 blocks of 3 desks on 5 rows", () => {
@@ -56,5 +56,14 @@ describe("orario di arrivo", () => {
     expect(arrivalLabel(at(8, 30))).toBe("20/12/2026 08:30");
     expect(arrivalLabel(at(8, 59))).toBe("20/12/2026 08:45");
     expect(arrivalLabel(at(8, 12), true)).toBe("20/12 08:00");
+  });
+});
+
+describe("autore reale del post-it (solo Regia)", () => {
+  it("mostra cognome, nome e banco di chi si è registrato alle Presenze", () => {
+    expect(authorLabel({ real_author_name: "Mario Rossi", seat_id: "S21" })).toBe("Mario Rossi — Fila 2 · Sinistra 1");
+  });
+  it("senza banco registrato l'autore è «Non identificato»", () => {
+    expect(authorLabel(undefined)).toBe("Non identificato");
   });
 });

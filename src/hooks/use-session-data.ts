@@ -39,6 +39,19 @@ export function useSignatures(sessionId: string | undefined) {
   });
 }
 
+/** Real author (name and desk) by post id. Owner-only by RLS and never public: call it from Regia only. */
+export function useAuthors(sessionId: string | undefined) {
+  return useQuery({
+    queryKey: ["authors", sessionId],
+    enabled: !!sessionId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("post_authors").select("post_id, real_author_name, seat_id").eq("session_id", sessionId!).order("post_id");
+      if (error) throw error;
+      return Object.fromEntries(data.map((r) => [r.post_id, { real_author_name: r.real_author_name, seat_id: r.seat_id }])) as Record<string, { real_author_name: string; seat_id: string } | undefined>;
+    },
+  });
+}
+
 export function usePostCount(code: string) {
   return useQuery({
     queryKey: ["post-count", code],
@@ -62,6 +75,7 @@ export function useSessionRealtime(code: string, sessionId: string | undefined) 
       t = setTimeout(() => {
         qc.invalidateQueries({ queryKey: ["posts", sessionId] });
         qc.invalidateQueries({ queryKey: ["signatures", sessionId] });
+        qc.invalidateQueries({ queryKey: ["authors", sessionId] });
         qc.invalidateQueries({ queryKey: ["post-count", code] });
       }, 150);
     };

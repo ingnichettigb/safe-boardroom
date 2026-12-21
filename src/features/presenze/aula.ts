@@ -44,6 +44,12 @@ export function seatLabel(seat: string): string {
   return `Fila ${seat[1]} · ${block?.label ?? ""} ${seat[2]}`;
 }
 
+/** The trainer-only line under a post-it: who sent it and from which desk. No record = the phone never registered at a desk. */
+export const UNKNOWN_AUTHOR = "Non identificato";
+export type PostAuthor = { real_author_name: string; seat_id: string };
+export const authorLabel = (author: PostAuthor | undefined) =>
+  author ? `${author.real_author_name} — ${seatLabel(author.seat_id)}` : UNKNOWN_AUTHOR;
+
 export const visibleSeats = (hidden: readonly string[]) => ALL_SEATS.filter((s) => !hidden.includes(s));
 
 /** A student may pick only a desk the trainer left visible and nobody has taken. */

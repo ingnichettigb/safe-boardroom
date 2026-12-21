@@ -91,8 +91,8 @@ function Join() {
           <h1 className="mt-1 text-2xl font-bold">{s.title ?? (s.require_signature ? "Il tuo contributo" : "Il tuo contributo anonimo")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{s.require_signature ? "Il tuo nome lo vede solo il formatore: non compare sullo schermo." : "Nessun nome, nessuna registrazione."}</p>
         </div>
-        <Field id="t" label="Titolo" count={`${v.title.length}/${TITLE_MAX}`}>
-          <Input id="t" required maxLength={TITLE_MAX} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} className="h-12 text-base" />
+        <Field id="t" label="Argomento" count={`${v.title.length}/${TITLE_MAX}`}>
+          <Input id="t" required maxLength={TITLE_MAX} placeholder="Scrivi brevemente l'argomento della domanda" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} className="h-12 text-base" />
         </Field>
         <Field id="s" label="Sottotitolo" count={`${v.subtitle.length}/${SUBTITLE_MAX}`}>
           <Input id="s" required maxLength={SUBTITLE_MAX} value={v.subtitle} onChange={(e) => setV({ ...v, subtitle: e.target.value })} className="h-12 text-base" />

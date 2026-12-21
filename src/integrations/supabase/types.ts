@@ -86,6 +86,43 @@ export type Database = {
           },
         ]
       }
+      post_authors: {
+        Row: {
+          post_id: string
+          real_author_name: string
+          seat_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          post_id: string
+          real_author_name: string
+          seat_id: string
+          session_id: string
+        }
+        Update: {
+          post_id?: string
+          real_author_name?: string
+          seat_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_authors_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_authors_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_signatures: {
         Row: {
           post_id: string
