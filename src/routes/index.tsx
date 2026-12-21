@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { CLASS_MAX, COURSE_CODE_MAX, classCourseLabel, cleanClassCourse, generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
-import { downloadSessionReport } from "@/lib/session-export";
+import { downloadSessionJson } from "@/lib/session-json";
 import { annoPredefinito, normalizzaAnno } from "@/features/alunni/anagrafica";
 import { CORSI, type CorsoKind } from "@/features/registro/corsi";
 import { etichettaCorso } from "@/features/registro/sedute";
@@ -100,16 +100,24 @@ function Sessions({ userId }: { userId: string }) {
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  // La sessione si salva in JSON (tutti i post-it di ogni stato, firme, autori reali, presenze). Il vecchio riepilogo HTML resta in lib/session-export.ts, non collegato.
   const save = async (s: Session) => {
     setSaving(s.id);
-    const [posts, signs] = await Promise.all([
-      supabase.from("posts").select("*").eq("session_id", s.id).eq("status", "approved").order("approved_at").order("id").limit(1000),
+    const [posts, signs, authors, seats, room, students] = await Promise.all([
+      supabase.from("posts").select("*").eq("session_id", s.id).order("created_at").order("id").limit(1000),
       supabase.from("post_signatures").select("post_id, signer_name").eq("session_id", s.id).order("post_id").limit(1000),
+      supabase.from("post_authors").select("post_id, real_author_name, seat_id").eq("session_id", s.id).order("post_id").limit(1000),
+      supabase.from("attendance_seats").select("seat_id, student_name, student_class, note, created_at").eq("session_id", s.id).order("created_at").limit(1000),
+      supabase.from("attendance_rooms").select("hidden_seats, published").eq("session_id", s.id).maybeSingle(),
+      // Anagrafica dell'anno scolastico: nel file entrano solo i presenti abbinati (codice fiscale, nascita, sesso, classe per l'attestato).
+      s.school_year
+        ? supabase.from("students").select("last_name, first_name, class_name, school_year, fiscal_code, birth_date, birth_place, sex, school").eq("school_year", s.school_year).limit(5000)
+        : Promise.resolve({ data: [], error: null }),
     ]);
     setSaving(null);
-    if (posts.error || signs.error) { toast.error("Salvataggio non riuscito: riprova."); return; }
-    downloadSessionReport(s, posts.data as Post[], Object.fromEntries(signs.data.map((r) => [r.post_id, r.signer_name])));
-    toast.success("Sessione salvata nei download.");
+    if (posts.error || signs.error || authors.error || seats.error || room.error || students.error) { toast.error("Salvataggio non riuscito: riprova."); return; }
+    downloadSessionJson({ session: s, posts: posts.data as Post[], signatures: signs.data, authors: authors.data, seats: seats.data, room: room.data, students: students.data });
+    toast.success("Sessione salvata nei download in formato JSON. Contiene nomi, codici fiscali e dati di nascita degli alunni: spostala sulla tua chiavetta e cancellala dal PC.", { duration: 10000 });
   };
   const { active, trashed } = partitionSessions(list.data ?? []);
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-sessions", userId] });
