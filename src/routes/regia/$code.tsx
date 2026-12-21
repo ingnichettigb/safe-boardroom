@@ -1,8 +1,14 @@
+/**
+ * File: $code.tsx
+ * Percorso: src/routes/regia/$code.tsx
+ * Ultima modifica: 2026-12-21
+ * Modifica: pulsante Pubblica PDF in Regia
+ */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, AlertTriangle, PenLine, Users, BookOpen, Eye, EyeOff, UserRound } from "lucide-react";
+import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, FileText, AlertTriangle, PenLine, Users, BookOpen, Eye, EyeOff, UserRound } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
 import { CarouselControl, CarouselRounds } from "@/components/CarouselControl";
@@ -135,6 +141,9 @@ function Regia() {
           </Button>
           <Button variant="outline" onClick={() => { const w = window.open(`/aula/${s.code}`, `safeboard-presenze-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><Users className="h-4 w-4" /> Presenze</Button>
           <Button variant="outline" onClick={() => { const w = window.open(`/registro/${s.code}`, `safeboard-registro-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><BookOpen className="h-4 w-4" /> Registro</Button>
+          <Button variant="outline" asChild>
+            <a href="/pubblica-pdf" target="_blank" rel="noopener"><FileText className="h-4 w-4" /> Pubblica PDF</a>
+          </Button>
           {user && <SecondaSeduta s={s} userId={user.id} />}
           <RegiaGuide />
         </div>

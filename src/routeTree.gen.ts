@@ -17,6 +17,8 @@ import { Route as AulaCodeRouteImport } from './routes/aula/$code'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
 import { Route as PresenzeCodeRouteImport } from './routes/presenze/$code'
 import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
+import { Route as PubblicaPdfIndexRouteImport } from './routes/pubblica-pdf/index'
+import { Route as PubblicaPdfAlunniRouteImport } from './routes/pubblica-pdf/alunni'
 import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
 import { Route as RegistroCodeRouteImport } from './routes/registro/$code'
 
@@ -60,6 +62,16 @@ const ProjectorCodeRoute = ProjectorCodeRouteImport.update({
   path: '/projector/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PubblicaPdfIndexRoute = PubblicaPdfIndexRouteImport.update({
+  id: '/pubblica-pdf/',
+  path: '/pubblica-pdf/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PubblicaPdfAlunniRoute = PubblicaPdfAlunniRouteImport.update({
+  id: '/pubblica-pdf/alunni',
+  path: '/pubblica-pdf/alunni',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegiaCodeRoute = RegiaCodeRouteImport.update({
   id: '/regia/$code',
   path: '/regia/$code',
@@ -80,8 +92,10 @@ export interface FileRoutesByFullPath {
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
+  '/pubblica-pdf/alunni': typeof PubblicaPdfAlunniRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,8 +106,10 @@ export interface FileRoutesByTo {
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
+  '/pubblica-pdf/alunni': typeof PubblicaPdfAlunniRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/pubblica-pdf': typeof PubblicaPdfIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -105,8 +121,10 @@ export interface FileRoutesById {
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
+  '/pubblica-pdf/alunni': typeof PubblicaPdfAlunniRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -119,8 +137,10 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
+    | '/pubblica-pdf/alunni'
     | '/regia/$code'
     | '/registro/$code'
+    | '/pubblica-pdf/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,8 +151,10 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
+    | '/pubblica-pdf/alunni'
     | '/regia/$code'
     | '/registro/$code'
+    | '/pubblica-pdf'
   id:
     | '__root__'
     | '/'
@@ -143,8 +165,10 @@ export interface FileRouteTypes {
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
+    | '/pubblica-pdf/alunni'
     | '/regia/$code'
     | '/registro/$code'
+    | '/pubblica-pdf/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -156,8 +180,10 @@ export interface RootRouteChildren {
   JoinCodeRoute: typeof JoinCodeRoute
   PresenzeCodeRoute: typeof PresenzeCodeRoute
   ProjectorCodeRoute: typeof ProjectorCodeRoute
+  PubblicaPdfAlunniRoute: typeof PubblicaPdfAlunniRoute
   RegiaCodeRoute: typeof RegiaCodeRoute
   RegistroCodeRoute: typeof RegistroCodeRoute
+  PubblicaPdfIndexRoute: typeof PubblicaPdfIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -218,6 +244,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectorCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pubblica-pdf/': {
+      id: '/pubblica-pdf/'
+      path: '/pubblica-pdf'
+      fullPath: '/pubblica-pdf/'
+      preLoaderRoute: typeof PubblicaPdfIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pubblica-pdf/alunni': {
+      id: '/pubblica-pdf/alunni'
+      path: '/pubblica-pdf/alunni'
+      fullPath: '/pubblica-pdf/alunni'
+      preLoaderRoute: typeof PubblicaPdfAlunniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/regia/$code': {
       id: '/regia/$code'
       path: '/regia/$code'
@@ -244,8 +284,10 @@ const rootRouteChildren: RootRouteChildren = {
   JoinCodeRoute: JoinCodeRoute,
   PresenzeCodeRoute: PresenzeCodeRoute,
   ProjectorCodeRoute: ProjectorCodeRoute,
+  PubblicaPdfAlunniRoute: PubblicaPdfAlunniRoute,
   RegiaCodeRoute: RegiaCodeRoute,
   RegistroCodeRoute: RegistroCodeRoute,
+  PubblicaPdfIndexRoute: PubblicaPdfIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,3 +1,4 @@
+<!-- File: AGENTS.md | Percorso: / | Ultima modifica: 2026-12-21 | Modifica: regola Pubblica PDF -->
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
@@ -64,3 +65,4 @@ use the editor.
 - Class and course code live on `sessions` (`class_name`, `course_code`), required in the home form (`cleanClassCourse`, `classCourseLabel` in `src/lib/safeboard.ts`; no `#` in the course code). Other screens only read them; only the Registro choice screen may write them back. Why: one source of truth.
 - Student registry lives in `students` (owner-only RLS, no anon grant, never in realtime), bulk-written only via the SECURITY INVOKER RPC `import_students`. Why: minors' personal data stays private.
 - Real post authors live in `post_authors` (owner-only SELECT, never in realtime), snapshotted by `submit_session_post` from the phone's `attendance_seats` row; only Regia calls `useAuthors`, hidden until its local toggle. Why: public screens and exports stay anonymous.
+- Pubblica PDF lives only in `src/features/pubblica-pdf/` (routes `pubblica-pdf`; static PDF.js assets in `public/pubblica-pdf/`, refresh them when upgrading pdfjs-dist). The file never leaves the browser; regia and audience window talk over BroadcastChannel. Why: private documents, no database.
