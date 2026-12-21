@@ -126,20 +126,20 @@ describe("session trash", () => {
 
 describe("carosello della LIM", () => {
   const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
-  it("places six post-its on two rows along the snake with the first one in the centre", async () => {
+  it("places two notes on each side of the centre and keeps the remaining notes in the queue", async () => {
     const { carouselLayout } = await import("@/lib/safeboard");
     const { slots, queue } = carouselLayout(ids(11), ["p8", "p9", "p10", "p11"]);
-    // p1 is being read in A2; p2..p5 arrive through A1, B1, B2, B3; p11 has just passed.
-    expect(slots).toEqual({ A2: "p1", A1: "p2", B1: "p3", B2: "p4", B3: "p5", A3: "p11" });
-    expect(queue).toEqual(["p6", "p7", "p8", "p9", "p10"]);
+    // The centre stays first; two upcoming notes are on the left, the last two read are on the right.
+    expect(slots).toEqual({ A2: "p1", A1: "p2", B1: "p3", A3: "p11", B3: "p10" });
+    expect(queue).toEqual(["p4", "p5", "p6", "p7", "p8", "p9"]);
     expect(carouselLayout(["solo"], []).slots).toEqual({ A2: "solo" });
     expect(carouselLayout([], []).slots).toEqual({});
   });
-  it("a post-it not yet read never sits on the way out: it waits below and comes in from B3", async () => {
+  it("a post-it not yet read stays on the left or in the queue, never on the right", async () => {
     const { carouselLayout } = await import("@/lib/safeboard");
     const fresh = carouselLayout(ids(11), []);
-    expect(fresh.slots).toEqual({ A2: "p1", A1: "p2", B1: "p3", B2: "p4", B3: "p5" });
-    expect(fresh.queue).toEqual(["p6", "p7", "p8", "p9", "p10", "p11"]);
+    expect(fresh.slots).toEqual({ A2: "p1", A1: "p2", B1: "p3" });
+    expect(fresh.queue).toEqual(["p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]);
     // with few post-its all already read, the ring still shows who comes next
     expect(carouselLayout(["a", "b", "c"], ["a", "b", "c"]).slots).toEqual({ A2: "a", A1: "b", A3: "c" });
   });

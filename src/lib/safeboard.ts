@@ -152,7 +152,7 @@ export function readingSeconds(p: { title: string; subtitle: string; description
 }
 
 // LIM carousel. `order` is a ring of approved post ids: order[0] sits in the centre (A2), the next ones wait
-// along the snake (A1, B1, B2, B3, then the queue below) and the last one has just left it (A3).
+// on the left (A1, B1, then the queue below); the last two leave on the right (A3, B3).
 // `seen` lists the posts that already passed through the centre: new posts queue ahead of them.
 export const CAROUSEL_SECONDS = [10, 15] as const;
 export type CarouselSeconds = (typeof CAROUSEL_SECONDS)[number];
@@ -161,10 +161,10 @@ export type CarouselPace = "auto" | CarouselSeconds | null;
 /** Fallback step while on "Auto", for screens that cannot tell the reading time. */
 const CAROUSEL_AUTO_FALLBACK: CarouselSeconds = 15;
 export type CarouselState = { order: string[]; seen: string[] };
-export type CarouselSlot = "A1" | "A2" | "A3" | "B1" | "B2" | "B3";
+export type CarouselSlot = "A1" | "A2" | "A3" | "B1" | "B3";
 export const CAROUSEL_CENTER: CarouselSlot = "A2";
-const UPCOMING_SLOTS: CarouselSlot[] = ["A1", "B1", "B2", "B3"];
-const PAST_SLOTS: CarouselSlot[] = ["A3"];
+const UPCOMING_SLOTS: CarouselSlot[] = ["A1", "B1"];
+const PAST_SLOTS: CarouselSlot[] = ["A3", "B3"];
 
 type PaceFields = { carousel_seconds: number | null; carousel_auto_time: boolean };
 export function carouselPace(s: PaceFields): CarouselPace | number {
@@ -241,8 +241,8 @@ export function carouselOrder(session: { carousel_order: string[]; carousel_seen
 }
 
 /**
- * Places the ring on the board of two rows of three (snake B3→B2→B1→A1→A2→A3) and returns the posts waiting below.
- * Only a post that already passed through the centre sits on the way out (A3): a post not yet read always comes in from B3.
+ * Places the ring around a full-height centre (B1→A1→A2→A3→B3) and returns the posts waiting below.
+ * Only posts already read appear on the right; unread posts wait on the left or in the queue.
  */
 export function carouselLayout(order: readonly string[], seen: readonly string[]): { slots: Partial<Record<CarouselSlot, string>>; queue: string[] } {
   const slots: Partial<Record<CarouselSlot, string>> = {};

@@ -3,8 +3,8 @@ import { CAROUSEL_CENTER, carouselLayout, noteColor, type CarouselSlot, type Num
 import { PostNumber } from "@/components/PostNumber";
 import { SpeechButton } from "@/components/SpeechButton";
 
-const SLOTS: CarouselSlot[] = ["A1", "A2", "A3", "B1", "B2", "B3"];
-const AREAS = '"A1 A2 A3" "B1 B2 B3"';
+const SLOTS: CarouselSlot[] = ["A1", "A2", "A3", "B1", "B3"];
+const AREAS = '"A1 A2 A3" "B1 A2 B3"';
 
 /** Slides each post-it from its old place to the new one, so the class sees the snake move. */
 function useSlide(signature: string) {
@@ -35,7 +35,7 @@ function useSlide(signature: string) {
 }
 
 /**
- * The LIM board: two rows of three, so every post-it is tall enough to read. Post-its travel B3→B2→B1→A1→A2→A3; the one in A2 is larger and is the one to read.
+ * The LIM board: two incoming notes on the left, a full-height centre, two outgoing notes on the right.
  * `onPick` is set for the trainer only: a click brings a post-it to the centre, a click on the centre opens it full screen.
  */
 export function CarouselStage({ order, seen, posts, speechVisible, onRead, onPick }: {
@@ -47,7 +47,7 @@ export function CarouselStage({ order, seen, posts, speechVisible, onRead, onPic
     .sort((a, b) => a.post.id.localeCompare(b.post.id)); // stable DOM order: only the grid area changes
   const root = useSlide(placed.map(({ slot, post }) => `${slot}:${post.id}`).join(","));
   return (
-    <div ref={root} role="list" aria-label="Carosello dei post-it" className="grid min-h-0 flex-1 grid-cols-[1fr_1.4fr_1fr] grid-rows-[1.2fr_1fr] gap-5" style={{ gridTemplateAreas: AREAS }}>
+    <div ref={root} role="list" aria-label="Carosello dei post-it" className="grid min-h-0 flex-1 grid-cols-[1fr_1.6fr_1fr] grid-rows-2 gap-5" style={{ gridTemplateAreas: AREAS }}>
       {placed.map(({ slot, post }) => {
         const center = slot === CAROUSEL_CENTER;
         const c = noteColor(post.color);
@@ -59,7 +59,7 @@ export function CarouselStage({ order, seen, posts, speechVisible, onRead, onPic
         return (
           <div key={post.id} role="listitem" data-slide={post.id} data-slot={slot} data-post-anchor={post.id} style={{ gridArea: slot }} className={`relative min-h-0 min-w-0 animate-in fade-in ${center ? "z-10" : ""}`}>
             {center ? (
-              <article {...pick} className={`absolute inset-x-0 top-0 flex min-h-full flex-col rounded-3xl border-t-[12px] ${c.border} ${c.bg} p-6 text-note-ink shadow-2xl ring-4 ring-primary ${onPick ? "cursor-zoom-in focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary" : ""}`}>
+              <article {...pick} className={`flex h-full min-h-0 flex-col overflow-y-auto rounded-3xl border-t-[12px] ${c.border} ${c.bg} p-6 text-note-ink shadow-2xl ring-4 ring-primary ${onPick ? "cursor-zoom-in focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-primary" : ""}`}>
                 <h3 className="font-display text-[clamp(1.5rem,3.6vh,3rem)] font-bold leading-tight">{post.title}</h3>
                 <p className="mt-1 text-[clamp(1.05rem,2.4vh,2rem)] font-semibold leading-snug opacity-75">{post.subtitle}</p>
                 <p className="mt-3 text-[clamp(1.1rem,2.6vh,2.15rem)] leading-snug">{post.description}</p>

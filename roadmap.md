@@ -36,3 +36,5 @@
 
 - [x] Modulo alunno: campo «Argomento» al posto di «Titolo».
 - [x] Autore reale e banco collegati al post-it, visibili solo in Regia con «Mostra autore reale».
+
+- [x] Carosello LIM e scheda: centro a tutta altezza, due post-it per lato; test dell'ordine e verifica sulla sessione VJUME5 senza sovrapposizioni.
