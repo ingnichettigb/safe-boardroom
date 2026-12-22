@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
+import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { MonitorUp, Maximize2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -95,9 +96,8 @@ export function RegiaGradimento({ code }: { code: string }) {
     setTimeout(() => window.print(), 100);
   };
   const proiettaQr = () => {
-    const w = window.open(`/gradimento-qr/${s.code}`, `safeboard-gradimento-qr-${s.code}`, "popup,width=1280,height=800");
+    const w = apriSuSecondoSchermo(`/gradimento-qr/${s.code}`, `safeboard-gradimento-qr-${s.code}`, "popup,width=1280,height=800");
     if (!w) toast.error("Il browser ha bloccato la finestra: consenti i popup per questo sito.");
-    else w.focus();
   };
 
   return (

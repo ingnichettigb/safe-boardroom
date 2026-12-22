@@ -2,7 +2,7 @@
  * File: RegiaPdf.tsx
  * Percorso: src/features/pubblica-pdf/RegiaPdf.tsx
  * Ultima modifica: 2026-12-22
- * Revisione: 05
+ * Revisione: 06
  * Scopo: regia privata: caricamento PDF, comandi, Congela e Oscura
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
@@ -11,6 +11,7 @@ import { ChevronLeft, ChevronRight, EyeOff, Maximize, MonitorUp, MoveHorizontal,
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { Pagine, useDocumento, useMisura } from "./Pagine";
 import { Freccia } from "./Freccia";
 import { PannelloQr } from "./PannelloQr";
@@ -184,9 +185,8 @@ function Regia() {
   };
 
   const apri = () => {
-    const f = window.open(`/pubblica-pdf/alunni#${sala}`, `safeboard-pdf-${sala}`, "popup,width=1280,height=720");
+    const f = apriSuSecondoSchermo(`/pubblica-pdf/alunni#${sala}`, `safeboard-pdf-${sala}`);
     if (!f) toast.error("Il browser ha bloccato la finestra: consenti i popup per questo sito.");
-    else f.focus();
   };
 
   return (

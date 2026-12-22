@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Eye, EyeOff, Move, NotebookPen, QrCode, Trash2, TriangleAlert, UserPlus } from "lucide-react";
 import { toast } from "sonner";
+import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
@@ -79,8 +80,8 @@ export function RegiaPresenze({ code }: { code: string }) {
     void saveRoom({ ...current, hidden_seats: next });
   };
   const openQr = () => {
-    const w = window.open(`/aula-qr/${s.code}`, `safeboard-presenze-qr-${s.code}`);
-    if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus();
+    const w = apriSuSecondoSchermo(`/aula-qr/${s.code}`, `safeboard-presenze-qr-${s.code}`);
+    if (!w) toast.error("Il browser ha bloccato la finestra: consenti i popup per questo sito.");
   };
   const publish = () => { openQr(); setPrepChoice(false); if (!current.published) void saveRoom({ ...current, published: true }); };
   const move = async (from: string, to: string) => {
