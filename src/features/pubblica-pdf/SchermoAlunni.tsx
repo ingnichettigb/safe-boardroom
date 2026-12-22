@@ -1,8 +1,8 @@
 /**
  * File: SchermoAlunni.tsx
  * Percorso: src/features/pubblica-pdf/SchermoAlunni.tsx
- * Ultima modifica: 2026-12-21
- * Revisione: 01
+ * Ultima modifica: 2026-12-22
+ * Revisione: 02
  * Scopo: finestra per lo schermo esteso: mostra solo ciò che invia la regia
  */
 import { useEffect, useState } from "react";
@@ -27,20 +27,27 @@ export function SchermoAlunni() {
       if (m.tipo === "vista") setStato(m);
       if (m.tipo === "chiusa") { ultimo = 0; setStato(null); setFile(null); formato(); }
     };
+    // Se il fuoco è su questa finestra, i tasti di scorrimento vengono girati alla regia.
+    const tasto = (e: KeyboardEvent) => {
+      if (![" ", "ArrowLeft", "ArrowRight", "PageUp", "PageDown"].includes(e.key) || e.repeat || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      c.postMessage({ tipo: "tasto", tasto: e.key, maiusc: e.shiftKey });
+    };
+    window.addEventListener("keydown", tasto);
     c.postMessage({ tipo: "ciao" });
     formato();
     const oss = new ResizeObserver(formato);
     oss.observe(nodo);
     const cambio = () => setIntero(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", cambio);
-    return () => { oss.disconnect(); document.removeEventListener("fullscreenchange", cambio); c.close(); };
+    return () => { oss.disconnect(); window.removeEventListener("keydown", tasto); document.removeEventListener("fullscreenchange", cambio); c.close(); };
   }, [nodo]);
 
   // Il riquadro mantiene il formato della regia anche se questa finestra cambia misura (Congela).
   const scala = stato ? w / stato.vista.w : 0;
   return (
     <main ref={ref} onClick={() => { void document.documentElement.requestFullscreen?.(); }} className="fixed inset-0 overflow-hidden bg-neutral-900">
-      {doc && stato && !stato.oscura && <Pagine doc={doc} scala={scala} ox={-stato.vista.x * scala} oy={-stato.vista.y * scala} altoArea={h} />}
+      {doc && stato && !stato.oscura && <Pagine doc={doc} scala={scala} ox={-stato.vista.x * scala} oy={-stato.vista.y * scala} altoArea={h} sola={stato.vista.sola} />}
       {!intero && <p className="absolute bottom-3 right-3 rounded bg-black/70 px-3 py-1 text-sm text-white">Clicca per lo schermo intero</p>}
     </main>
   );

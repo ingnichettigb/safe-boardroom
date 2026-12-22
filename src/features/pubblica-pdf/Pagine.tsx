@@ -1,8 +1,8 @@
 /**
  * File: Pagine.tsx
  * Percorso: src/features/pubblica-pdf/Pagine.tsx
- * Ultima modifica: 2026-12-21
- * Revisione: 01
+ * Ultima modifica: 2026-12-22
+ * Revisione: 02
  * Scopo: lettura del PDF (PDF.js) e disegno delle pagine visibili
  */
 import { useEffect, useRef, useState } from "react";
@@ -76,12 +76,13 @@ function Pagina({ pdf, n, larghezza }: { pdf: PDFDocumentProxy; n: number; largh
 }
 
 /** `scala` = pixel per larghezza pagina; `ox`, `oy` = punto dello schermo dove cade l'origine del documento. */
-export function Pagine({ doc, scala, ox, oy, altoArea }: { doc: Documento; scala: number; ox: number; oy: number; altoArea: number }) {
+export function Pagine({ doc, scala, ox, oy, altoArea, sola }: { sola?: number | undefined; doc: Documento; scala: number; ox: number; oy: number; altoArea: number }) {
   const { cime } = impagina(doc.rapporti);
   return (
     <>
       {doc.rapporti.map((r, i) => {
         const top = oy + (cime[i] ?? 0) * scala;
+        if (sola !== undefined && i !== sola) return null;
         if (top > altoArea + 200 || top + r * scala < -200) return null;
         return (
           <div key={i} className="absolute bg-white" style={{ left: ox, top, width: scala, height: r * scala }}>
