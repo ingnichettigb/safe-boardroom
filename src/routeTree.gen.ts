@@ -14,6 +14,8 @@ import { Route as AlunniRouteImport } from './routes/alunni'
 import { Route as ApiPostSpeechRouteImport } from './routes/api/post-speech'
 import { Route as AulaQrCodeRouteImport } from './routes/aula-qr/$code'
 import { Route as AulaCodeRouteImport } from './routes/aula/$code'
+import { Route as GradimentoRegiaCodeRouteImport } from './routes/gradimento-regia/$code'
+import { Route as GradimentoCodeRouteImport } from './routes/gradimento/$code'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
 import { Route as PresenzeCodeRouteImport } from './routes/presenze/$code'
 import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
@@ -45,6 +47,16 @@ const AulaQrCodeRoute = AulaQrCodeRouteImport.update({
 const AulaCodeRoute = AulaCodeRouteImport.update({
   id: '/aula/$code',
   path: '/aula/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradimentoRegiaCodeRoute = GradimentoRegiaCodeRouteImport.update({
+  id: '/gradimento-regia/$code',
+  path: '/gradimento-regia/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradimentoCodeRoute = GradimentoCodeRouteImport.update({
+  id: '/gradimento/$code',
+  path: '/gradimento/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
@@ -89,6 +101,8 @@ export interface FileRoutesByFullPath {
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
+  '/gradimento/$code': typeof GradimentoCodeRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
@@ -103,6 +117,8 @@ export interface FileRoutesByTo {
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
+  '/gradimento/$code': typeof GradimentoCodeRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
@@ -118,6 +134,8 @@ export interface FileRoutesById {
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
+  '/gradimento/$code': typeof GradimentoCodeRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
@@ -134,6 +152,8 @@ export interface FileRouteTypes {
     | '/api/post-speech'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/gradimento-regia/$code'
+    | '/gradimento/$code'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
@@ -148,6 +168,8 @@ export interface FileRouteTypes {
     | '/api/post-speech'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/gradimento-regia/$code'
+    | '/gradimento/$code'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
@@ -162,6 +184,8 @@ export interface FileRouteTypes {
     | '/api/post-speech'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/gradimento-regia/$code'
+    | '/gradimento/$code'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
@@ -177,6 +201,8 @@ export interface RootRouteChildren {
   ApiPostSpeechRoute: typeof ApiPostSpeechRoute
   AulaQrCodeRoute: typeof AulaQrCodeRoute
   AulaCodeRoute: typeof AulaCodeRoute
+  GradimentoRegiaCodeRoute: typeof GradimentoRegiaCodeRoute
+  GradimentoCodeRoute: typeof GradimentoCodeRoute
   JoinCodeRoute: typeof JoinCodeRoute
   PresenzeCodeRoute: typeof PresenzeCodeRoute
   ProjectorCodeRoute: typeof ProjectorCodeRoute
@@ -221,6 +247,20 @@ declare module '@tanstack/react-router' {
       path: '/aula/$code'
       fullPath: '/aula/$code'
       preLoaderRoute: typeof AulaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradimento-regia/$code': {
+      id: '/gradimento-regia/$code'
+      path: '/gradimento-regia/$code'
+      fullPath: '/gradimento-regia/$code'
+      preLoaderRoute: typeof GradimentoRegiaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradimento/$code': {
+      id: '/gradimento/$code'
+      path: '/gradimento/$code'
+      fullPath: '/gradimento/$code'
+      preLoaderRoute: typeof GradimentoCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$code': {
@@ -281,6 +321,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPostSpeechRoute: ApiPostSpeechRoute,
   AulaQrCodeRoute: AulaQrCodeRoute,
   AulaCodeRoute: AulaCodeRoute,
+  GradimentoRegiaCodeRoute: GradimentoRegiaCodeRoute,
+  GradimentoCodeRoute: GradimentoCodeRoute,
   JoinCodeRoute: JoinCodeRoute,
   PresenzeCodeRoute: PresenzeCodeRoute,
   ProjectorCodeRoute: ProjectorCodeRoute,

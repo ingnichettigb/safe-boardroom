@@ -1,4 +1,4 @@
-<!-- File: AGENTS.md | Percorso: / | Ultima modifica: 2026-12-21 | Modifica: regola Pubblica PDF -->
+<!-- File: AGENTS.md | Percorso: / | Ultima modifica: 2026-12-22 | Modifica: regola Gradimento -->
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
@@ -67,3 +67,4 @@ use the editor.
 - Real post authors live in `post_authors` (owner-only SELECT, never in realtime), snapshotted by `submit_session_post` from the phone's `attendance_seats` row; only Regia calls `useAuthors`, hidden until its local toggle. Why: public screens and exports stay anonymous.
 - Pubblica PDF lives only in `src/features/pubblica-pdf/` (routes `pubblica-pdf`; static PDF.js assets in `public/pubblica-pdf/`, refresh them when upgrading pdfjs-dist). The file never leaves the browser; regia and audience window talk over BroadcastChannel. Why: private documents, no database.
 - Presenze names are uppercased by a trigger on `attendance_seats`; `claim_attendance_seat` checks the class list (`_confirm_unlisted`), Regia recomputes "Fuori elenco" (`isUnlisted` in `aula.ts`). Why: the roster never reaches phones.
+- Gradimento lives in `src/features/gradimento/` (routes `gradimento`, `gradimento-regia`; schema in `docs/sql/gradimento.sql`); names are in `satisfaction_authors`, read only while "Mostra autore" is on; prints and session JSON never carry them. Why: trainer-only identification.

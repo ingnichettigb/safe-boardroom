@@ -1,7 +1,7 @@
 /**
  * File:        RegistroPage.tsx
  * Percorso:    src/features/registro/RegistroPage.tsx
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 22/12/2026
  * Scopo:       Pagina Registro (solo formatore): tipo di corso dalla sessione, Specifico su due sedute collegate, anteprima modificabile delle pagine A4 e PDF; fascicolo Verbali; accesso alla mappa aula.
  */
 import { useState } from "react";
@@ -160,7 +160,7 @@ export function RegistroPage({ code }: { code: string }) {
   }));
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} alunniTotali={totale} aule={aule} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor iniziale={iniziale} alunniTotali={totale} aule={aule} gradimentoId={specifico ? seconda?.id : prima.id} onIndietro={() => setVista("scelta")} />;
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")

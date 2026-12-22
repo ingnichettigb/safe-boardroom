@@ -1,7 +1,7 @@
 /**
  * File:        RegistroEditor.tsx
  * Percorso:    src/features/registro/RegistroEditor.tsx
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 22/12/2026
  * Scopo:       Anteprima modificabile delle pagine A4 verticali (copertina, registro, argomenti, mappa aula) e PDF con la stampa del browser.
  */
 import { useState } from "react";
@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import type { Occupant } from "@/features/presenze/aula";
 import { PaginaArgomenti, PaginaCopertina } from "./PaginaCopertina";
 import { PaginaAssenti } from "./PaginaAssenti";
+import { usePagineGradimento, type SceltaStampa } from "@/features/gradimento/pagine";
+import { sessionDateLabel } from "./registro";
 import { PaginaElenco, PaginaOre } from "./PaginaRegistro";
 import { RegistroDocumento } from "./RegistroDocumento";
 import {
@@ -38,14 +40,20 @@ export function RegistroEditor({
   iniziale,
   alunniTotali,
   aule,
+  gradimentoId,
   onIndietro,
 }: {
   iniziale: DatiRegistro;
   alunniTotali: number;
   /** Una mappa aula per seduta (1 per il Base, 2 per lo Specifico). */
   aule: readonly DatiAula[];
+  /** Seduta di cui allegare il gradimento (la seconda per lo Specifico). */
+  gradimentoId?: string | undefined;
   onIndietro: () => void;
 }) {
+  const [gradimento, setGradimento] = useState<SceltaStampa>("no");
+  const ultima = aule.at(-1);
+  const pagineGradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, data: ultima ? sessionDateLabel(ultima.createdAt) : "" }, gradimento);
   const [dati, setDati] = useState<DatiRegistro>(iniziale);
   const [zoom, setZoom] = useState<number>(0.75);
   const def = CORSI[dati.kind];
@@ -112,6 +120,7 @@ export function RegistroEditor({
     ...(dati.nSedute === 2 || dati.assenti.some((a) => a.trim())
       ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={dati} set={set} /> }]
       : []),
+    ...pagineGradimento,
   ];
 
   return (
@@ -142,6 +151,11 @@ export function RegistroEditor({
               {Math.round(z * 100)}%
             </Button>
           ))}
+          <select aria-label="Allega gradimento" className="h-9 rounded-md border bg-background px-2 text-sm" value={gradimento} onChange={(e) => setGradimento(e.target.value as SceltaStampa)}>
+            <option value="no">Senza gradimento</option>
+            <option value="sintesi">Gradimento: solo sintesi</option>
+            <option value="schede">Gradimento: sintesi e schede</option>
+          </select>
           <Button onClick={() => window.print()}>
             <FileDown className="h-4 w-4" /> Crea PDF (A4)
           </Button>

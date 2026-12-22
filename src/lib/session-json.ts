@@ -1,13 +1,15 @@
 /**
  * File:        session-json.ts
  * Percorso:    src/lib/session-json.ts
- * Ultima mod.: 21/12/2026
+ * Ultima mod.: 22/12/2026
  * Scopo:       Salvataggio di una sessione in JSON (al posto del riepilogo HTML): dati della sessione, post-it di ogni stato,
  *              firme, autori reali, presenze, mappa aula e, per ogni presente, i dati dell'anagrafica utili all'attestato
  *              (codice fiscale, luogo e data di nascita, sesso, classe). Logica pura e testabile; lo scarico è in downloadSessionJson.
  */
 import { chiaveClasse, chiaveNome } from "@/features/alunni/anagrafica";
 import { numberedApprovedPosts, sessionFileName, type Post, type Session } from "@/lib/safeboard";
+
+import { ordinaSchede, type Scheda } from "@/features/gradimento/domande";
 
 export const SESSION_JSON_FORMAT = "safeboard-session";
 export const SESSION_JSON_VERSION = 2;
@@ -54,6 +56,8 @@ export type SessionJsonInput = {
   /** Anagrafica dell'anno scolastico della sessione (anche tutta la scuola: si salvano solo i presenti abbinati). */
   students?: readonly StudentRow[];
   exportedAt?: Date;
+  /** Schede di gradimento: entrano senza nome, codice del telefono né orario. */
+  satisfaction?: readonly Scheda[];
 };
 
 const byCreated = (a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at);
@@ -121,6 +125,7 @@ export function buildSessionJson(i: SessionJsonInput) {
       seats: i.seats.length,
     },
     posts,
+    satisfaction: ordinaSchede(i.satisfaction ?? []).map((x, k) => ({ sheet: k + 1, answers: x.answers, reasons: x.reasons, questions_answer: x.questions_answer })),
     registry: {
       school_year: s.school_year ?? null,
       students_loaded: (i.students ?? []).length,
