@@ -2,7 +2,7 @@
  * File: telecomando.ts
  * Percorso: src/features/pubblica-pdf/telecomando.ts
  * Ultima modifica: 2026-12-22
- * Revisione: 02
+ * Revisione: 03
  * Scopo: canale tra telefono e regia (Supabase Realtime)
  */
 import { useEffect, useRef } from "react";
@@ -19,22 +19,16 @@ export function useTelecomando(codice: string, esegui: (c: Comando) => void, pun
   azioni.current = { esegui, punta, rapporto };
   useEffect(() => {
     const canale = canaleTelecomando(codice);
-    let scadenza: ReturnType<typeof setTimeout> | undefined;
     canale
       .on("broadcast", { event: "comando" }, ({ payload }) => {
         azioni.current.esegui(payload.comando as Comando);
         void canale.send({ type: "broadcast", event: "ricevuto", payload: { rapporto: azioni.current.rapporto } });
       })
       .on("broadcast", { event: "punta" }, ({ payload }) => {
-        clearTimeout(scadenza);
-        const punto = payload.punto as Punto | null;
-        azioni.current.punta(punto);
-        // Se il telefono si scollega mentre premi, la freccia non resta ferma.
-        if (punto) scadenza = setTimeout(() => azioni.current.punta(null), 3000);
+        azioni.current.punta(payload.punto as Punto | null);
       })
       .subscribe();
     return () => {
-      clearTimeout(scadenza);
       azioni.current.punta(null);
       void supabase.removeChannel(canale);
     };
