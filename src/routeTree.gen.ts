@@ -25,6 +25,9 @@ import { Route as PubblicaPdfAlunniRouteImport } from './routes/pubblica-pdf/alu
 import { Route as PubblicaPdfTelecomandoRouteImport } from './routes/pubblica-pdf/telecomando'
 import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
 import { Route as RegistroCodeRouteImport } from './routes/registro/$code'
+import { Route as TestQrCodeRouteImport } from './routes/test-qr/$code'
+import { Route as TestRegiaCodeRouteImport } from './routes/test-regia/$code'
+import { Route as TestCodeRouteImport } from './routes/test/$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -106,6 +109,21 @@ const RegistroCodeRoute = RegistroCodeRouteImport.update({
   path: '/registro/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TestQrCodeRoute = TestQrCodeRouteImport.update({
+  id: '/test-qr/$code',
+  path: '/test-qr/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TestRegiaCodeRoute = TestRegiaCodeRouteImport.update({
+  id: '/test-regia/$code',
+  path: '/test-regia/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TestCodeRoute = TestCodeRouteImport.update({
+  id: '/test/$code',
+  path: '/test/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -123,6 +141,9 @@ export interface FileRoutesByFullPath {
   '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/test-qr/$code': typeof TestQrCodeRoute
+  '/test-regia/$code': typeof TestRegiaCodeRoute
+  '/test/$code': typeof TestCodeRoute
   '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
 }
 export interface FileRoutesByTo {
@@ -141,6 +162,9 @@ export interface FileRoutesByTo {
   '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/test-qr/$code': typeof TestQrCodeRoute
+  '/test-regia/$code': typeof TestRegiaCodeRoute
+  '/test/$code': typeof TestCodeRoute
   '/pubblica-pdf': typeof PubblicaPdfIndexRoute
 }
 export interface FileRoutesById {
@@ -160,6 +184,9 @@ export interface FileRoutesById {
   '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/test-qr/$code': typeof TestQrCodeRoute
+  '/test-regia/$code': typeof TestRegiaCodeRoute
+  '/test/$code': typeof TestCodeRoute
   '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
 }
 export interface FileRouteTypes {
@@ -180,6 +207,9 @@ export interface FileRouteTypes {
     | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
+    | '/test-qr/$code'
+    | '/test-regia/$code'
+    | '/test/$code'
     | '/pubblica-pdf/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -198,6 +228,9 @@ export interface FileRouteTypes {
     | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
+    | '/test-qr/$code'
+    | '/test-regia/$code'
+    | '/test/$code'
     | '/pubblica-pdf'
   id:
     | '__root__'
@@ -216,6 +249,9 @@ export interface FileRouteTypes {
     | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
+    | '/test-qr/$code'
+    | '/test-regia/$code'
+    | '/test/$code'
     | '/pubblica-pdf/'
   fileRoutesById: FileRoutesById
 }
@@ -235,6 +271,9 @@ export interface RootRouteChildren {
   PubblicaPdfTelecomandoRoute: typeof PubblicaPdfTelecomandoRoute
   RegiaCodeRoute: typeof RegiaCodeRoute
   RegistroCodeRoute: typeof RegistroCodeRoute
+  TestQrCodeRoute: typeof TestQrCodeRoute
+  TestRegiaCodeRoute: typeof TestRegiaCodeRoute
+  TestCodeRoute: typeof TestCodeRoute
   PubblicaPdfIndexRoute: typeof PubblicaPdfIndexRoute
 }
 
@@ -352,6 +391,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegistroCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/test-qr/$code': {
+      id: '/test-qr/$code'
+      path: '/test-qr/$code'
+      fullPath: '/test-qr/$code'
+      preLoaderRoute: typeof TestQrCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/test-regia/$code': {
+      id: '/test-regia/$code'
+      path: '/test-regia/$code'
+      fullPath: '/test-regia/$code'
+      preLoaderRoute: typeof TestRegiaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/test/$code': {
+      id: '/test/$code'
+      path: '/test/$code'
+      fullPath: '/test/$code'
+      preLoaderRoute: typeof TestCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -371,6 +431,9 @@ const rootRouteChildren: RootRouteChildren = {
   PubblicaPdfTelecomandoRoute: PubblicaPdfTelecomandoRoute,
   RegiaCodeRoute: RegiaCodeRoute,
   RegistroCodeRoute: RegistroCodeRoute,
+  TestQrCodeRoute: TestQrCodeRoute,
+  TestRegiaCodeRoute: TestRegiaCodeRoute,
+  TestCodeRoute: TestCodeRoute,
   PubblicaPdfIndexRoute: PubblicaPdfIndexRoute,
 }
 export const routeTree = rootRouteImport

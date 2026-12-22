@@ -148,6 +148,9 @@ function Regia() {
           <Button variant="outline" asChild>
             <a href={`/gradimento-regia/${s.code}`} target="_blank" rel="opener">Gradimento</a>
           </Button>
+          <Button variant="outline" asChild>
+            <a href={`/test-regia/${s.code}`} target="_blank" rel="opener">Test</a>
+          </Button>
           {user && <SecondaSeduta s={s} userId={user.id} />}
           <RegiaGuide />
         </div>

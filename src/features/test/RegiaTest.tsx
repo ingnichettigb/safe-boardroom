@@ -1,0 +1,139 @@
+/** Pagina del formatore: corso, apertura, mescola, timer, consegne, punteggi, stampa. */
+import { useState } from "react";
+import { flushSync } from "react-dom";
+import { Link } from "@tanstack/react-router";
+import { MonitorUp } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Logo } from "@/components/Logo";
+import { useAuth } from "@/hooks/use-auth";
+import { useSessionByCode } from "@/hooks/use-session-data";
+import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
+import { classCourseLabel, formatClock } from "@/lib/safeboard";
+import { db, type Impostazioni } from "./db";
+import { TEST } from "./index";
+import { NOME_CORSO, type Kind } from "./tipi";
+import { Riepilogo, SchedeAlunni } from "./stampa";
+import { useRestante, useStato, useTest } from "./use-test";
+
+export function RegiaTest({ code }: { code: string }) {
+  const { user, loading } = useAuth();
+  const session = useSessionByCode(code);
+  const s = session.data;
+  const id = s && user && s.owner_id === user.id ? s.id : undefined;
+  const g = useTest(id);
+  const scarto = useStato(id, "00000000-0000-0000-0000-000000000000").data?.scarto;
+  const restante = useRestante(g.data?.test?.timer_ends_at, scarto);
+  const [minuti, setMinuti] = useState(30);
+  const [stampa, setStampa] = useState({ riepilogo: true, schede: true });
+
+  if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
+  if (!s || !id)
+    return (
+      <p className="p-8">
+        Accesso richiesto. <Link to="/" className="underline">Vai alla regia</Link>
+      </p>
+    );
+  if (g.isError && !g.data) return <p className="p-8">Test non disponibile: esegui docs/sql/test.sql.</p>;
+  if (!g.data) return <div className="min-h-screen bg-background" />;
+
+  const { test, schede, presenti } = g.data;
+  const kind: Kind = test?.kind ?? (s.course_kind === "specifico" ? "specifico" : "base");
+  const aperto = test?.is_open ?? false;
+  const fatte = new Set(schede.map((x) => x.participant_token));
+  const mancano = presenti.filter((p) => !fatte.has(p.participant_token));
+  const info = `${s.code} · ${classCourseLabel(s) ?? ""} · ${new Date(s.created_at).toLocaleDateString("it-IT")}`;
+
+  const salva = async (patch: Partial<Impostazioni>) => {
+    const { error } = await db()
+      .from("course_tests")
+      .upsert({ session_id: id, kind, ...patch });
+    if (error) toast.error("Operazione non riuscita");
+    await g.refetch();
+  };
+  const apri = () => {
+    const primaSeduta = s.course_kind === "specifico" && s.sitting !== 2;
+    if (!aperto && kind === "specifico" && primaSeduta &&
+      !window.confirm("Il test Specifico è previsto nella seconda seduta. Aprirlo ora?")) return;
+    void salva({ is_open: !aperto });
+  };
+  const timer = async (m: number | null) => {
+    const { error } = await db().rpc("set_test_timer", { _session_id: id, _minutes: m });
+    if (error) toast.error("Timer non impostato");
+    await g.refetch();
+  };
+  const riapri = async (rid: string, nome: string) => {
+    if (!window.confirm(`Cancellare il test di ${nome}? Potrà rifarlo.`)) return;
+    const { error } = await db().from("course_test_responses").delete().eq("id", rid);
+    if (error) toast.error("Cancellazione non riuscita");
+    await g.refetch();
+  };
+  const stampaOra = (riepilogo: boolean, schedeSi: boolean) => {
+    flushSync(() => setStampa({ riepilogo, schede: schedeSi }));
+    window.print();
+  };
+  const qr = () => {
+    if (!apriSuSecondoSchermo(`/test-qr/${s.code}`, `safeboard-test-qr-${s.code}`))
+      toast.error("Consenti i popup per questo sito.");
+  };
+
+  return (
+    <>
+      <main className="min-h-screen space-y-5 bg-background px-6 py-4 print:hidden">
+        <header className="flex flex-wrap items-center gap-4 border-b pb-4">
+          <Logo />
+          <h1 className="text-xl font-bold">Test · {s.code}</h1>
+          <select
+            aria-label="Test da proporre"
+            className="rounded-md border bg-card p-2"
+            value={kind}
+            disabled={aperto || schede.length > 0}
+            onChange={(e) => void salva({ kind: e.target.value as Kind })}
+          >
+            {(["base", "specifico"] as const).map((k) => (
+              <option key={k} value={k}>{NOME_CORSO[k]}</option>
+            ))}
+          </select>
+          <Button disabled={!TEST[kind].length} onClick={apri}>{aperto ? "Chiudi test" : "Apri test"}</Button>
+          <Button variant="outline" onClick={qr}>
+            <MonitorUp className="h-4 w-4" /> Proietta QR
+          </Button>
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={test?.shuffle ?? false} disabled={aperto} onCheckedChange={(v) => void salva({ shuffle: v })} />
+            Mescola domande e risposte
+          </label>
+        </header>
+        {!TEST[kind].length && <p className="font-semibold text-warning">Questo test non è ancora stato caricato.</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <Input type="number" min={1} max={180} className="w-24" aria-label="Minuti" value={minuti} onChange={(e) => setMinuti(Number(e.target.value))} />
+          <Button variant="secondary" disabled={!(minuti >= 1 && minuti <= 180)} onClick={() => void timer(minuti)}>Avvia timer</Button>
+          <Button variant="ghost" disabled={restante === null} onClick={() => void timer(null)}>Togli timer</Button>
+          {restante !== null && <b className="text-2xl tabular-nums">{formatClock(restante)}</b>}
+        </div>
+        <p className="text-lg font-semibold">Consegnati {schede.length} / {presenti.length}</p>
+        {mancano.length > 0 && <p className="text-sm">Mancano: {mancano.map((p) => p.student_name).join(", ")}</p>}
+        <ul className="max-w-2xl divide-y">
+          {schede.map((x) => (
+            <li key={x.id} className="flex items-center gap-3 py-2">
+              <span className="flex-1">{x.student_name}</span>
+              <b>{x.score} / {x.correct.length}</b>
+              <Button size="sm" variant="ghost" onClick={() => void riapri(x.id, x.student_name)}>Riapri</Button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, false)}>Stampa riepilogo</Button>
+          <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(false, true)}>Stampa schede alunni</Button>
+          <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, true)}>Stampa tutto</Button>
+        </div>
+      </main>
+      <div className="hidden print:block">
+        <style>{"@media print { @page { size: A4 portrait; margin: 0; } }"}</style>
+        {stampa.riepilogo && <Riepilogo kind={kind} info={info} schede={schede} />}
+        {stampa.schede && <SchedeAlunni kind={kind} info={info} schede={schede} />}
+      </div>
+    </>
+  );
+}

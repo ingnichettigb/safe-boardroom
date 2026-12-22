@@ -1,0 +1,18 @@
+/** Tipi e regole pure del test (nessuna dipendenza dal gradimento). */
+export type Domanda = { testo: string; opzioni: string[] };
+export type Kind = "base" | "specifico";
+export const NOME_CORSO: Record<Kind, string> = { base: "Corso Base", specifico: "Corso Specifico" };
+
+/** Ordine mescolato ma stabile: lo stesso telefono rivede sempre la stessa sequenza. */
+export function ordine(n: number, seme: string, mescola: boolean): number[] {
+  const out = Array.from({ length: n }, (_, i) => i);
+  if (!mescola) return out;
+  let h = 2166136261;
+  for (const c of seme) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  for (let i = n - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822519) + i;
+    const j = (h >>> 0) % (i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
