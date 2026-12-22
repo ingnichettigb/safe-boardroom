@@ -94,5 +94,5 @@ GRANT EXECUTE ON FUNCTION public.test_status(uuid, uuid), public.submit_test(uui
 GRANT EXECUTE ON FUNCTION public.set_test_timer(uuid, int) TO authenticated;
 
 -- Risposte esatte
-INSERT INTO public.course_test_keys(kind, correct) VALUES ('base', ARRAY[1,2,1,2,2,1,1,1,1,2,1,2,2,3,2,1,2,2,1,2,1,2,2,1,1,1,1,2,1,3]);
+INSERT INTO public.course_test_keys(kind, correct) VALUES ('base', ARRAY[1,2,3,1,2,3,1,2,3,1,2,3,1,2,3,1,2,3,1,2,3,2,1,3,2,1,3,2,1,3]);
 COMMIT;
