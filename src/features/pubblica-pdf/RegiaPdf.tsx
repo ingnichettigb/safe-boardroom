@@ -7,11 +7,13 @@
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, EyeOff, Maximize, MonitorUp, MoveHorizontal, Snowflake, Upload, ZoomIn, ZoomOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, EyeOff, Maximize, MonitorUp, MoveHorizontal, Smartphone, Snowflake, Upload, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Pagine, useDocumento, useMisura } from "./Pagine";
+import { PannelloQr } from "./PannelloQr";
+import { useTelecomando } from "./telecomando";
 import { canale, impagina, limita, type Messaggio, type Vista } from "./sync";
 
 export function RegiaPdf() {
@@ -34,6 +36,13 @@ function Regia() {
   const [oscura, setOscura] = useState(false);
   const [tutta, setTutta] = useState(false);
   const [intera, setIntera] = useState(false);
+  const [mostraQr, setMostraQr] = useState(false);
+  // Codice casuale: comanda solo chi inquadra il QR.
+  const [codice] = useState(() => {
+    const c = sessionStorage.getItem("safeboard-pdf-telecomando") ?? crypto.randomUUID();
+    sessionStorage.setItem("safeboard-pdf-telecomando", c);
+    return c;
+  });
   const { doc, errore } = useDocumento(scelto?.file ?? null);
   const { nodo, ref, w, h } = useMisura();
 
@@ -155,6 +164,12 @@ function Regia() {
     return () => { nodo.removeEventListener("wheel", rotella); window.removeEventListener("keydown", tasto); };
   }, [nodo, doc, fx, fy, fw, fh, scala, pagina, muovi, zoom, vai]);
 
+  // Appena il telefono si collega, il QR si chiude.
+  useTelecomando(codice, (comando) => {
+    if (comando === "ciao") setMostraQr(false);
+    else sfoglia.current(comando === "avanti" ? "ArrowRight" : "ArrowLeft", false);
+  });
+
   const presa = useRef<{ x: number; y: number } | null>(null);
   const trascina = (e: PointerEvent) => {
     const da = presa.current;
@@ -193,6 +208,7 @@ function Regia() {
           <Button size="sm" variant={intera ? "default" : "outline"} aria-pressed={intera} onClick={paginaIntera}><Maximize className="h-4 w-4" /> Pagina intera</Button>
         </>}
         <div className="ml-auto flex gap-2">
+          <Button size="sm" variant="outline" aria-pressed={mostraQr} onClick={() => setMostraQr(!mostraQr)}><Smartphone className="h-4 w-4" /> Telecomando</Button>
           <Button size="sm" variant="outline" aria-pressed={tutta} onClick={() => setTutta(!tutta)}>{tutta ? "Tutta la mia finestra" : "Come gli alunni"}</Button>
           <Button size="sm" variant={congela ? "default" : "outline"} aria-pressed={congela} onClick={() => setCongela(!congela)}><Snowflake className="h-4 w-4" /> {congela ? "Congelato" : "Congela"}</Button>
           <Button size="sm" variant={oscura ? "destructive" : "outline"} aria-pressed={oscura} onClick={() => setOscura(!oscura)}><EyeOff className="h-4 w-4" /> {oscura ? "Oscurato" : "Oscura"}</Button>
@@ -208,6 +224,7 @@ function Regia() {
               <Pagine doc={doc} scala={scala} ox={-v.x * scala} oy={-v.y * scala} altoArea={fh} sola={v.sola} />
             </div>)}
         {doc && tutta && <div className="pointer-events-none absolute border-2 border-dashed border-amber-400" style={{ left: fx, top: fy, width: fw, height: fh, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.45)" }} />}
+        {mostraQr && <PannelloQr codice={codice} />}
         {!doc && <p className="grid h-full place-items-center px-6 text-center text-white">{errore ? "Non riesco ad aprire questo file. Scegli un PDF valido e senza password." : scelto ? "Apro il PDF…" : "Carica un PDF per iniziare. Resta sul tuo computer."}</p>}
       </div>
     </main>

@@ -14,6 +14,7 @@ import { Route as AlunniRouteImport } from './routes/alunni'
 import { Route as ApiPostSpeechRouteImport } from './routes/api/post-speech'
 import { Route as AulaQrCodeRouteImport } from './routes/aula-qr/$code'
 import { Route as AulaCodeRouteImport } from './routes/aula/$code'
+import { Route as GradimentoQrCodeRouteImport } from './routes/gradimento-qr/$code'
 import { Route as GradimentoRegiaCodeRouteImport } from './routes/gradimento-regia/$code'
 import { Route as GradimentoCodeRouteImport } from './routes/gradimento/$code'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
@@ -21,6 +22,7 @@ import { Route as PresenzeCodeRouteImport } from './routes/presenze/$code'
 import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
 import { Route as PubblicaPdfIndexRouteImport } from './routes/pubblica-pdf/index'
 import { Route as PubblicaPdfAlunniRouteImport } from './routes/pubblica-pdf/alunni'
+import { Route as PubblicaPdfTelecomandoRouteImport } from './routes/pubblica-pdf/telecomando'
 import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
 import { Route as RegistroCodeRouteImport } from './routes/registro/$code'
 
@@ -47,6 +49,11 @@ const AulaQrCodeRoute = AulaQrCodeRouteImport.update({
 const AulaCodeRoute = AulaCodeRouteImport.update({
   id: '/aula/$code',
   path: '/aula/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GradimentoQrCodeRoute = GradimentoQrCodeRouteImport.update({
+  id: '/gradimento-qr/$code',
+  path: '/gradimento-qr/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GradimentoRegiaCodeRoute = GradimentoRegiaCodeRouteImport.update({
@@ -84,6 +91,11 @@ const PubblicaPdfAlunniRoute = PubblicaPdfAlunniRouteImport.update({
   path: '/pubblica-pdf/alunni',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PubblicaPdfTelecomandoRoute = PubblicaPdfTelecomandoRouteImport.update({
+  id: '/pubblica-pdf/telecomando',
+  path: '/pubblica-pdf/telecomando',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegiaCodeRoute = RegiaCodeRouteImport.update({
   id: '/regia/$code',
   path: '/regia/$code',
@@ -101,12 +113,14 @@ export interface FileRoutesByFullPath {
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/pubblica-pdf/alunni': typeof PubblicaPdfAlunniRoute
+  '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
   '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
@@ -117,12 +131,14 @@ export interface FileRoutesByTo {
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/pubblica-pdf/alunni': typeof PubblicaPdfAlunniRoute
+  '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
   '/pubblica-pdf': typeof PubblicaPdfIndexRoute
@@ -134,12 +150,14 @@ export interface FileRoutesById {
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
   '/pubblica-pdf/alunni': typeof PubblicaPdfAlunniRoute
+  '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
   '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
@@ -152,12 +170,14 @@ export interface FileRouteTypes {
     | '/api/post-speech'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
     | '/pubblica-pdf/alunni'
+    | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
     | '/pubblica-pdf/'
@@ -168,12 +188,14 @@ export interface FileRouteTypes {
     | '/api/post-speech'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
     | '/pubblica-pdf/alunni'
+    | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
     | '/pubblica-pdf'
@@ -184,12 +206,14 @@ export interface FileRouteTypes {
     | '/api/post-speech'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
     | '/pubblica-pdf/alunni'
+    | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
     | '/pubblica-pdf/'
@@ -201,12 +225,14 @@ export interface RootRouteChildren {
   ApiPostSpeechRoute: typeof ApiPostSpeechRoute
   AulaQrCodeRoute: typeof AulaQrCodeRoute
   AulaCodeRoute: typeof AulaCodeRoute
+  GradimentoQrCodeRoute: typeof GradimentoQrCodeRoute
   GradimentoRegiaCodeRoute: typeof GradimentoRegiaCodeRoute
   GradimentoCodeRoute: typeof GradimentoCodeRoute
   JoinCodeRoute: typeof JoinCodeRoute
   PresenzeCodeRoute: typeof PresenzeCodeRoute
   ProjectorCodeRoute: typeof ProjectorCodeRoute
   PubblicaPdfAlunniRoute: typeof PubblicaPdfAlunniRoute
+  PubblicaPdfTelecomandoRoute: typeof PubblicaPdfTelecomandoRoute
   RegiaCodeRoute: typeof RegiaCodeRoute
   RegistroCodeRoute: typeof RegistroCodeRoute
   PubblicaPdfIndexRoute: typeof PubblicaPdfIndexRoute
@@ -247,6 +273,13 @@ declare module '@tanstack/react-router' {
       path: '/aula/$code'
       fullPath: '/aula/$code'
       preLoaderRoute: typeof AulaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gradimento-qr/$code': {
+      id: '/gradimento-qr/$code'
+      path: '/gradimento-qr/$code'
+      fullPath: '/gradimento-qr/$code'
+      preLoaderRoute: typeof GradimentoQrCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gradimento-regia/$code': {
@@ -298,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PubblicaPdfAlunniRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pubblica-pdf/telecomando': {
+      id: '/pubblica-pdf/telecomando'
+      path: '/pubblica-pdf/telecomando'
+      fullPath: '/pubblica-pdf/telecomando'
+      preLoaderRoute: typeof PubblicaPdfTelecomandoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/regia/$code': {
       id: '/regia/$code'
       path: '/regia/$code'
@@ -321,12 +361,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPostSpeechRoute: ApiPostSpeechRoute,
   AulaQrCodeRoute: AulaQrCodeRoute,
   AulaCodeRoute: AulaCodeRoute,
+  GradimentoQrCodeRoute: GradimentoQrCodeRoute,
   GradimentoRegiaCodeRoute: GradimentoRegiaCodeRoute,
   GradimentoCodeRoute: GradimentoCodeRoute,
   JoinCodeRoute: JoinCodeRoute,
   PresenzeCodeRoute: PresenzeCodeRoute,
   ProjectorCodeRoute: ProjectorCodeRoute,
   PubblicaPdfAlunniRoute: PubblicaPdfAlunniRoute,
+  PubblicaPdfTelecomandoRoute: PubblicaPdfTelecomandoRoute,
   RegiaCodeRoute: RegiaCodeRoute,
   RegistroCodeRoute: RegistroCodeRoute,
   PubblicaPdfIndexRoute: PubblicaPdfIndexRoute,
