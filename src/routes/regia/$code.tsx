@@ -1,8 +1,8 @@
 /**
- * File: $code.tsx
- * Percorso: src/routes/regia/$code.tsx
- * Ultima modifica: 2026-12-22
- * Modifica: pulsante Gradimento in Regia
+ * File:        $code.tsx
+ * Percorso:    src/routes/regia/$code.tsx
+ * Ultima mod.: 22/12/2026
+ * Scopo:       Regia formatore: moderazione, timer, LIM, presenze, registro e gradimento.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
