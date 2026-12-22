@@ -99,6 +99,13 @@
       "when": 1797865644791,
       "tag": "0013_post_real_author",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797923445297,
+      "tag": "0014_attendance_uppercase_roster_check",
+      "breakpoints": true
     }
   ]
 }

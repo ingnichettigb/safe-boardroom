@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Check } from "lucide-react";
+import { CheckCircle2, Check, TriangleAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionByCode } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
 import { AulaMap } from "./AulaMap";
-import { canPickSeat, claimErrorMessage, NAME_MAX, seatLabel } from "./aula";
+import { canPickSeat, claimErrorMessage, cleanStudentName, NAME_MAX, seatLabel } from "./aula";
 import { useAttendanceToken, useRoom, useSeatStatus } from "./use-presenze";
 
 const MISSING_NAME = "Manca cognome e nome";
@@ -22,6 +22,8 @@ export function StudentePresenze({ code }: { code: string }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** The name the class list did not recognise: the student corrects it or confirms. */
+  const [unlisted, setUnlisted] = useState<string | null>(null);
 
   if (session.isLoading) return <Shell><p>Caricamento…</p></Shell>;
   if (!s) return <Shell><p className="text-center text-lg">Sessione <b>{code}</b> non trovata. Controlla il codice sullo schermo.</p></Shell>;
@@ -57,17 +59,21 @@ export function StudentePresenze({ code }: { code: string }) {
     return <Shell>{heading}<p className="mt-6 text-lg">Il formatore non ha ancora aperto le presenze. Resta su questa pagina: l'aula comparirà da sola.</p></Shell>;
 
   const selected = picked && canPickSeat(picked, hidden, taken) ? picked : null;
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const fullName = cleanStudentName(name);
+  const send = async (confirmUnlisted: boolean) => {
     if (busy) return;
-    if (!name.trim()) { setError(MISSING_NAME); return; }
+    if (!fullName) { setError(MISSING_NAME); return; }
     if (!selected) { setError("Tocca il banco in cui sei seduto."); return; }
     setBusy(true); setError("");
-    const { error: err } = await supabase.rpc("claim_attendance_seat", { _session_id: s.id, _participant_token: token, _seat_id: selected, _student_name: name.trim() });
+    const { error: err } = await supabase.rpc("claim_attendance_seat", { _session_id: s.id, _participant_token: token, _seat_id: selected, _student_name: fullName, _confirm_unlisted: confirmUnlisted });
     await status.refetch();
     setBusy(false);
-    if (err) { setPicked(null); setError(claimErrorMessage(err.message)); }
+    if (!err) { setUnlisted(null); return; }
+    // Not on the class list: the desk stays chosen, the student fixes the name or confirms.
+    if (err.message.includes("NOT_IN_ROSTER")) { setUnlisted(fullName); return; }
+    setPicked(null); setError(claimErrorMessage(err.message));
   };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); void send(false); };
 
   return (
     <Shell>
@@ -75,7 +81,8 @@ export function StudentePresenze({ code }: { code: string }) {
         {heading}
         <div className="space-y-2">
           <Label htmlFor="presenze-nome">Cognome e Nome</Label>
-          <Input id="presenze-nome" maxLength={NAME_MAX} autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); if (error === MISSING_NAME) setError(""); }} className="h-12 text-base" />
+          <Input id="presenze-nome" maxLength={NAME_MAX} autoComplete="name" autoCapitalize="characters" value={name} onChange={(e) => { setName(e.target.value.toUpperCase()); setUnlisted(null); if (error === MISSING_NAME) setError(""); }} className="h-12 text-base uppercase" />
+          <p className="text-sm text-muted-foreground">Scrivi cognome e nome completi, come sul registro di classe.</p>
         </div>
         <div>
           <p className="mb-3 text-sm font-medium">Tocca il banco in cui sei seduto</p>
@@ -93,7 +100,14 @@ export function StudentePresenze({ code }: { code: string }) {
           <p className="mt-3 text-sm text-muted-foreground">{selected ? <>Banco scelto: <b className="text-foreground">{seatLabel(selected)}</b></> : "I banchi con la ✕ sono già occupati."}</p>
         </div>
         {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
-        <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={busy}>Invia</Button>
+        {unlisted
+          ? <div role="alert" className="space-y-3 rounded-md border-2 border-destructive bg-destructive/10 p-4">
+              <p className="flex items-start gap-2 font-semibold text-destructive"><TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> Attenzione: «{unlisted}» non risulta nell'elenco della classe{s.class_name ? ` ${s.class_name}` : ""}.</p>
+              <p className="text-sm">Controlla di aver scritto bene cognome e nome e correggi qui sopra. Se sei di un'altra classe o non sei in elenco, conferma: il formatore verrà avvisato.</p>
+              <Button type="submit" size="lg" className="h-12 w-full font-semibold" disabled={busy} onClick={() => setUnlisted(null)}>Ho corretto, riprova</Button>
+              <Button type="button" size="lg" variant="outline" className="h-12 w-full font-semibold" disabled={busy} onClick={() => void send(true)}>Confermo, non sono in elenco</Button>
+            </div>
+          : <Button type="submit" size="lg" className="h-14 w-full text-lg font-semibold" disabled={busy}>Invia</Button>}
       </form>
     </Shell>
   );

@@ -427,6 +427,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      attendance_name_key: { Args: { _s: string }; Returns: string }
       attendance_seat_status: {
         Args: { _participant_token: string; _session_id: string }
         Returns: {
@@ -434,8 +435,10 @@ export type Database = {
           seat_id: string
         }[]
       }
+      attendance_text_key: { Args: { _s: string }; Returns: string }
       claim_attendance_seat: {
         Args: {
+          _confirm_unlisted?: boolean
           _participant_token: string
           _seat_id: string
           _session_id: string

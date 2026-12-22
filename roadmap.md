@@ -38,3 +38,5 @@
 - [x] Autore reale e banco collegati al post-it, visibili solo in Regia con «Mostra autore reale».
 
 - [x] Carosello LIM e scheda: centro a tutta altezza, due post-it per lato; test dell'ordine e verifica sulla sessione VJUME5 senza sovrapposizioni.
+
+- [x] Presenze: cognomi e nomi sempre in maiuscolo; confronto con l'elenco di classe con avviso e conferma per l'alunno; richiamo «Fuori elenco» nella mappa del formatore.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { NO_PARTICIPANT, type Occupant } from "./aula";
+import { NO_PARTICIPANT, rosterKeys, type Occupant } from "./aula";
 
 export type Room = { hidden_seats: string[]; published: boolean };
 const EMPTY_ROOM: Room = { hidden_seats: [], published: false };
@@ -55,6 +55,31 @@ export function useOccupants(sessionId: string | undefined) {
       const { data, error } = await supabase.from("attendance_seats").select("id, seat_id, student_name, student_class, note, created_at").eq("session_id", sessionId!).order("seat_id");
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+/** The class list of the session, as name keys. Owner only (RLS on students): call it from the trainer page only. */
+export function useClassRoster(session: { id: string; class_name: string | null; school_year?: string | null } | undefined) {
+  const year = session?.school_year ?? null;
+  const className = session?.class_name ?? null;
+  return useQuery({
+    queryKey: ["presenze-roster", session?.id, year, className],
+    enabled: !!session && !!year && !!className,
+    staleTime: 60_000,
+    queryFn: async (): Promise<Set<string> | null> => {
+      const PAGE = 1000;
+      const all: { id: string; class_name: string; last_name: string; first_name: string }[] = [];
+      for (;;) {
+        const last = all.at(-1)?.id;
+        let q = supabase.from("students").select("id, class_name, last_name, first_name").eq("school_year", year!).order("id").limit(PAGE);
+        if (last) q = q.gt("id", last);
+        const { data, error } = await q;
+        if (error) throw error;
+        all.push(...data);
+        if (data.length === 0) break;
+      }
+      return rosterKeys(all, className);
     },
   });
 }

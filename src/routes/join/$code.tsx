@@ -117,7 +117,7 @@ function Join() {
         {s.require_signature && (
           <div className="space-y-2">
             <Label htmlFor="n">Cognome e Nome (visibile solo in regia)</Label>
-            <Input id="n" maxLength={SIGNATURE_MAX} autoComplete="name" value={signer} onChange={(e) => { setSigner(e.target.value); if (error === MISSING_SIGNATURE) setError(""); }} className="h-12 text-base" />
+            <Input id="n" maxLength={SIGNATURE_MAX} autoComplete="name" autoCapitalize="characters" value={signer} onChange={(e) => { setSigner(e.target.value.toUpperCase()); if (error === MISSING_SIGNATURE) setError(""); }} className="h-12 text-base uppercase" />
           </div>
         )}
         {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}

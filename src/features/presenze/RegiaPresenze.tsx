@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Eye, EyeOff, Move, NotebookPen, QrCode, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Move, NotebookPen, QrCode, Trash2, TriangleAlert, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -18,16 +18,19 @@ import { AulaMap } from "./AulaMap";
 import {
   arrivalLabel,
   canMoveSeat,
+  cleanStudentName,
+  isUnlisted,
   NAME_MAX,
   NOTE_MAX,
   QUICK_NOTES,
   seatLabel,
   toggleHidden,
   trainerAddErrorMessage,
+  UNLISTED_LABEL,
   visibleSeats,
   type Occupant,
 } from "./aula";
-import { useOccupants, useRoom, type Room } from "./use-presenze";
+import { useClassRoster, useOccupants, useRoom, type Room } from "./use-presenze";
 
 export function RegiaPresenze({ code }: { code: string }) {
   const { user, loading } = useAuth();
@@ -37,6 +40,7 @@ export function RegiaPresenze({ code }: { code: string }) {
   const owner = !!user && s?.owner_id === user.id;
   const room = useRoom(owner ? s?.id : undefined);
   const occupants = useOccupants(owner ? s?.id : undefined);
+  const roster = useClassRoster(owner ? s : undefined);
   const [prepChoice, setPrepChoice] = useState<boolean | null>(null);
   const [open, setOpen] = useState<Occupant | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
@@ -57,6 +61,7 @@ export function RegiaPresenze({ code }: { code: string }) {
   const people = occupants.data ?? [];
   const bySeat = new Map(people.map((o) => [o.seat_id, o]));
   const taken = people.map((o) => o.seat_id);
+  const unlisted = new Set(people.filter((o) => isUnlisted(o.student_name, roster.data)).map((o) => o.id));
   // A room nobody has published yet opens in preparation; afterwards the live map comes first.
   const prep = prepChoice ?? !current.published;
   const movingPerson = moving ? bySeat.get(moving) : undefined;
@@ -103,6 +108,7 @@ export function RegiaPresenze({ code }: { code: string }) {
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold" aria-live="polite">Presenti: {people.length} / {visibleSeats(hidden).length}</p>
+          {unlisted.size > 0 && <p className="flex items-center gap-1 rounded-md border border-warning px-2 py-1 text-sm font-semibold text-warning"><TriangleAlert className="h-4 w-4" aria-hidden="true" /> {UNLISTED_LABEL}: {unlisted.size}</p>}
           <Button variant={prep ? "default" : "outline"} aria-pressed={prep} onClick={() => { setPrepChoice(!prep); setMoving(null); }}>
             <Eye className="h-4 w-4" /> Preparazione Aula
           </Button>
@@ -148,13 +154,15 @@ export function RegiaPresenze({ code }: { code: string }) {
                   : <button type="button" aria-label={`Aggiungi alunno: ${seatLabel(seat)}`} onClick={() => setAdding(seat)} className="grid place-items-center rounded-md text-muted-foreground hover:bg-card/60"><UserPlus className="h-5 w-5" aria-hidden="true" /></button>}
               </div>
             );
+          const out = unlisted.has(person.id);
           const act = () => { if (moving) { if (target) void move(moving, seat); else setMoving(null); } else setOpen(person); };
           return (
-            <div role="button" tabIndex={0} draggable aria-label={`${person.student_name}, ${seatLabel(seat)}, arrivo ${arrivalLabel(person.created_at)}${person.note ? `, nota: ${person.note}` : ""}`}
+            <div role="button" tabIndex={0} draggable aria-label={`${person.student_name}, ${seatLabel(seat)}, arrivo ${arrivalLabel(person.created_at)}${out ? `, ${UNLISTED_LABEL.toLowerCase()}` : ""}${person.note ? `, nota: ${person.note}` : ""}`}
               onDragStart={(e) => { e.dataTransfer.setData("text/plain", seat); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDragOver(null)}
               onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }} {...dropProps}
-              className={`flex min-h-20 w-full cursor-grab flex-col rounded-md border-2 border-success bg-card p-1.5 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
+              className={`flex min-h-20 w-full cursor-grab flex-col rounded-md border-2 ${out ? "border-warning" : "border-success"} bg-card p-1.5 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
               <span className="line-clamp-2 break-words text-xs font-semibold leading-tight sm:text-sm">{person.student_name}</span>
+              {out && <span className="mt-0.5 flex items-center gap-1 text-[11px] font-bold uppercase leading-tight text-warning"><TriangleAlert className="h-3 w-3 shrink-0" aria-hidden="true" /> {UNLISTED_LABEL}</span>}
               {person.student_class && <span className="text-[11px] font-semibold leading-tight text-primary">{person.student_class}</span>}
               <span className="mt-0.5 text-[11px] leading-tight tabular-nums text-muted-foreground">{arrivalLabel(person.created_at, true)}</span>
               {person.note && <span className="mt-1 line-clamp-3 break-words text-[11px] leading-tight text-warning">{person.note}</span>}
@@ -164,12 +172,12 @@ export function RegiaPresenze({ code }: { code: string }) {
       </section>
 
       {adding && <AddDialog key={adding} seat={adding} sessionId={s.id} classeIniziale={s.class_name ?? ""} onClose={() => setAdding(null)} onChanged={refresh} />}
-      {open && <SeatDialog key={open.id} person={open} onClose={() => setOpen(null)} onChanged={refresh} onMove={() => { setMoving(open.seat_id); setOpen(null); }} />}
+      {open && <SeatDialog key={open.id} person={open} unlisted={unlisted.has(open.id)} className={s.class_name ?? ""} onClose={() => setOpen(null)} onChanged={refresh} onMove={() => { setMoving(open.seat_id); setOpen(null); }} />}
     </main>
   );
 }
 
-function SeatDialog({ person, onClose, onChanged, onMove }: { person: Occupant; onClose: () => void; onChanged: () => void; onMove: () => void }) {
+function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }: { person: Occupant; unlisted: boolean; className: string; onClose: () => void; onChanged: () => void; onMove: () => void }) {
   const [note, setNote] = useState(person.note);
   const [confirmFree, setConfirmFree] = useState(false);
   const save = async () => {
@@ -190,6 +198,7 @@ function SeatDialog({ person, onClose, onChanged, onMove }: { person: Occupant; 
           <DialogDescription>{seatLabel(person.seat_id)} · arrivo {arrivalLabel(person.created_at)} · la nota la vedi solo tu</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          {unlisted && <p className="flex items-start gap-2 rounded-md border border-warning p-2 text-sm font-semibold text-warning"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {UNLISTED_LABEL}: questo nome non c'è nell'elenco caricato della classe {className}.</p>}
           <div className="flex flex-wrap gap-2">
             {QUICK_NOTES.map((q) => (
               <Button key={q} type="button" size="sm" variant="secondary" onClick={() => setNote((n) => (n.trim() ? `${n.trim()}, ${q}` : q).slice(0, NOTE_MAX))}>{q}</Button>
@@ -219,7 +228,7 @@ function AddDialog({ seat, sessionId, classeIniziale, onClose, onChanged }: { se
   const [errore, setErrore] = useState("");
   const [busy, setBusy] = useState(false);
   const save = async () => {
-    const full = `${cognome} ${nome}`.replace(/\s+/g, " ").trim().toUpperCase();
+    const full = cleanStudentName(`${cognome} ${nome}`);
     if (!cognome.trim() || !nome.trim()) { setErrore("Scrivi cognome e nome."); return; }
     if (!classe.trim()) { setErrore("Scrivi la classe."); return; }
     if (full.length > NAME_MAX) { setErrore("Cognome e nome sono troppo lunghi."); return; }
@@ -241,11 +250,11 @@ function AddDialog({ seat, sessionId, classeIniziale, onClose, onChanged }: { se
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="add-cognome">Cognome</Label>
-            <Input id="add-cognome" autoFocus maxLength={NAME_MAX} value={cognome} onChange={(e) => { setCognome(e.target.value); setErrore(""); }} onKeyDown={invio} />
+            <Input id="add-cognome" autoFocus maxLength={NAME_MAX} className="uppercase" autoCapitalize="characters" value={cognome} onChange={(e) => { setCognome(e.target.value.toUpperCase()); setErrore(""); }} onKeyDown={invio} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="add-nome">Nome</Label>
-            <Input id="add-nome" maxLength={NAME_MAX} value={nome} onChange={(e) => { setNome(e.target.value); setErrore(""); }} onKeyDown={invio} />
+            <Input id="add-nome" maxLength={NAME_MAX} className="uppercase" autoCapitalize="characters" value={nome} onChange={(e) => { setNome(e.target.value.toUpperCase()); setErrore(""); }} onKeyDown={invio} />
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="add-classe">Classe</Label>

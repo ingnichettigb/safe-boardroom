@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_SEATS, authorLabel, canMoveSeat, canPickSeat, claimErrorMessage, seatLabel, toggleHidden, visibleSeats } from "@/features/presenze/aula";
+import { ALL_SEATS, authorLabel, canMoveSeat, canPickSeat, claimErrorMessage, cleanStudentName, isUnlisted, rosterKeys, seatLabel, toggleHidden, visibleSeats } from "@/features/presenze/aula";
 
 describe("classroom map", () => {
   it("has 3 blocks of 3 desks on 5 rows", () => {
@@ -65,5 +65,37 @@ describe("autore reale del post-it (solo Regia)", () => {
   });
   it("senza banco registrato l'autore è «Non identificato»", () => {
     expect(authorLabel(undefined)).toBe("Non identificato");
+  });
+});
+
+describe("names and class list", () => {
+  const students = [
+    { class_name: "3A LI", last_name: "Rossi", first_name: "Mario" },
+    { class_name: "3A LI", last_name: "D'Angelo", first_name: "Niccolò" },
+    { class_name: "3B LS", last_name: "Bianchi", first_name: "Anna" },
+  ];
+  it("always writes surname and name in capitals", () => {
+    expect(cleanStudentName("  rossi   mario ")).toBe("ROSSI MARIO");
+    expect(cleanStudentName("D'Angelo niccolò")).toBe("D'ANGELO NICCOLÒ");
+  });
+  it("finds a student on the class list whatever the order, accents or case", () => {
+    const roster = rosterKeys(students, "3a  li");
+    expect(isUnlisted("ROSSI MARIO", roster)).toBe(false);
+    expect(isUnlisted("mario rossi", roster)).toBe(false);
+    expect(isUnlisted("NICCOLO D ANGELO", roster)).toBe(false);
+  });
+  it("flags who is not on the class list: other classes, staff, misspelt names", () => {
+    const roster = rosterKeys(students, "3A LI");
+    expect(isUnlisted("BIANCHI ANNA", roster)).toBe(true);
+    expect(isUnlisted("ROSI MARIO", roster)).toBe(true);
+  });
+  it("flags nobody when no list was loaded for the class", () => {
+    expect(rosterKeys(students, "5C")).toBeNull();
+    expect(rosterKeys(students, null)).toBeNull();
+    expect(isUnlisted("CHIUNQUE", rosterKeys(students, "5C"))).toBe(false);
+    expect(isUnlisted("CHIUNQUE", undefined)).toBe(false);
+  });
+  it("explains a refused name", () => {
+    expect(claimErrorMessage("NOT_IN_ROSTER")).toContain("elenco");
   });
 });

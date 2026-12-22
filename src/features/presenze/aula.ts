@@ -1,4 +1,5 @@
 /** Classroom map rules for the Presenze module. Pure functions only: no React, no network. */
+import { alunniDellaClasse, chiaveNome, type AlunnoClasse } from "@/features/alunni/anagrafica";
 
 export const BLOCKS = [
   { id: "S", label: "Sinistra" },
@@ -18,6 +19,18 @@ export type Occupant = { id: string; seat_id: string; student_name: string; stud
 
 /** Confronto tra classi senza badare a spazi e maiuscole: "3a lic" = "3A LIC". */
 export const stessaClasse = (a: string, b: string) => a.replace(/\s+/g, "").toUpperCase() === b.replace(/\s+/g, "").toUpperCase();
+
+/** Cognome e nome come vengono salvati: sempre MAIUSCOLO, senza spazi doppi. */
+export const cleanStudentName = (name: string) => name.replace(/\s+/g, " ").trim().toUpperCase();
+
+/** Le chiavi dei nomi dell'elenco di classe; null quando per la classe non è stato caricato nessun elenco (nessun controllo). */
+export function rosterKeys(students: readonly AlunnoClasse[], className: string | null | undefined): Set<string> | null {
+  const classe = alunniDellaClasse(students, className ?? "");
+  return classe.length ? new Set(classe.map((a) => chiaveNome(`${a.last_name} ${a.first_name}`))) : null;
+}
+/** Fuori elenco: il nome non c'è nell'elenco della classe (accenti, maiuscole e ordine cognome/nome non contano). */
+export const isUnlisted = (name: string, roster: ReadonlySet<string> | null | undefined) => !!roster && !roster.has(chiaveNome(name));
+export const UNLISTED_LABEL = "Fuori elenco";
 
 /** Arrival time shown to the trainer: rounded down to the quarter of an hour (8:12 → 8:00, 8:29 → 8:15, 8:30 → 8:30). */
 const QUARTER_MS = 15 * 60_000;
@@ -82,6 +95,7 @@ export function trainerAddErrorMessage(message: string): string {
 /** What the student reads when the claim is refused. */
 export function claimErrorMessage(message: string): string {
   if (message.includes("NAME_REQUIRED")) return "Manca cognome e nome";
+  if (message.includes("NOT_IN_ROSTER")) return "Il nome non risulta nell'elenco della classe.";
   if (message.includes("SEAT_TAKEN")) return "Questo banco è appena stato occupato: scegline un altro.";
   if (message.includes("ALREADY_SEATED")) return "Hai già registrato la tua presenza.";
   if (message.includes("INVALID_SEAT")) return "Questo banco non è disponibile: scegline un altro.";
