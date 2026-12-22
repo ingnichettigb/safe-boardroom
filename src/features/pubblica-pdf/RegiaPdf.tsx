@@ -2,7 +2,7 @@
  * File: RegiaPdf.tsx
  * Percorso: src/features/pubblica-pdf/RegiaPdf.tsx
  * Ultima modifica: 2026-12-22
- * Revisione: 02
+ * Revisione: 04
  * Scopo: regia privata: caricamento PDF, comandi, Congela e Oscura
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
@@ -12,9 +12,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Pagine, useDocumento, useMisura } from "./Pagine";
+import { Freccia } from "./Freccia";
 import { PannelloQr } from "./PannelloQr";
 import { useTelecomando } from "./telecomando";
-import { canale, impagina, limita, type Messaggio, type Vista } from "./sync";
+import { canale, impagina, limita, type Messaggio, type Punto, type Vista } from "./sync";
 
 export function RegiaPdf() {
   const { user, loading } = useAuth();
@@ -37,6 +38,7 @@ function Regia() {
   const [tutta, setTutta] = useState(false);
   const [intera, setIntera] = useState(false);
   const [mostraQr, setMostraQr] = useState(false);
+  const [punto, setPunto] = useState<Punto | null>(null);
   // Codice casuale: comanda solo chi inquadra il QR.
   const [codice] = useState(() => {
     const c = sessionStorage.getItem("safeboard-pdf-telecomando") ?? crypto.randomUUID();
@@ -168,7 +170,8 @@ function Regia() {
   useTelecomando(codice, (comando) => {
     if (comando === "ciao") setMostraQr(false);
     else sfoglia.current(comando === "avanti" ? "ArrowRight" : "ArrowLeft", false);
-  });
+  }, setPunto, rapporto);
+  useEffect(() => { rete.current?.postMessage({ tipo: "punta", punto }); }, [punto]);
 
   const presa = useRef<{ x: number; y: number } | null>(null);
   const trascina = (e: PointerEvent) => {
@@ -224,6 +227,7 @@ function Regia() {
               <Pagine doc={doc} scala={scala} ox={-v.x * scala} oy={-v.y * scala} altoArea={fh} sola={v.sola} />
             </div>)}
         {doc && tutta && <div className="pointer-events-none absolute border-2 border-dashed border-amber-400" style={{ left: fx, top: fy, width: fw, height: fh, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.45)" }} />}
+        {doc && punto && <Freccia left={fx + punto.x * fw} top={fy + punto.y * fh} />}
         {mostraQr && <PannelloQr codice={codice} />}
         {!doc && <p className="grid h-full place-items-center px-6 text-center text-white">{errore ? "Non riesco ad aprire questo file. Scegli un PDF valido e senza password." : scelto ? "Apro il PDF…" : "Carica un PDF per iniziare. Resta sul tuo computer."}</p>}
       </div>
