@@ -2,15 +2,12 @@
  * File: sync.ts
  * Percorso: src/features/pubblica-pdf/sync.ts
  * Ultima modifica: 2026-12-22
- * Revisione: 03
+ * Revisione: 02
  * Scopo: messaggi e geometria condivisi tra regia e schermo alunni
  */
 /** Riquadro proiettato, in unità «larghezza pagina»: angolo in alto a sinistra e larghezza. */
 /** `sola` = indice dell'unica pagina da mostrare (modalità «Pagina intera»). */
 export type Vista = { x: number; y: number; w: number; sola?: number };
-
-/** Posizione del puntatore, in frazioni del riquadro proiettato. */
-export type Punto = { x: number; y: number };
 
 export type Messaggio =
   | { tipo: "documento"; file: Blob; id: number }
@@ -18,7 +15,6 @@ export type Messaggio =
   | { tipo: "chiusa" }
   | { tipo: "ciao" }
   | { tipo: "tasto"; tasto: string; maiusc: boolean }
-  | { tipo: "punta"; punto: Punto | null }
   | { tipo: "formato"; rapporto: number };
 
 export const canale = (sala: string) => new BroadcastChannel(`safeboard-pdf-${sala}`);
