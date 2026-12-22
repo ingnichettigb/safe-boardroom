@@ -1,5 +1,6 @@
 /** Telefono dell'alunno: presenza se manca il banco, poi il test. Il risultato non viene mostrato. */
 import { useEffect, useRef, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import { useSessionByCode } from "@/hooks/use-session-data";
@@ -20,6 +21,7 @@ export function StudenteTest({ code }: { code: string }) {
   const [scelte, setScelte] = useState<Record<number, number>>({});
   const [errore, setErrore] = useState("");
   const [busy, setBusy] = useState(false);
+  const [daCompletare, setDaCompletare] = useState(false);
   const restante = useRestante(st?.timer_ends_at, st?.scarto);
   const domande = st?.kind ? TEST[st.kind] : [];
 
@@ -27,7 +29,19 @@ export function StudenteTest({ code }: { code: string }) {
     if (!s || !token || !st?.kind) return;
     const risposte = domande.map((_, i) => scelte[i] ?? 0);
     const mancanti = risposte.filter((r) => !r).length;
-    if (mancanti && !scaduto) return setErrore(`Mancano ${mancanti} risposte.`);
+    if (mancanti && !scaduto) {
+      // La prima domanda vuota nell'ordine che l'alunno vede sullo schermo.
+      const sequenza = ordine(domande.length, token, st.shuffle);
+      const n = sequenza.findIndex((i) => !scelte[i]);
+      const primo = document.getElementById(`domanda-${sequenza[n]}`);
+      primo?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setDaCompletare(true);
+      return setErrore(
+        mancanti === 1
+          ? `Completa la domanda ${n + 1}.`
+          : `Mancano ${mancanti} risposte: completa la domanda ${n + 1}.`,
+      );
+    }
     if (!scaduto && !window.confirm("Inviare il test? Non potrai più modificarlo.")) return;
     setBusy(true);
     setErrore("");
@@ -60,7 +74,16 @@ export function StudenteTest({ code }: { code: string }) {
   if (storageError || (stato.isError && !st))
     return <Shell>Impossibile aprire il test. Ricarica la pagina o avvisa il formatore.</Shell>;
   if (!token || !st) return <Shell>Preparazione…</Shell>;
-  if (st.already_sent) return <Shell>✓ Test inviato. Grazie!</Shell>;
+  if (st.already_sent)
+    return (
+      <Shell>
+        <div role="status" className="text-center">
+          <CheckCircle2 className="mx-auto h-20 w-20 text-success" />
+          <h1 className="mt-4 text-3xl font-bold">Test arrivato correttamente!</h1>
+          <p className="mt-3 text-lg">Le tue risposte sono registrate. Puoi chiudere la pagina.</p>
+        </div>
+      </Shell>
+    );
   if (!st.is_open || !domande.length)
     return <Shell>Il test non è aperto. Resta su questa pagina.</Shell>;
   if (!st.seated) return <StudentePresenze code={code} />;
@@ -73,8 +96,16 @@ export function StudenteTest({ code }: { code: string }) {
         </p>
       )}
       <h1 className="text-2xl font-bold">Test finale</h1>
+      {daCompletare && domande.some((_, i) => !scelte[i]) && (
+        <p className="mt-2 font-semibold text-destructive">Completa le domande con il bordo rosso.</p>
+      )}
       {ordine(domande.length, token, st.shuffle).map((i, n) => (
-        <fieldset key={i} className="mt-6" disabled={busy || restante === 0}>
+        <fieldset
+          key={i}
+          id={`domanda-${i}`}
+          className={`mt-6 scroll-mt-20 rounded-xl ${daCompletare && !scelte[i] ? "border-2 border-destructive p-2" : ""}`}
+          disabled={busy || restante === 0}
+        >
           <legend className="font-medium">
             {n + 1}. {domande[i]!.testo}
           </legend>
@@ -87,7 +118,10 @@ export function StudenteTest({ code }: { code: string }) {
                 type="radio"
                 name={`d${i}`}
                 checked={scelte[i] === o + 1}
-                onChange={() => setScelte((x) => ({ ...x, [i]: o + 1 }))}
+                onChange={() => {
+                  setScelte((x) => ({ ...x, [i]: o + 1 }));
+                  setErrore("");
+                }}
               />
               {domande[i]!.opzioni[o]}
             </label>
