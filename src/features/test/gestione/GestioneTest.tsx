@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         GestioneTest.tsx
- * Revisione:      03
- * Data revisione: 23/12/2026 21:36
+ * Revisione:      04
+ * Data revisione: 23/12/2026 21:49
  * Percorso:       src/features/test/gestione/GestioneTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore: test e accesso al gradimento.
- * Modifiche:      Voce Gradimento nel menu.
+ * Modifiche:      Chiudi diventa Indietro, con lo stesso comportamento delle altre pagine.
+ *                 Precedente: Voce Gradimento nel menu.
  *                 Precedente: Pulsante Chiudi (avvisa se la bozza non è salvata).
  * ========================================================================== */
 import { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/use-auth";
+import { tornaIndietro } from "@/components/TornaIndietro";
 import { dbAccesso } from "../identita/db";
 import { TEST } from "../index";
 import { NOME_CORSO, type Kind } from "../tipi";
@@ -59,9 +61,7 @@ export function GestioneTest() {
   const una = (i: number, patch: Partial<Voce>) => cambia(voci!.map((v, n) => (n === i ? { ...v, ...patch } : v)));
   const chiudi = () => {
     if (modificato && !window.confirm("Chiudere senza salvare la bozza?")) return;
-    window.close();
-    // Se il browser non consente di chiudere la scheda, si torna alla regia.
-    window.setTimeout(() => window.location.assign("/"), 300);
+    tornaIndietro();
   };
   const salva = async () => {
     const { error } = await dbAccesso().from("test_bank").upsert({ owner_id: user.id, kind, draft: voci, draw: Number(quante) || null });
@@ -84,13 +84,13 @@ export function GestioneTest() {
   if (gradimento)
     return (
       <GestioneGradimento userId={user.id} onTest={() => setGradimento(false)}
-        onChiudi={() => { window.close(); window.setTimeout(() => window.location.assign("/"), 300); }} />
+        onChiudi={() => tornaIndietro()} />
     );
 
   return (
     <main className="min-h-screen bg-background px-6 py-4">
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-background py-3">
-        <Button variant="outline" onClick={chiudi}>← Chiudi</Button>
+        <Button variant="outline" onClick={chiudi}>← Indietro</Button>
         <h1 className="text-xl font-bold">Gestione test</h1>
         <select aria-label="Corso" className="rounded-md border bg-card p-2" value={kind}
           onChange={(e) => {

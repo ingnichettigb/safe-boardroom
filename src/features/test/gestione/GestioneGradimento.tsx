@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         GestioneGradimento.tsx
- * Revisione:      02
- * Data revisione: 23/12/2026 21:44
+ * Revisione:      03
+ * Data revisione: 23/12/2026 21:49
  * Percorso:       src/features/test/gestione/GestioneGradimento.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Editor delle domande del gradimento, con Excel e pubblicazione.
- * Modifiche:      Visibili e modificabili le 4 risposte e la sottodomanda, anche in Excel.
+ * Modifiche:      Chiudi rinominato Indietro.
+ *                 Precedente: Visibili e modificabili le 4 risposte e la sottodomanda, anche in Excel.
  *                 Precedente: Prima emissione.
  * ========================================================================== */
 import { useEffect, useState } from "react";
@@ -77,7 +78,7 @@ export function GestioneGradimento({ userId, onTest, onChiudi }: { userId: strin
   return (
     <main className="min-h-screen bg-background px-6 py-4">
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-background py-3">
-        <Button variant="outline" onClick={() => esci(onChiudi)}>← Chiudi</Button>
+        <Button variant="outline" onClick={() => esci(onChiudi)}>← Indietro</Button>
         <h1 className="text-xl font-bold">Gestione gradimento</h1>
         <Button variant="outline" onClick={() => esci(onTest)}>Vai ai test</Button>
         <Button variant="secondary" disabled={!b} onClick={() => void salva().then((ok) => ok && toast.success("Bozza salvata."))}>Salva bozza{modificato && " *"}</Button>

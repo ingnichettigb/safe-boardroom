@@ -1,3 +1,12 @@
+/* ==========================================================================
+ * Titolo:         __root.tsx
+ * Revisione:      02
+ * Data revisione: 23/12/2026 21:49
+ * Percorso:       src/routes/__root.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Struttura comune di tutte le pagine.
+ * Modifiche:      Aggiunto il pulsante Indietro.
+ * ========================================================================== */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -13,6 +22,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { TornaIndietro } from "@/components/TornaIndietro";
 
 function NotFoundComponent() {
   return (
@@ -127,6 +137,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <TornaIndietro />
       <Outlet />
       <Toaster />
     </QueryClientProvider>
