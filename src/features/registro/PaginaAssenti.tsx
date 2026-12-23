@@ -10,7 +10,7 @@ import { BLOCCHI_PER_FOGLIO, type DatiRegistro } from "./corsi";
 export function PaginaAssenti({ dati, set }: { dati: DatiRegistro; set: (p: Partial<DatiRegistro>) => void }) {
   const sedute = Array.from({ length: dati.nSedute }, (_, k) => k);
   const unaSola = dati.righe.filter((r) => r.asterisco && r.nome).map((r) => r.nome);
-  const setAssenti = (k: number, v: string) => set({ assenti: k === 0 ? [v, dati.assenti[1]] : [dati.assenti[0], v] });
+  const setAssenti = (k: number, v: string) => set({ assenti: sedute.map((i) => (i === k ? v : (dati.assenti[i] ?? ""))) });
   return (
     <div className="flex h-full min-h-0 flex-col p-[10mm] text-[11px] leading-snug">
       <section aria-label="Foglio assenti" className="flex min-h-0 flex-1 flex-col gap-4">
@@ -28,14 +28,14 @@ export function PaginaAssenti({ dati, set }: { dati: DatiRegistro; set: (p: Part
               Assenti alla seduta {k + 1}
               {dati.blocchi[k * BLOCCHI_PER_FOGLIO]?.data ? ` del ${dati.blocchi[k * BLOCCHI_PER_FOGLIO]?.data}` : ""}
             </p>
-            <div className="h-[75mm]">
+            <div className={dati.nSedute > 2 ? "h-[52mm]" : "h-[75mm]"}>
               <Testo fisso label={`Assenti seduta ${k + 1}`} value={dati.assenti[k] ?? ""} onChange={(v) => setAssenti(k, v)} className="h-full !border-0" />
             </div>
           </div>
         ))}
-        {dati.nSedute === 2 && (
+        {dati.nSedute > 1 && (
           <div className="border border-black">
-            <p className="border-b border-black px-1 py-0.5 font-bold">* Presenti a una sola seduta (segnati con * nell'elenco)</p>
+            <p className="border-b border-black px-1 py-0.5 font-bold">* {dati.nSedute > 2 ? "Non presenti a tutte le sedute" : "Presenti a una sola seduta"} (segnati con * nell'elenco)</p>
             <p className="min-h-[20mm] whitespace-pre-line px-1 py-0.5">{unaSola.length ? unaSola.join("\n") : "Nessuno."}</p>
           </div>
         )}

@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
+import { primaDellUltimaSeduta } from "@/features/registro/corsi";
 import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { MonitorUp, Maximize2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -61,7 +62,7 @@ export function RegiaGradimento({ code }: { code: string }) {
   if (!g.data) return <div className="min-h-screen bg-background" />;
 
   const { aperto, schede, presenti } = g.data;
-  const primaSeduta = s.course_kind === "specifico" && s.sitting !== 2;
+  const primaSeduta = primaDellUltimaSeduta(s);
   const fatte = new Set(schede.map((x) => x.participant_token));
   const mancano = presenti.filter((p) => !fatte.has(p.participant_token));
   const r = riepilogo(schede);
@@ -129,7 +130,7 @@ export function RegiaGradimento({ code }: { code: string }) {
         </header>
         {primaSeduta && (
           <p className="mt-3 font-semibold text-warning">
-            Corso Specifico: il gradimento si apre nella seconda seduta.
+            Corso a più sedute: il gradimento si apre nell’ultima.
           </p>
         )}
         {aperto && room.data && !room.data.published && (

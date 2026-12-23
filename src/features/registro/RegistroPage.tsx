@@ -25,8 +25,8 @@ import { VerbaliEditor } from "./VerbaliEditor";
 import { SceltaCorso } from "./SceltaCorso";
 import { CORSI, statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
-import { dataSeduta, righeAssenti, unisciSedute } from "./sedute";
-import { useSeduteCollegate } from "./use-sedute";
+import { dataSeduta, righeAssenti, unisciPresenze } from "./sedute";
+import { seduteDelCorso, useSeduteCollegate } from "./use-sedute";
 import { statoInizialeVerbali, type DatiVerbali } from "./verbali";
 
 type Vista = "scelta" | "registro" | "verbali" | "aula";
@@ -40,17 +40,20 @@ export function RegistroPage({ code }: { code: string }) {
   const s = session.data;
   const qc = useQueryClient();
   const owner = !!user && s?.owner_id === user.id;
-  const specifico = s?.course_kind === "specifico";
+  const multi = seduteDelCorso(s?.course_kind) > 1;
   const sedute = useSeduteCollegate(s);
-  // Base: una sola sessione. Specifico: prima e seconda seduta, ognuna con la sua mappa aula e le sue presenze.
-  const prima: Session | undefined = !s ? undefined : specifico ? (sedute.data?.prima ?? (s.sitting === 2 ? undefined : s)) : s;
-  const seconda: Session | undefined = specifico ? (sedute.data?.seconda ?? (s?.sitting === 2 ? s : undefined)) : undefined;
-  const id1 = owner ? prima?.id : undefined;
-  const id2 = owner ? seconda?.id : undefined;
+  // Una sessione per seduta, ognuna con la sua mappa aula e le sue presenze (al massimo tre).
+  const collegate: Session[] = !s ? [] : !multi ? [s] : (sedute.data ?? ((s.sitting ?? 1) === 1 ? [s] : []));
+  const prima: Session | undefined = collegate.find((x) => !multi || (x.sitting ?? 1) === 1);
+  const id1 = owner ? collegate[0]?.id : undefined;
+  const id2 = owner ? collegate[1]?.id : undefined;
+  const id3 = owner ? collegate[2]?.id : undefined;
   const room1 = useRoom(id1);
   const occ1 = useOccupants(id1);
   const room2 = useRoom(id2);
   const occ2 = useOccupants(id2);
+  const room3 = useRoom(id3);
+  const occ3 = useOccupants(id3);
   const [vista, setVista] = useState<Vista>("scelta");
   const [iniziale, setIniziale] = useState<DatiRegistro | null>(null);
   const [totale, setTotale] = useState(0);
@@ -65,16 +68,14 @@ export function RegistroPage({ code }: { code: string }) {
       </main>
     );
   const inAttesa = (id: string | undefined, a: { isPending: boolean }, b: { isPending: boolean }) => !!id && (a.isPending || b.isPending);
-  if ((specifico && sedute.isPending) || !prima || inAttesa(id1, room1, occ1) || inAttesa(id2, room2, occ2)) return <div className="min-h-screen bg-background" />;
+  if ((multi && sedute.isPending) || !prima || inAttesa(id1, room1, occ1) || inAttesa(id2, room2, occ2) || inAttesa(id3, room3, occ3)) return <div className="min-h-screen bg-background" />;
 
-  const people1 = occ1.data ?? [];
-  const people2 = occ2.data ?? [];
-  const hidden1 = room1.data?.hidden_seats ?? [];
-  const hidden2 = room2.data?.hidden_seats ?? [];
+  const presenze = [occ1.data ?? [], occ2.data ?? [], occ3.data ?? []].slice(0, collegate.length);
+  const nascosti = [room1, room2, room3].map((r) => r.data?.hidden_seats ?? []);
   // La seduta che stai guardando (per Verbali e Mappa aula): la sua mappa e i suoi presenti.
-  const questa2 = !!seconda && s.id === seconda.id;
-  const hidden = questa2 ? hidden2 : hidden1;
-  const people = questa2 ? people2 : people1;
+  const questa = Math.max(0, collegate.findIndex((x) => x.id === s.id));
+  const hidden = nascosti[questa] ?? [];
+  const people = presenze[questa] ?? [];
   const kindFisso: CorsoKind | null = s.course_kind && s.course_kind in CORSI ? (s.course_kind as CorsoKind) : null;
 
   const backToRegia = (e: React.MouseEvent) => {
@@ -86,8 +87,8 @@ export function RegistroPage({ code }: { code: string }) {
     const cc = cleanClassCourse(classeIn, codiceIn);
     if (!cc) return null;
     // Classe e codice corso vivono sulla sessione: se li cambi qui, cambiano in tutte le sedute del corso.
-    const ids = [prima.id, ...(seconda ? [seconda.id] : [])];
-    const daSalvare = [prima, ...(seconda ? [seconda] : [])].some((x) => cc.class_name !== x.class_name || cc.course_code !== x.course_code || anno !== x.school_year);
+    const ids = collegate.map((x) => x.id);
+    const daSalvare = collegate.some((x) => cc.class_name !== x.class_name || cc.course_code !== x.course_code || anno !== x.school_year);
     if (daSalvare) {
       const { data, error } = await supabase.from("sessions").update({ ...cc, school_year: anno }).in("id", ids).select("id");
       if (error || data.length !== ids.length) { toast.error("Non è stato possibile salvare classe e codice corso: riprova."); return null; }
@@ -95,8 +96,7 @@ export function RegistroPage({ code }: { code: string }) {
       void qc.invalidateQueries({ queryKey: ["sedute-collegate"] });
     }
     // Anagrafica caricata da Excel (solo tua): i presenti trovati prendono il nome ufficiale COGNOME NOME.
-    const nomi1 = sortOccupantsByName(people1).map((o) => o.student_name);
-    const nomi2 = seconda ? sortOccupantsByName(people2).map((o) => o.student_name) : null;
+    const nomiSedute = presenze.map((p) => sortOccupantsByName(p).map((o) => o.student_name));
     let classeAnagrafica: { class_name: string; last_name: string; first_name: string }[] = [];
     const roster = await supabase.from("students").select("class_name, last_name, first_name").eq("school_year", anno).limit(1000);
     if (roster.error) {
@@ -105,18 +105,18 @@ export function RegistroPage({ code }: { code: string }) {
       classeAnagrafica = alunniDellaClasse(roster.data, cc.class_name);
       if (classeAnagrafica.length === 0) toast.info(`Nessun alunno in anagrafica per ${cc.class_name} ${anno}: uso i nomi scritti dagli alunni.`);
     }
-    const u = unisciSedute(nomi1, nomi2, classeAnagrafica, tuttaLaClasse);
+    const u = unisciPresenze(nomiSedute, classeAnagrafica, tuttaLaClasse);
     if (u.nonAbbinati.length && classeAnagrafica.length) toast.info(`${u.nonAbbinati.length} presenti non trovati in anagrafica (nome lasciato com'è scritto): ${u.nonAbbinati.join(", ")}`, { duration: 10000 });
-    if (specifico && !seconda) toast.info("La seconda seduta non è ancora stata creata: nel registro ci sono solo le presenze della prima.");
+    if (collegate.length < seduteDelCorso(s.course_kind)) toast.info("Non tutte le sedute sono state create: nel registro ci sono solo le presenze di quelle esistenti.");
     const iscritti = classeAnagrafica.length ? classeAnagrafica.length + u.nonAbbinati.length : u.nomi.length;
     // Classe di ogni alunno (quella scritta in Presenze); chi non ne ha una prende la classe del corso.
     const perChiave = new Map<string, string | null>();
-    for (const o of [...people1, ...people2]) {
+    for (const o of presenze.flat()) {
       const k = chiaveNome(o.student_name);
       if (!perChiave.get(k)) perChiave.set(k, o.student_class ?? null);
     }
     const classi = u.nomi.map((n) => perChiave.get(chiaveNome(n)) ?? null);
-    const date = [dataSeduta(people1.map((o) => o.created_at), prima.created_at), ...(seconda ? [dataSeduta(people2.map((o) => o.created_at), seconda.created_at)] : [])];
+    const date = collegate.map((x, k) => dataSeduta((presenze[k] ?? []).map((o) => o.created_at), x.created_at));
     return { cc, u, classi, iscritti, date };
   };
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
@@ -130,8 +130,8 @@ export function RegistroPage({ code }: { code: string }) {
       nomi: p.u.nomi,
       classi: p.classi,
       asterischi: p.u.asterischi,
-      nSedute: kind === "specifico" ? 2 : 1,
-      assenti: [righeAssenti(p.u.assenti[0]), righeAssenti(p.u.assenti[1])],
+      nSedute: CORSI[kind].sedute,
+      assenti: p.u.assenti.map(righeAssenti),
     };
     // Le date delle lezioni si compilano da sole solo dopo la conferma del formatore.
     setBozza({ params, date: p.date, totale: p.u.nomi.length });
@@ -150,17 +150,17 @@ export function RegistroPage({ code }: { code: string }) {
     setVista("verbali");
   };
 
-  const aule: DatiAula[] = [prima, ...(seconda ? [seconda] : [])].map((x, k) => ({
+  const aule: DatiAula[] = collegate.map((x, k) => ({
     code: x.code,
     title: x.title,
-    classeCorso: seconda ? `${classCourseLabel(x)} · Seduta ${k + 1}` : classCourseLabel(x),
+    classeCorso: collegate.length > 1 ? `${classCourseLabel(x)} · Seduta ${k + 1}` : classCourseLabel(x),
     createdAt: x.created_at,
-    hidden: k === 0 ? hidden1 : hidden2,
-    people: k === 0 ? people1 : people2,
+    hidden: nascosti[k] ?? [],
+    people: presenze[k] ?? [],
   }));
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} alunniTotali={totale} aule={aule} gradimentoId={specifico ? seconda?.id : prima.id} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor iniziale={iniziale} alunniTotali={totale} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
@@ -179,7 +179,7 @@ export function RegistroPage({ code }: { code: string }) {
           <p className="truncate text-sm text-muted-foreground">Registro{classCourseLabel(s) ? ` · ${classCourseLabel(s)}` : ""}{s.title ? ` · ${s.title}` : ""}</p>
         </div>
         <p className="ml-auto text-sm font-semibold">
-          {seconda ? `Alunni registrati: seduta 1 → ${people1.length}, seduta 2 → ${people2.length}` : `Alunni registrati: ${people.length}`}
+          {collegate.length > 1 ? `Registrati: ${presenze.map((p, k) => `seduta ${k + 1} → ${p.length}`).join(", ")}` : `Alunni registrati: ${people.length}`}
         </p>
       </header>
       <SceltaCorso kindFisso={kindFisso} classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} annoIniziale={s.school_year ?? annoPredefinito()} onAvanti={apri} onVerbali={apriVerbali} onAula={() => setVista("aula")} />
@@ -189,7 +189,7 @@ export function RegistroPage({ code }: { code: string }) {
             <DialogTitle>Compilare le date delle lezioni?</DialogTitle>
             <DialogDescription>
               {date.length > 1
-                ? `Seduta 1 (ore 1–4): ${date[0]} · Seduta 2 (ore 5–8): ${date[1]}.`
+                ? `${date.map((d, k) => `Seduta ${k + 1} (ore ${k * 4 + 1}–${k * 4 + 4}): ${d}`).join(" · ")}.`
                 : `Data delle lezioni (ore 1–4): ${date[0] ?? ""}.`}{" "}
               È il giorno del primo arrivo registrato in Presenze. Gli orari restano vuoti; potrai correggere tutto nell'anteprima.
             </DialogDescription>

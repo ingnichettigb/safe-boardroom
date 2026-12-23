@@ -21,11 +21,11 @@ export type UnioneSedute = {
 };
 
 /**
- * Unisce i presenti di una o due sedute. Chi è in anagrafica prende il nome ufficiale COGNOME NOME.
+ * Unisce i presenti di tutte le sedute. Chi è in anagrafica prende il nome ufficiale COGNOME NOME.
  * `classe` vuota = nessuna anagrafica: gli assenti sono allora solo chi era presente all'altra seduta.
  * `tuttaLaClasse` mette in elenco anche chi non è mai stato presente.
  */
-export function unisciSedute(seduta1: readonly string[], seduta2: readonly string[] | null, classe: readonly AlunnoClasse[], tuttaLaClasse: boolean): UnioneSedute {
+export function unisciPresenze(sedute: readonly (readonly string[])[], classe: readonly AlunnoClasse[], tuttaLaClasse: boolean): Omit<UnioneSedute, "assenti"> & { assenti: string[][] } {
   const ufficiali = new Map<string, string>();
   for (const a of classe) {
     const k = chiaveNome(`${a.last_name} ${a.first_name}`);
@@ -46,24 +46,30 @@ export function unisciSedute(seduta1: readonly string[], seduta2: readonly strin
     }
     return chiavi;
   };
-  const p1 = raccogli(seduta1);
-  const p2 = seduta2 ? raccogli(seduta2) : null;
+  const presenze = sedute.map(raccogli);
 
-  const inElenco = new Set<string>([...p1, ...(p2 ?? [])]);
+  const inElenco = new Set<string>(presenze.flatMap((p) => [...p]));
+  const universo = new Set<string>([...ufficiali.keys(), ...inElenco]);
   if (tuttaLaClasse) for (const k of ufficiali.keys()) inElenco.add(k);
   const nome = (k: string) => nomiPerChiave.get(k) ?? k.toUpperCase();
   const ordina = (chiavi: Iterable<string>) => [...chiavi].map(nome).sort(alfabetico);
-
-  const universo = new Set<string>([...ufficiali.keys(), ...p1, ...(p2 ?? [])]);
-  const assenti = (presenti: Set<string> | null) => (presenti ? ordina([...universo].filter((k) => !presenti.has(k))) : []);
-  const asterischi = p2 ? [...inElenco].filter((k) => p1.has(k) !== p2.has(k)) : [];
+  // Asterisco: presente ad almeno una seduta ma non a tutte.
+  const asterischi = [...inElenco].filter((k) => {
+    const n = presenze.filter((p) => p.has(k)).length;
+    return n > 0 && n < presenze.length;
+  });
 
   return {
     nomi: ordina(inElenco),
     asterischi: ordina(asterischi),
-    assenti: [assenti(p1), assenti(p2)],
+    assenti: presenze.map((p) => ordina([...universo].filter((k) => !p.has(k)))),
     nonAbbinati,
   };
+}
+
+export function unisciSedute(seduta1: readonly string[], seduta2: readonly string[] | null, classe: readonly AlunnoClasse[], tuttaLaClasse: boolean): UnioneSedute {
+  const u = unisciPresenze(seduta2 ? [seduta1, seduta2] : [seduta1], classe, tuttaLaClasse);
+  return { ...u, assenti: [u.assenti[0] ?? [], u.assenti[1] ?? []] };
 }
 
 const due = (n: number) => String(n).padStart(2, "0");
@@ -82,5 +88,6 @@ export function etichettaCorso(s: { course_kind?: string | null; sitting?: numbe
   if (s.course_kind === "base") return "Base";
   if (s.course_kind === "evacuazione") return "Evacuazione";
   if (s.course_kind === "specifico") return `Specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
+  if (s.course_kind === "preposti") return `Preposti · seduta ${s.sitting ?? 1}`;
   return "";
 }

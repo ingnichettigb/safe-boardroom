@@ -20,7 +20,7 @@ export const ANNO_ACCORDO = "2025";
 
 const TITOLO_CORSO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
 const ACCORDO_VERIFICA = "(come da Accordo “Stato-Regioni” del 17/04/2025 con verifica di apprendimento )";
-const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02" };
+const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02", preposti: "12/12" };
 
 export type DatiVerbali = {
   kind: CorsoKind;

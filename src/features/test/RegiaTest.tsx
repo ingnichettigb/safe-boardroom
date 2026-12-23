@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
+import { primaDellUltimaSeduta } from "@/features/registro/corsi";
 import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { classCourseLabel, formatClock } from "@/lib/safeboard";
 import { db, type Impostazioni } from "./db";
@@ -55,9 +56,9 @@ export function RegiaTest({ code }: { code: string }) {
     await g.refetch();
   };
   const apri = () => {
-    const primaSeduta = s.course_kind === "specifico" && s.sitting !== 2;
-    if (!aperto && kind === "specifico" && primaSeduta &&
-      !window.confirm("Il test Specifico è previsto nella seconda seduta. Aprirlo ora?")) return;
+    const primaSeduta = primaDellUltimaSeduta(s);
+    if (!aperto && kind === s.course_kind && primaSeduta &&
+      !window.confirm("Il test è previsto nell’ultima seduta. Aprirlo ora?")) return;
     void salva({ is_open: !aperto });
   };
   const timer = async (m: number | null) => {

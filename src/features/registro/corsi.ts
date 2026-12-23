@@ -2,12 +2,12 @@
  * File:        corsi.ts
  * Percorso:    src/features/registro/corsi.ts
  * Ultima mod.: 20/12/2026
- * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione), stato iniziale modificabile del registro, regole pure.
+ * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione, Preposti), stato iniziale modificabile del registro, regole pure.
  */
 export const MAX_ALUNNI = 35;
 export const BLOCCHI_PER_FOGLIO = 4;
 
-export type CorsoKind = "base" | "specifico" | "evacuazione";
+export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti";
 export type Lezione = "presenza" | "video" | "gruppo" | "pratica";
 
 export const LEZIONI: readonly { id: Lezione; label: string }[] = [
@@ -49,10 +49,10 @@ export type DatiRegistro = {
   blocchi: Blocco[];
   esito: Esito;
   esitoNomi: string;
-  /** 1 = una sola seduta (Base), 2 = Specifico su due sedute. */
-  nSedute: 1 | 2;
+  /** Numero di sedute del corso. */
+  nSedute: number;
   /** Assenti di ogni seduta, un nome per riga (foglio assenti in aggiunta). */
-  assenti: [string, string];
+  assenti: string[];
 };
 
 export type CorsoDef = {
@@ -63,6 +63,8 @@ export type CorsoDef = {
   breve: string;
   /** Come il registro chiama chi frequenta. */
   partecipanti: string;
+  /** Numero di sedute: ognuna è una sessione con la sua mappa aula e le sue presenze. */
+  sedute: 1 | 2 | 3;
   etichetta: string;
   sottotitolo: string;
   titoloLato: string;
@@ -83,6 +85,7 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
   base: {
     kind: "base",
     scelta: "Corso base",
+    sedute: 1,
     breve: "Una sola sessione · 4 ore",
     partecipanti: "alunni",
     dettaglio: "Formazione generale dei lavoratori · 4 ore",
@@ -110,6 +113,7 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
   specifico: {
     kind: "specifico",
     scelta: "Corso specifico",
+    sedute: 2,
     breve: "Due sedute (due sessioni) · 8 ore",
     partecipanti: "alunni",
     dettaglio: "Formazione specifica dei lavoratori · 8 ore, rischio medio",
@@ -145,6 +149,7 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
   evacuazione: {
     kind: "evacuazione",
     scelta: "Corso evacuazione",
+    sedute: 1,
     breve: "Una sola sessione · 2 ore",
     partecipanti: "partecipanti",
     dettaglio: "Formazione all’evacuazione · 2 ore",
@@ -172,7 +177,55 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     tutor: false,
     dataFirma: false,
   },
+  preposti: {
+    kind: "preposti",
+    scelta: "Corso preposti",
+    sedute: 3,
+    breve: "Tre sedute (tre sessioni) · 12 ore",
+    partecipanti: "partecipanti",
+    dettaglio: "Formazione particolare per i preposti · 12 ore",
+    etichetta: "PREPOSTO",
+    sottotitolo: "Formazione Specifica per i Preposti",
+    titoloLato: "Formazione Preposto",
+    norma:
+      "La formazione del preposto, così come definito dall’articolo 2, comma 1, lettera e), del D.Lgs. n. 81/08, deve comprendere quella per i lavoratori, così come prevista ai punti precedenti, e deve essere integrata da una formazione particolare, in relazione ai compiti da lui esercitati in materia di salute e sicurezza sul lavoro. La durata minima del modulo per preposti è di 12 ore. (Accordo Stato-Regioni Rep. atti n. 59/CSR del 17 aprile 2025, punto 5: formazione particolare aggiuntiva per il preposto.)",
+    ore: 12,
+    argomenti: [
+      "Individuazione del preposto",
+      "Preposto di fatto ed effettività del ruolo",
+      "Compiti e obblighi del preposto",
+      "Relazioni tra i vari soggetti interni ed esterni del sistema di prevenzione",
+      "Modalità di esercizio della funzione di controllo dell’osservanza da parte dei lavoratori di cui all’art. 19 del D.Lgs. n. 81/08",
+      "Modalità di comunicazione e relazione con i soggetti della prevenzione aziendale",
+      "Misure tecniche, organizzative e procedurali di prevenzione e protezione adottate a seguito della valutazione dei rischi dell’azienda, con particolare riferimento al contesto in cui il preposto opera",
+      "Obblighi connessi ai contratti di appalto, d’opera e di somministrazione",
+      "Gestione del rischio interferenziale e il DUVRI",
+      "Modalità per sovraintendere e vigilare sulle attività lavorative per garantire l’attuazione delle direttive ricevute",
+      "L’importanza di individuare e segnalare incidenti e infortuni mancati",
+      "Tecniche e strumenti di comunicazione e sensibilizzazione dei lavoratori, in particolare neoassunti e somministrati",
+      "Mansione Docente, AA, AT",
+      "Evacuazione dell’Istituto",
+      "Rischi specifici Istituto",
+      "Valutazioni dei rischi specifici nei laboratori: scientifici, fisica e palestra",
+      "Lavoro di gruppo omogeneo per settore: analisi e revisione del Regolamento di settore",
+      "Progettazione dell’attività pratica e procedure di sicurezza",
+      "Valutazione dei Rischi e Prevenzione dell’attività pratica presa in esame",
+      "Piano di miglioramento e gestione emergenze",
+      "Novità normative",
+    ],
+    durataRighe: ["12 ore (durata minima del modulo per preposti)."],
+    durataSel: -1,
+    monteOre: "12",
+    tutor: true,
+    dataFirma: true,
+  },
 };
+
+/** Vero finché non si è nell'ultima seduta di un corso a più sedute. */
+export function primaDellUltimaSeduta(s: { course_kind?: string | null; sitting?: number | null }): boolean {
+  const def = CORSI[s.course_kind as CorsoKind] as CorsoDef | undefined;
+  return !!def && (s.sitting ?? 1) < def.sedute;
+}
 
 export const nFogli = (kind: CorsoKind) => Math.ceil(CORSI[kind].ore / BLOCCHI_PER_FOGLIO);
 
@@ -187,8 +240,8 @@ export function statoIniziale(p: {
   classi?: readonly (string | null)[] | undefined;
   /** Nomi (maiuscoli) presenti a una sola seduta: vengono segnati con *. */
   asterischi?: readonly string[] | undefined;
-  nSedute?: 1 | 2 | undefined;
-  assenti?: readonly [string, string] | undefined;
+  nSedute?: number | undefined;
+  assenti?: readonly string[] | undefined;
   /** Data di ogni seduta: riempie le ore di quella seduta (4 ore per seduta). Vuoto = ore senza data. */
   dateSedute?: readonly string[] | undefined;
 }): DatiRegistro {
@@ -229,7 +282,7 @@ export function statoIniziale(p: {
     esito: "",
     esitoNomi: "",
     nSedute: p.nSedute ?? 1,
-    assenti: [p.assenti?.[0] ?? "", p.assenti?.[1] ?? ""],
+    assenti: Array.from({ length: p.nSedute ?? 1 }, (_, i) => p.assenti?.[i] ?? ""),
   };
 }
 

@@ -185,7 +185,8 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
 
 /** Pagina A4 con gli argomenti del corso e la durata: ultima pagina del registro. */
 export function PaginaArgomenti({ dati, set, setArgomento }: Props) {
-  const specifico = dati.kind === "specifico";
+  const sceltaDurata = dati.durataRighe.length > 1;
+  const dueColonne = dati.argomenti.length > 15;
   const setDurata = (i: number, v: string) =>
     set({ durataRighe: dati.durataRighe.map((r, k) => (k === i ? v : r)) });
 
@@ -202,7 +203,7 @@ export function PaginaArgomenti({ dati, set, setArgomento }: Props) {
       />
       <Testo label="Testo normativo" value={dati.norma} onChange={(v) => set({ norma: v })} />
       <p className="mt-2 font-bold">Contenuti:</p>
-      <ul className={specifico ? "columns-2 gap-6" : ""}>
+      <ul className={dueColonne ? "columns-2 gap-6" : ""}>
         {dati.argomenti.map((a) => (
           <li key={a.n} className="mb-0.5 flex break-inside-avoid items-start gap-1">
             <input
@@ -237,7 +238,7 @@ export function PaginaArgomenti({ dati, set, setArgomento }: Props) {
         />
         {dati.durataRighe.map((r, i) => (
           <div key={i} className="flex items-center gap-1">
-            {specifico && (
+            {sceltaDurata && (
               <input
                 type="checkbox"
                 aria-label={`Durata: ${r}`}

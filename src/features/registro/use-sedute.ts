@@ -2,31 +2,34 @@
  * File:        use-sedute.ts
  * Percorso:    src/features/registro/use-sedute.ts
  * Ultima mod.: 20/12/2026
- * Scopo:       Corso Specifico a due sedute: trova la prima e la seconda seduta collegate e crea la seconda seduta (nuova sessione con propria mappa aula e presenze).
+ * Scopo:       Corsi a più sedute: trova le sedute collegate e crea la successiva (nuova sessione con propria mappa aula e presenze).
  */
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { CORSI, type CorsoKind } from "./corsi";
 import { generateSessionCode, TITLE_MAX, type Session } from "@/lib/safeboard";
 
-/** Prima seduta e (se esiste) seconda seduta, partendo da una qualunque delle due. Solo per i corsi Specifici. */
+export const ORDINALI = ["prima", "seconda", "terza"] as const;
+export const seduteDelCorso = (kind: string | null | undefined): number => CORSI[kind as CorsoKind]?.sedute ?? 1;
+
+/** Tutte le sedute del corso in ordine, partendo da una qualunque. Solo per i corsi a più sedute. */
 export function useSeduteCollegate(s: Session | null | undefined) {
-  const specifico = s?.course_kind === "specifico";
-  const primaId = !s ? null : s.sitting === 2 ? (s.first_session_id ?? null) : s.id;
+  const multi = seduteDelCorso(s?.course_kind) > 1;
+  const primaId = !s ? null : (s.sitting ?? 1) > 1 ? (s.first_session_id ?? null) : s.id;
   return useQuery({
     queryKey: ["sedute-collegate", primaId],
-    enabled: specifico && !!primaId,
+    enabled: multi && !!primaId,
     queryFn: async () => {
       const { data, error } = await supabase.from("sessions").select("*").or(`id.eq.${primaId},first_session_id.eq.${primaId}`);
       if (error) throw error;
-      const righe = data as Session[];
-      return { prima: righe.find((r) => r.id === primaId) ?? null, seconda: righe.find((r) => r.first_session_id === primaId) ?? null };
+      return (data as Session[]).sort((a, b) => (a.sitting ?? 1) - (b.sitting ?? 1));
     },
   });
 }
 
-/** Crea la seconda seduta: stessa classe, codice corso, anno e tipo, nuovo codice. Restituisce il codice della nuova sessione. */
-export async function creaSecondaSeduta(prima: Session, ownerId: string): Promise<string> {
-  const titolo = (prima.title ? `${prima.title} · seduta 2` : "Seconda seduta").slice(0, TITLE_MAX);
+/** Crea la seduta n: stessa classe, codice corso, anno e tipo, nuovo codice. Restituisce il codice della nuova sessione. */
+export async function creaSeduta(prima: Session, ownerId: string, n: number): Promise<string> {
+  const titolo = (prima.title ? `${prima.title} · seduta ${n}` : `Seduta ${n}`).slice(0, TITLE_MAX);
   for (let i = 0; i < 5; i++) {
     const code = generateSessionCode();
     const { error } = await supabase.from("sessions").insert({
@@ -36,8 +39,8 @@ export async function creaSecondaSeduta(prima: Session, ownerId: string): Promis
       class_name: prima.class_name,
       course_code: prima.course_code,
       school_year: prima.school_year ?? null,
-      course_kind: "specifico",
-      sitting: 2,
+      course_kind: prima.course_kind ?? null,
+      sitting: n,
       first_session_id: prima.id,
     });
     if (!error) return code;

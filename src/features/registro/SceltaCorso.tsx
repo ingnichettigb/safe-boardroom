@@ -41,7 +41,7 @@ export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, kind
           <BookOpen className="h-6 w-6" aria-hidden="true" />
           <div>
             <p className="text-lg font-semibold">{CORSI[kindFisso].scelta}</p>
-            <p className="text-sm text-muted-foreground">{CORSI[kindFisso].dettaglio}{kindFisso === "specifico" ? " · due sedute, ognuna con le sue presenze" : ""}</p>
+            <p className="text-sm text-muted-foreground">{CORSI[kindFisso].dettaglio}{CORSI[kindFisso].sedute > 1 ? ` · ${CORSI[kindFisso].sedute} sedute, ognuna con le sue presenze` : ""}</p>
             <p className="mt-1 text-xs text-muted-foreground">Dichiarato alla creazione della sessione.</p>
           </div>
         </div>
