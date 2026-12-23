@@ -1,15 +1,21 @@
+/* ==========================================================================
+ * Titolo:         StudenteTest.tsx
+ * Revisione:      02
+ * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Percorso:       src/features/test/StudenteTest.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Telefono dell'alunno: ingresso e test.
+ * Modifiche:      Ingresso senza scelta del banco, tramite ModuloIdentita.
+ * ========================================================================== */
 /** Telefono dell'alunno: presenza se manca il banco, poi il test. Il risultato non viene mostrato. */
-import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import { useSessionByCode } from "@/hooks/use-session-data";
-import { StudentePresenze } from "@/features/presenze/StudentePresenze";
 import { useAttendanceToken } from "@/features/presenze/use-presenze";
 import { formatClock } from "@/lib/safeboard";
 import { db } from "./db";
-import { dbId } from "./identita/db";
 import { ModuloIdentita } from "./identita/ModuloIdentita";
 import { TEST } from "./index";
 import { ordine } from "./tipi";
@@ -71,15 +77,10 @@ export function StudenteTest({ code }: { code: string }) {
     setBusy(false);
   };
 
-  const identita = useQuery({
-    queryKey: ["test-identificato", s?.id, token],
-    enabled: !!s && !!token,
-    queryFn: async () => {
-      const { data, error } = await dbId().rpc("test_identified", { _session_id: s!.id, _participant_token: token! });
-      if (error) throw error;
-      return data;
-    },
-  });
+  const [entrato, setEntrato] = useState(false);
+  const entra = useCallback(() => {
+    void stato.refetch().then(() => setEntrato(true));
+  }, [stato.refetch]);
 
   // Invio automatico solo se il tempo scade mentre il test è sullo schermo.
   const prima = useRef<number | null>(null);
@@ -106,11 +107,10 @@ export function StudenteTest({ code }: { code: string }) {
     );
   if (!st.is_open || !domande.length)
     return <Shell>Il test non è aperto. Resta su questa pagina.</Shell>;
-  if (!st.seated) return <StudentePresenze code={code} />;
-  if (identita.data !== true)
+  if (!entrato || !st.seated)
     return (
       <Shell>
-        {identita.isPending ? "Preparazione…" : <ModuloIdentita sessionId={s.id} token={token} onFatto={() => void identita.refetch()} />}
+        <ModuloIdentita sessionId={s.id} token={token} seated={st.seated} onFatto={entra} />
       </Shell>
     );
 

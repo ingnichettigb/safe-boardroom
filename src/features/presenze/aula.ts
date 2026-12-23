@@ -1,3 +1,12 @@
+/* ==========================================================================
+ * Titolo:         aula.ts
+ * Revisione:      02
+ * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Percorso:       src/features/presenze/aula.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Regole della mappa aula.
+ * Modifiche:      I codici X... sono mostrati come «Senza banco».
+ * ========================================================================== */
 /** Classroom map rules for the Presenze module. Pure functions only: no React, no network. */
 import { alunniDellaClasse, chiaveNome, type AlunnoClasse } from "@/features/alunni/anagrafica";
 
@@ -52,6 +61,7 @@ export const ALL_SEATS: string[] = ROWS.flatMap((r) => BLOCKS.flatMap((b) => COL
 export const isSeatId = (seat: string) => /^[SCD][1-5][1-3]$/.test(seat);
 
 export function seatLabel(seat: string): string {
+  if (seat.startsWith("X")) return "Senza banco";
   if (!isSeatId(seat)) return seat;
   const block = BLOCKS.find((b) => b.id === seat[0]);
   return `Fila ${seat[1]} · ${block?.label ?? ""} ${seat[2]}`;

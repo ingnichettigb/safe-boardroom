@@ -1,9 +1,19 @@
+/* ==========================================================================
+ * Titolo:         RegiaTest.tsx
+ * Revisione:      02
+ * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Percorso:       src/features/test/RegiaTest.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Pagina del formatore per il test.
+ * Modifiche:      Pulsante e riquadro del QR di emergenza.
+ * ========================================================================== */
 /** Pagina del formatore: corso, apertura, mescola, timer, consegne, punteggi, stampa. */
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { MonitorUp } from "lucide-react";
 import { toast } from "sonner";
+import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -15,6 +25,7 @@ import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { classCourseLabel, formatClock } from "@/lib/safeboard";
 import { db, type Impostazioni } from "./db";
 import { DaControllare } from "./identita/DaControllare";
+import { dbAccesso } from "./identita/db";
 import { TEST } from "./index";
 import { NOME_CORSO, type Kind } from "./tipi";
 import { Riepilogo, SchedeAlunni } from "./stampa";
@@ -86,6 +97,13 @@ export function RegiaTest({ code }: { code: string }) {
       toast.error("Consenti i popup per questo sito.");
   };
 
+  const sos = (test as { emergency_code?: string | null } | null | undefined)?.emergency_code;
+  const emergenza = async () => {
+    const { error } = await dbAccesso().from("course_tests").upsert({ session_id: id, kind, emergency_code: sos ? null : crypto.randomUUID() });
+    if (error) toast.error("Operazione non riuscita");
+    await g.refetch();
+  };
+
   return (
     <>
       <main className="min-h-screen space-y-5 bg-background px-6 py-4 print:hidden">
@@ -107,6 +125,9 @@ export function RegiaTest({ code }: { code: string }) {
           <Button variant="outline" onClick={qr}>
             <MonitorUp className="h-4 w-4" /> Proietta QR
           </Button>
+          <Button variant={sos ? "destructive" : "outline"} disabled={!aperto} onClick={() => void emergenza()}>
+            {sos ? "Chiudi QR emergenza" : "QR emergenza"}
+          </Button>
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={test?.shuffle ?? false} disabled={aperto} onCheckedChange={(v) => void salva({ shuffle: v })} />
             Mescola domande e risposte
@@ -119,6 +140,11 @@ export function RegiaTest({ code }: { code: string }) {
           <Button variant="ghost" disabled={restante === null} onClick={() => void timer(null)}>Togli timer</Button>
           {restante !== null && <b className="text-2xl tabular-nums">{formatClock(restante)}</b>}
         </div>
+        {sos && (
+          <div className="w-fit rounded-xl bg-paper p-4">
+            <QRCodeSVG value={`${window.location.origin}/test/${s.code}?sos=${sos}`} size={240} />
+          </div>
+        )}
         <DaControllare sessionId={id} />
         <p className="text-lg font-semibold">Consegnati {schede.length} / {presenti.length}</p>
         {mancano.length > 0 && <p className="text-sm">Mancano: {mancano.map((p) => p.student_name).join(", ")}</p>}
