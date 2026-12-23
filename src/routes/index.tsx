@@ -103,7 +103,7 @@ function Sessions({ userId }: { userId: string }) {
       throw new Error("Impossibile generare un codice");
     },
     onSuccess: (code) => { qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
-    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso: Base o Specifico." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
+    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -176,7 +176,7 @@ function Sessions({ userId }: { userId: string }) {
                   <input type="radio" name="tipo-corso" className="mt-1" checked={tipoCorso === k} onChange={() => setTipoCorso(k)} required />
                   <span>
                     <span className="block font-semibold">{CORSI[k].scelta}</span>
-                    <span className="block text-xs text-muted-foreground">{k === "base" ? "Una sola sessione · 4 ore" : "Due sedute (due sessioni) · 8 ore"}</span>
+                    <span className="block text-xs text-muted-foreground">{CORSI[k].breve}</span>
                   </span>
                 </label>
               ))}

@@ -2,12 +2,12 @@
  * File:        corsi.ts
  * Percorso:    src/features/registro/corsi.ts
  * Ultima mod.: 20/12/2026
- * Scopo:       Definizione dei corsi (Base e Specifico), stato iniziale modificabile del registro, regole pure.
+ * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione), stato iniziale modificabile del registro, regole pure.
  */
 export const MAX_ALUNNI = 35;
 export const BLOCCHI_PER_FOGLIO = 4;
 
-export type CorsoKind = "base" | "specifico";
+export type CorsoKind = "base" | "specifico" | "evacuazione";
 export type Lezione = "presenza" | "video" | "gruppo" | "pratica";
 
 export const LEZIONI: readonly { id: Lezione; label: string }[] = [
@@ -59,6 +59,10 @@ export type CorsoDef = {
   kind: CorsoKind;
   scelta: string;
   dettaglio: string;
+  /** Riga breve nella scelta del corso, alla creazione della sessione. */
+  breve: string;
+  /** Come il registro chiama chi frequenta. */
+  partecipanti: string;
   etichetta: string;
   sottotitolo: string;
   titoloLato: string;
@@ -79,6 +83,8 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
   base: {
     kind: "base",
     scelta: "Corso base",
+    breve: "Una sola sessione · 4 ore",
+    partecipanti: "alunni",
     dettaglio: "Formazione generale dei lavoratori · 4 ore",
     etichetta: "base",
     sottotitolo: "Formazione Generale di Base Lavoratori",
@@ -104,6 +110,8 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
   specifico: {
     kind: "specifico",
     scelta: "Corso specifico",
+    breve: "Due sedute (due sessioni) · 8 ore",
+    partecipanti: "alunni",
     dettaglio: "Formazione specifica dei lavoratori · 8 ore, rischio medio",
     etichetta: "SPECIFICO",
     sottotitolo: "Formazione Specifica per i Lavoratori",
@@ -133,6 +141,36 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     monteOre: "08",
     tutor: true,
     dataFirma: true,
+  },
+  evacuazione: {
+    kind: "evacuazione",
+    scelta: "Corso evacuazione",
+    breve: "Una sola sessione · 2 ore",
+    partecipanti: "partecipanti",
+    dettaglio: "Formazione all’evacuazione · 2 ore",
+    etichetta: "EVACUAZIONE",
+    sottotitolo: "Formazione evacuazione Lavoratori",
+    titoloLato: "Formazione Evacuazione",
+    norma: "",
+    ore: 2,
+    argomenti: [
+      "Segnale d’allarme dell’Istituto",
+      "I due punti di raccolta dell’Istituto (giardino – cortile)",
+      "Composizione della fila per l’evacuazione (aprifila e chiudifila, distanze ecc.)",
+      "Comportamento di alunni nei vari casi, in fila, con alunni dispersi ecc.",
+      "Comportamento degli alunni nei punti di raccolta",
+      "Compiti del docente",
+      "Compilazione del modulo di evacuazione",
+      "Composizione del kit evacuazione di classe (schema a muro e busta per evacuazione)",
+      "Una prova di evacuazione simulando un incendio con l’uscita seguendo le indicazioni dell’aula in cui si trova la classe",
+      "Una prova di evacuazione simulando un sisma con l’uscita presso il secondo punto di raccolta",
+      "Una prova di evacuazione dalla palestra che normalmente usa la classe",
+    ],
+    durataRighe: ["2 ore per tutti i settori."],
+    durataSel: -1,
+    monteOre: null,
+    tutor: false,
+    dataFirma: false,
   },
 };
 

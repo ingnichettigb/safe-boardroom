@@ -23,7 +23,7 @@ import { RegistroAula } from "./RegistroAula";
 import { RegistroEditor, type DatiAula } from "./RegistroEditor";
 import { VerbaliEditor } from "./VerbaliEditor";
 import { SceltaCorso } from "./SceltaCorso";
-import { statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
+import { CORSI, statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
 import { dataSeduta, righeAssenti, unisciSedute } from "./sedute";
 import { useSeduteCollegate } from "./use-sedute";
@@ -75,7 +75,7 @@ export function RegistroPage({ code }: { code: string }) {
   const questa2 = !!seconda && s.id === seconda.id;
   const hidden = questa2 ? hidden2 : hidden1;
   const people = questa2 ? people2 : people1;
-  const kindFisso: CorsoKind | null = s.course_kind === "base" || s.course_kind === "specifico" ? s.course_kind : null;
+  const kindFisso: CorsoKind | null = s.course_kind && s.course_kind in CORSI ? (s.course_kind as CorsoKind) : null;
 
   const backToRegia = (e: React.MouseEvent) => {
     // Aperto dalla Regia in una scheda propria: chiudendola si torna alla Regia, ancora in funzione.

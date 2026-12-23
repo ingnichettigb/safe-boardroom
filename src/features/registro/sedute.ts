@@ -80,6 +80,7 @@ export const righeAssenti = (nomi: readonly string[]) => nomi.join("\n");
 /** "Specifico · seduta 2", "Base" o vuoto per le sessioni senza tipo: la riga che accompagna classe e codice corso. */
 export function etichettaCorso(s: { course_kind?: string | null; sitting?: number | null }): string {
   if (s.course_kind === "base") return "Base";
+  if (s.course_kind === "evacuazione") return "Evacuazione";
   if (s.course_kind === "specifico") return `Specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
   return "";
 }

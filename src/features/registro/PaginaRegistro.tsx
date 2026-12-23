@@ -7,6 +7,7 @@
 import { Campo, Spunta, Testo } from "./campi";
 import {
   BLOCCHI_PER_FOGLIO,
+  CORSI,
   LEZIONI,
   MAX_ALUNNI,
   nFogli,
@@ -137,6 +138,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
         ? [...b.argomenti, n].sort((x, y) => x - y)
         : b.argomenti.filter((x) => x !== n),
     });
+  const chi = CORSI[dati.kind].partecipanti;
   return (
     <div className="flex h-full min-h-0 flex-col p-[10mm] text-[11px] leading-snug">
       <section aria-label="Ore di lezione" className="flex min-h-0 flex-1 flex-col gap-3">
@@ -216,7 +218,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
               checked={dati.esito === "tutti"}
               onChange={(v) => set({ esito: v ? "tutti" : "" })}
             >
-              Tutti gli alunni hanno superato il test e frequentato le ore minime richieste
+              {chi === "alunni" ? "Tutti gli alunni" : "Tutti i partecipanti"} hanno superato il test e frequentato le ore minime richieste
             </Spunta>
           </div>
           <div className="border-b border-black px-1 py-0.5">
@@ -224,7 +226,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
               checked={dati.esito === "alcuni"}
               onChange={(v) => set({ esito: v ? "alcuni" : "" })}
             >
-              i seguenti alunni non hanno superato il test o non hanno una frequenza minima
+              i seguenti {chi} non hanno superato il test o non hanno una frequenza minima
               richiesta:
             </Spunta>
           </div>

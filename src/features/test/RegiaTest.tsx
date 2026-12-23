@@ -40,7 +40,7 @@ export function RegiaTest({ code }: { code: string }) {
   if (!g.data) return <div className="min-h-screen bg-background" />;
 
   const { test, presenti } = g.data;
-  const kind: Kind = test?.kind ?? (s.course_kind === "specifico" ? "specifico" : "base");
+  const kind: Kind = test?.kind ?? (s.course_kind && s.course_kind in TEST ? (s.course_kind as Kind) : "base");
   const aperto = test?.is_open ?? false;
   const schede = g.data.schede.filter((x) => x.kind === kind);
   const fatte = new Set(schede.map((x) => x.participant_token));
