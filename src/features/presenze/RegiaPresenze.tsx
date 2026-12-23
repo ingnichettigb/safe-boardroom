@@ -18,6 +18,7 @@ import { classCourseLabel } from "@/lib/safeboard";
 import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
 import { AulaMap } from "./AulaMap";
 import { BancoPrevisto } from "./predisposizione/BancoPrevisto";
+import { salvaAssenza } from "./predisposizione/assenze";
 import { bancoPerSpostamento } from "./predisposizione/calcolo";
 import { usePredisposizione } from "./predisposizione/use-predisposizione";
 import { DaControllare } from "@/features/test/identita/DaControllare";
@@ -68,6 +69,8 @@ export function RegiaPresenze({ code }: { code: string }) {
   const people = occupants.data ?? [];
   const bySeat = new Map(people.map((o) => [o.seat_id, o]));
   const taken = people.map((o) => o.seat_id);
+  // Fine lezione: presenze chiuse dopo che qualcuno si è registrato.
+  const chiuso = !current.published && people.length > 0;
   const unlisted = new Set(people.filter((o) => isUnlisted(o.student_name, roster.data)).map((o) => o.id));
   // A room nobody has published yet opens in preparation; afterwards the live map comes first.
   const prep = prepChoice ?? !current.published;
@@ -176,7 +179,7 @@ export function RegiaPresenze({ code }: { code: string }) {
           const ring = dragOver === seat || target ? "ring-3 ring-primary" : "";
           if (!person && previsto)
             return <BancoPrevisto key={previsto.fiscal_code} persona={previsto} banco={seat} sessionId={s.id} dropProps={dropProps} ring={ring}
-              onSposta={target ? () => moving && void move(moving, seat) : undefined} onAltro={() => setAdding(seat)} onChanged={refresh} />;
+              onSposta={target ? () => moving && void move(moving, seat) : undefined} onAltro={() => setAdding(seat)} onChanged={refresh} chiuso={chiuso} />;
           if (!person)
             return (
               <div {...dropProps} className={`grid min-h-20 w-full place-items-stretch rounded-md border-2 border-dashed border-border ${ring}`}>
@@ -206,7 +209,15 @@ export function RegiaPresenze({ code }: { code: string }) {
           <div className="mt-6">
             <h2 className="mb-2 text-sm font-semibold">Senza banco: {piano.senzaBanco.length}</h2>
             <ul className="flex flex-wrap gap-2">
-              {piano.senzaBanco.map((p) => <li key={p.fiscal_code} className="rounded-md border-2 border-sky-500 bg-sky-200 px-2 py-1 text-xs font-semibold uppercase text-sky-950">{p.last_name} {p.first_name}</li>)}
+              {piano.senzaBanco.map((p) => (
+                <li key={p.fiscal_code}>
+                  <button type="button" title={p.absent ? "Annulla assenza" : "Segna assente"}
+                    onClick={async () => { await salvaAssenza(s.id, p.fiscal_code, !p.absent); await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] }); }}
+                    className={`rounded-md border-2 px-2 py-1 text-xs font-semibold uppercase ${chiuso || p.absent ? "border-red-600 bg-red-200 text-red-950" : "border-sky-500 bg-sky-200 text-sky-950"}`}>
+                    {p.last_name} {p.first_name}{chiuso || p.absent ? " (assente)" : ""}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
         )}

@@ -2,7 +2,7 @@
 import { chiaveNome, chiaveTesto } from "@/features/alunni/anagrafica";
 import { visibleSeats, type Occupant } from "../aula";
 
-export type Previsto = { fiscal_code: string; last_name: string; first_name: string; class_name: string };
+export type Previsto = { fiscal_code: string; last_name: string; first_name: string; class_name: string; absent?: boolean };
 type Presente = Pick<Occupant, "id" | "seat_id" | "student_name" | "student_class" | "created_at">;
 /** `elenco` dice se gli iscritti sono cambiati: in quel caso si ridispone da capo. */
 export type Memoria = { elenco: string; posti: ReadonlyMap<string, string> };
