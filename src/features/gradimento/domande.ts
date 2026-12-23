@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         domande.ts
- * Revisione:      02
- * Data revisione: 23/12/2026 21:36
+ * Revisione:      03
+ * Data revisione: 23/12/2026 21:44
  * Percorso:       src/features/gradimento/domande.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Testi di serie del questionario e regole pure.
- * Modifiche:      Domande variabili tramite Foglio.
+ * Modifiche:      Diciture dei voti 1-3 e sottodomanda per ogni domanda (facoltative).
+ *                 Precedente: Domande variabili tramite Foglio.
  * ========================================================================== */
 export const SCALA = [
   { voto: 1, faccina: "🤯", testo: "No!" },
@@ -71,7 +72,7 @@ export const MOTIVO_MAX = 500;
 export const serveMotivo = (voto: number | null | undefined) => voto === 1 || voto === 2;
 
 export type Foglio = {
-  domande: readonly { titolo: string; testo: string; massimo: string }[];
+  domande: readonly { titolo: string; testo: string; massimo: string; etichette?: string[]; perche?: string }[];
   finale: string;
   risposte: Record<Finale, string>;
 };

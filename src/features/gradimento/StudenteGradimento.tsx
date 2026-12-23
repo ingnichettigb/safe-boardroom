@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         StudenteGradimento.tsx
- * Revisione:      02
- * Data revisione: 23/12/2026 21:36
+ * Revisione:      03
+ * Data revisione: 23/12/2026 21:44
  * Percorso:       src/features/gradimento/StudenteGradimento.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Telefono dell'alunno: questionario di gradimento.
- * Modifiche:      Domande della versione pubblicata.
+ * Modifiche:      Diciture dei voti e sottodomanda della versione pubblicata.
+ *                 Precedente: Domande della versione pubblicata.
  * ========================================================================== */
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
@@ -142,7 +143,7 @@ export function StudenteGradimento({ code }: { code: string }) {
                   onClick={() => setVoti((x) => { const y = [...x]; y[i] = v.voto; return y; })}
                 >
                   <span className="block text-2xl">{v.faccina}</span>
-                  <span className="text-xs">{v.voto === 4 ? q.massimo : v.testo}</span>
+                  <span className="text-xs">{v.voto === 4 ? q.massimo : q.etichette?.[v.voto - 1] || v.testo}</span>
                 </button>
               ))}
             </div>
@@ -152,7 +153,7 @@ export function StudenteGradimento({ code }: { code: string }) {
                 rows={2}
                 maxLength={MOTIVO_MAX}
                 aria-label={`Motivazione domanda ${n}`}
-                placeholder="Perché? (obbligatorio)"
+                placeholder={q.perche || "Perché? (obbligatorio)"}
                 value={motivi[n] ?? ""}
                 onChange={(e) => setMotivi((m) => ({ ...m, [n]: e.target.value }))}
               />
