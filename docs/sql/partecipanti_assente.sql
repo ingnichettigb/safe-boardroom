@@ -1,0 +1,11 @@
+-- ============================================================================
+-- File:            partecipanti_assente.sql
+-- Progetto:        SafeBoard (repo ingnichettigb/safe-boardroom)
+-- Percorso:        docs/sql/partecipanti_assente.sql  (copia di archivio nel repo)
+-- Dove eseguirlo:  editor SQL di Lovable Cloud, dopo partecipanti.sql
+-- Versione:        1.0
+-- Ultima modifica: 23/12/2026
+-- Origine:         ricavato dalle definizioni reali del database il 23/12/2026
+-- Scopo:           assenza segnata a mano dal formatore (colonna session_participants.absent)
+-- ============================================================================
+ALTER TABLE public.session_participants ADD COLUMN IF NOT EXISTS absent boolean NOT NULL DEFAULT false;

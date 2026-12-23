@@ -1,10 +1,8 @@
 /** Partecipanti previsti di una sessione (tabella di docs/sql/partecipanti.sql). */
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Partecipante = { session_id: string; student_id: string | null; last_name: string; first_name: string; class_name: string; fiscal_code: string; absent?: boolean };
-type Db = { public: { Tables: { session_participants: { Row: Partecipante; Insert: Partecipante; Update: Partial<Partecipante>; Relationships: [] } }; Views: Record<never, never>; Functions: Record<never, never> } };
-const tabella = () => (supabase as unknown as SupabaseClient<Db>).from("session_participants");
+const tabella = () => supabase.from("session_participants");
 
 export async function leggiPartecipanti(sessionId: string): Promise<Partecipante[]> {
   const tutti: Partecipante[] = [];

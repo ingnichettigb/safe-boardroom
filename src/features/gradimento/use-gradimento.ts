@@ -1,11 +1,11 @@
 /**
  * File:        use-gradimento.ts
  * Percorso:    src/features/gradimento/use-gradimento.ts
- * Ultima mod.: 22/12/2026
+ * Ultima mod.: 23/12/2026
  * Scopo:       Letture dal database del gradimento.
  */
 import { useQuery } from "@tanstack/react-query";
-import { db } from "./db";
+import { db, type Motivi } from "./db";
 
 export function useStato(sessionId: string | undefined, token: string | undefined) {
   return useQuery({
@@ -39,7 +39,8 @@ export function useGradimento(sessionId: string | undefined) {
         db()
           .from("satisfaction_responses")
           .select("id, participant_token, answers, reasons, questions_answer")
-          .eq("session_id", sessionId!),
+          .eq("session_id", sessionId!)
+          .overrideTypes<Motivi[]>(),
         db()
           .from("attendance_seats")
           .select("seat_id, participant_token, student_name")

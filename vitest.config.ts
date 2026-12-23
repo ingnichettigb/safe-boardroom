@@ -4,6 +4,8 @@ import path from "node:path";
 
 export default defineConfig({
   plugins: [react()],
+  // Solo per i test: le dipendenze possono stare fuori dalla cartella del progetto (es. file "?url" di pdfjs-dist).
+  server: { fs: { strict: false } },
   test: {
     environment: "jsdom",
     globals: true,

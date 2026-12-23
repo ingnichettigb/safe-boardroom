@@ -39,7 +39,7 @@ export function ModuloIdentita({ sessionId, token, onFatto }: { sessionId: strin
     const { data, error } = await dbId().rpc("identify_test", {
       _session_id: sessionId, _participant_token: token,
       _last: p.last_name, _first: p.first_name, _class: p.class_name,
-      _cf: completo ? p.fiscal_code : "", _place: completo ? p.birth_place : "", _date: completo ? p.birth_date : null, _note: note,
+      _cf: completo ? p.fiscal_code : "", _place: completo ? p.birth_place : "", _date: (completo ? p.birth_date : null) as string, _note: note, // senza dati completi la data è null
     });
     setBusy(false);
     if (error) return setMessaggio("Invio non riuscito: riprova o avvisa il formatore.");

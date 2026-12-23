@@ -63,7 +63,11 @@ export function RegiaTest({ code }: { code: string }) {
     void salva({ is_open: !aperto });
   };
   const timer = async (m: number | null) => {
-    const { error } = await db().rpc("set_test_timer", { _session_id: id, _minutes: m });
+    const { error } = await db().rpc("set_test_timer", {
+      _session_id: id,
+      // null azzera il timer: i tipi generati non lo prevedono, la funzione sì.
+      _minutes: m as number,
+    });
     if (error) toast.error("Timer non impostato");
     await g.refetch();
   };

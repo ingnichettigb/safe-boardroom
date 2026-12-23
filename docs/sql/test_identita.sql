@@ -1,4 +1,7 @@
 -- Dati anagrafici nel test. Eseguire UNA volta nell'editor SQL, insieme alla pubblicazione del codice.
+-- Revisione 02 (23/12/2026): allineato al database. identify_test e accept_identity ripiegano sull'ultimo
+-- anno scolastico in anagrafica (accept_identity anche sulla data della sessione, anno da settembre);
+-- accept_identity aggiorna anche il nome nel banco (attendance_seats.student_name).
 BEGIN;
 CREATE TABLE public.test_identities (
   session_id uuid NOT NULL REFERENCES public.sessions(id) ON DELETE CASCADE,
@@ -48,6 +51,7 @@ BEGIN
   SELECT status INTO nota FROM public.test_identities WHERE session_id = _session_id AND participant_token = _participant_token;
   IF FOUND THEN RETURN nota; END IF;
   nota := '';
+  s.school_year := COALESCE(s.school_year, (SELECT max(school_year) FROM public.students WHERE owner_id = s.owner_id));
 
   -- stesso nome (anche invertito) e stessa classe; "doc" vale per ogni classe di concorso
   SELECT count(*) INTO n FROM public.students x
@@ -90,6 +94,8 @@ BEGIN
   SELECT * INTO i FROM public.test_identities WHERE session_id = _session_id AND participant_token = _participant_token;
   IF NOT FOUND THEN RAISE EXCEPTION 'NOT_FOUND'; END IF;
   IF cf !~ '^[A-Z0-9]{16}$' THEN RAISE EXCEPTION 'INVALID_CF'; END IF;
+  s.school_year := COALESCE(s.school_year, (SELECT max(school_year) FROM public.students WHERE owner_id = s.owner_id),
+    to_char(s.created_at - interval '8 months', 'YYYY') || '/' || to_char(s.created_at + interval '4 months', 'YYYY'));
   sid := i.student_id;
   IF sid IS NULL THEN
     -- nuovo: si aggiunge in anagrafica; un codice fiscale già presente non viene sovrascritto
@@ -100,6 +106,8 @@ BEGIN
   END IF;
   UPDATE public.test_identities SET last_name = upper(btrim(_last)), first_name = upper(btrim(_first)), class_name = btrim(_class),
     fiscal_code = cf, birth_place = btrim(COALESCE(_place,'')), birth_date = _date, student_id = sid, status = 'ok'
+    WHERE session_id = _session_id AND participant_token = _participant_token;
+  UPDATE public.attendance_seats SET student_name = upper(btrim(_last) || ' ' || btrim(_first))
     WHERE session_id = _session_id AND participant_token = _participant_token;
   UPDATE public.course_test_responses SET student_name = upper(btrim(_last) || ' ' || btrim(_first))
     WHERE session_id = _session_id AND participant_token = _participant_token;

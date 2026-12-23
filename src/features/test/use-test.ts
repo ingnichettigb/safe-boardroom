@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNow } from "@/hooks/use-now";
-import { db } from "./db";
+import { db, type Impostazioni, type Scheda, type StatoTest } from "./db";
 
 /** Stato letto dal server, con lo scarto tra orologio del server e del dispositivo. */
 export function useStato(sessionId: string | undefined, token: string | undefined) {
@@ -9,10 +9,9 @@ export function useStato(sessionId: string | undefined, token: string | undefine
     enabled: !!sessionId && !!token,
     refetchInterval: 3000,
     queryFn: async () => {
-      const { data, error } = await db().rpc("test_status", {
-        _session_id: sessionId!,
-        _participant_token: token!,
-      });
+      const { data, error } = await db()
+        .rpc("test_status", { _session_id: sessionId!, _participant_token: token! })
+        .overrideTypes<StatoTest[], { merge: false }>();
       if (error) throw error;
       const r = data[0];
       return r ? { ...r, scarto: Date.parse(r.server_now) - Date.now() } : null;
@@ -34,8 +33,8 @@ export function useTest(sessionId: string | undefined) {
     refetchInterval: 3000,
     queryFn: async () => {
       const [t, r, p] = await Promise.all([
-        db().from("course_tests").select("*").eq("session_id", sessionId!).maybeSingle(),
-        db().from("course_test_responses").select("*").eq("session_id", sessionId!).order("student_name"),
+        db().from("course_tests").select("*").eq("session_id", sessionId!).maybeSingle().overrideTypes<Impostazioni, { merge: false }>(),
+        db().from("course_test_responses").select("*").eq("session_id", sessionId!).order("student_name").overrideTypes<Scheda[], { merge: false }>(),
         db()
           .from("attendance_seats")
           .select("seat_id, participant_token, student_name")

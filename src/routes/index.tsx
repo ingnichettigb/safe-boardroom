@@ -25,7 +25,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { CLASS_MAX, COURSE_CODE_MAX, classCourseLabel, cleanClassCourse, generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
 import { passiPrimaDiEliminare } from "@/lib/blocco-eliminazione";
 import { downloadSessionJson } from "@/lib/session-json";
-import { db } from "@/features/gradimento/db";
+import { db, type Motivi } from "@/features/gradimento/db";
 import { annoPredefinito, normalizzaAnno } from "@/features/alunni/anagrafica";
 import { CORSI, type CorsoKind } from "@/features/registro/corsi";
 import { etichettaCorso } from "@/features/registro/sedute";
@@ -128,7 +128,7 @@ function Sessions({ userId }: { userId: string }) {
       s.school_year
         ? leggiTutti(s.school_year).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: [], error }))
         : Promise.resolve({ data: [], error: null }),
-      db().from("satisfaction_responses").select("id, answers, reasons, questions_answer").eq("session_id", s.id).limit(1000),
+      db().from("satisfaction_responses").select("id, answers, reasons, questions_answer").eq("session_id", s.id).limit(1000).overrideTypes<Motivi[]>(),
     ]);
     setSaving(null);
     if (posts.error || signs.error || authors.error || seats.error || room.error || students.error || grad.error) { toast.error("Salvataggio non riuscito: riprova."); return; }

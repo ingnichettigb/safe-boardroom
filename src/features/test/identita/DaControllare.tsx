@@ -29,7 +29,7 @@ function Scheda({ x, onFatto }: { x: Identita; onFatto: () => void }) {
   const accetta = async () => {
     const { error } = await dbId().rpc("accept_identity", {
       _session_id: x.session_id, _participant_token: x.participant_token,
-      _last: p.last_name, _first: p.first_name, _class: p.class_name, _cf: p.fiscal_code.toUpperCase(), _place: p.birth_place, _date: p.birth_date || null,
+      _last: p.last_name, _first: p.first_name, _class: p.class_name, _cf: p.fiscal_code.toUpperCase(), _place: p.birth_place, _date: (p.birth_date || null) as string, // senza data si invia null: i tipi generati non lo prevedono
     });
     if (error) toast.error(error.message.includes("CF") ? "Codice fiscale non valido." : "Non salvato: controlla i dati.");
     else toast.success(x.student_id ? "Dati accettati." : "Accettato e aggiunto in anagrafica.");

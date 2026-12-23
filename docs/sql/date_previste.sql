@@ -1,0 +1,12 @@
+-- ============================================================================
+-- File:            date_previste.sql
+-- Progetto:        SafeBoard (repo ingnichettigb/safe-boardroom)
+-- Percorso:        docs/sql/date_previste.sql  (copia di archivio nel repo)
+-- Dove eseguirlo:  editor SQL di Lovable Cloud, una sola volta
+-- Versione:        1.0
+-- Ultima modifica: 23/12/2026
+-- Origine:         ricavato dalle definizioni reali del database il 23/12/2026
+-- Scopo:           date previste delle sedute di un corso (colonna sessions.planned_dates, una voce per seduta)
+-- ============================================================================
+-- Nessun vincolo e nessuna policy nuova: la colonna segue le regole già presenti su sessions.
+ALTER TABLE public.sessions ADD COLUMN IF NOT EXISTS planned_dates text[];
