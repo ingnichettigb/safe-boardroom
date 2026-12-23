@@ -26,7 +26,7 @@ import { SceltaCorso } from "./SceltaCorso";
 import { CORSI, statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
 import { dataSeduta, righeAssenti, unisciPresenze } from "./sedute";
-import { seduteDelCorso, useSeduteCollegate } from "./use-sedute";
+import { ORDINALI, seduteDelCorso, useSeduteCollegate } from "./use-sedute";
 import { statoInizialeVerbali, type DatiVerbali } from "./verbali";
 
 type Vista = "scelta" | "registro" | "verbali" | "aula";
@@ -77,6 +77,11 @@ export function RegistroPage({ code }: { code: string }) {
   const hidden = nascosti[questa] ?? [];
   const people = presenze[questa] ?? [];
   const kindFisso: CorsoKind | null = s.course_kind && s.course_kind in CORSI ? (s.course_kind as CorsoKind) : null;
+
+  // I Verbali contano i presenti della seduta aperta: vanno fatti dall'ultima.
+  const nSeduteCorso = seduteDelCorso(s.course_kind);
+  const verbaliDallaSedutaSbagliata = nSeduteCorso > 1 && (s.sitting ?? 1) < nSeduteCorso;
+  const avvisoVerbali = `Sei nella ${ORDINALI[(s.sitting ?? 1) - 1]} seduta. Apri i Verbali dalla ${ORDINALI[nSeduteCorso - 1]}: il conteggio dei presenti si riferisce alla seduta aperta.`;
 
   const backToRegia = (e: React.MouseEvent) => {
     // Aperto dalla Regia in una scheda propria: chiudendola si torna alla Regia, ancora in funzione.
@@ -144,6 +149,7 @@ export function RegistroPage({ code }: { code: string }) {
     setVista("registro");
   };
   const apriVerbali = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
+    if (verbaliDallaSedutaSbagliata && !window.confirm(`${avvisoVerbali}\n\nVuoi aprirli lo stesso da questa seduta?`)) return;
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
     setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: sessionDateLabel(s.created_at), iscritti: p.iscritti, presenti: people.filter((o) => !o.student_class || stessaClasse(o.student_class, p.cc.class_name)).length }));
@@ -182,6 +188,11 @@ export function RegistroPage({ code }: { code: string }) {
           {collegate.length > 1 ? `Registrati: ${presenze.map((p, k) => `seduta ${k + 1} → ${p.length}`).join(", ")}` : `Alunni registrati: ${people.length}`}
         </p>
       </header>
+      {nSeduteCorso > 1 && (
+        <p role="note" className={`mx-auto mt-4 max-w-3xl rounded-xl border-2 p-4 font-semibold ${verbaliDallaSedutaSbagliata ? "border-warning text-warning" : "border-border"}`}>
+          {verbaliDallaSedutaSbagliata ? `Promemoria: ${avvisoVerbali}` : "Sei nell’ultima seduta: è quella giusta per i Verbali."}
+        </p>
+      )}
       <SceltaCorso kindFisso={kindFisso} classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} annoIniziale={s.school_year ?? annoPredefinito()} onAvanti={apri} onVerbali={apriVerbali} onAula={() => setVista("aula")} />
       <Dialog open={!!bozza} onOpenChange={(o) => { if (!o) finalizza(false); }}>
         <DialogContent className="sm:max-w-md">
