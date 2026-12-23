@@ -1,9 +1,12 @@
-/**
- * File:        RegiaGradimento.tsx
- * Percorso:    src/features/gradimento/RegiaGradimento.tsx
- * Ultima mod.: 22/12/2026
- * Scopo:       Pagina del formatore: apertura, proiezione QR, contatore protetto, chi manca, risultati, autore, stampa.
- */
+/* ==========================================================================
+ * Titolo:         RegiaGradimento.tsx
+ * Revisione:      02
+ * Data revisione: 23/12/2026 21:36
+ * Percorso:       src/features/gradimento/RegiaGradimento.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Regia del gradimento.
+ * Modifiche:      Testi della versione pubblicata e pulsante Modifica domande.
+ * ========================================================================== */
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +27,7 @@ import { db } from "./db";
 import { useAutori, useGradimento } from "./use-gradimento";
 import { formattaMedia, ordinaSchede, riepilogo } from "./domande";
 import { Schede, Sintesi } from "./pagine";
+import { useFoglio } from "./use-foglio";
 
 export function RegiaGradimento({ code }: { code: string }) {
   const { user, loading } = useAuth();
@@ -38,6 +42,7 @@ export function RegiaGradimento({ code }: { code: string }) {
   const [mostra, setMostra] = useState(false);
   const autori = useAutori(id, mostra);
   const [conSchede, setConSchede] = useState(false);
+  const foglio = useFoglio(id, g.data?.aperto);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
 
@@ -65,12 +70,13 @@ export function RegiaGradimento({ code }: { code: string }) {
   const primaSeduta = primaDellUltimaSeduta(s);
   const fatte = new Set(schede.map((x) => x.participant_token));
   const mancano = presenti.filter((p) => !fatte.has(p.participant_token));
-  const r = riepilogo(schede);
+  const r = riepilogo(schede, foglio);
   const info = {
     code: s.code,
     classe: classCourseLabel(s),
     data: new Date(s.created_at).toLocaleDateString("it-IT"),
     presenti: presenti.length,
+    foglio,
   };
   const aggiorna = () => qc.invalidateQueries({ queryKey: ["gradimento", s.id] });
 
@@ -127,6 +133,9 @@ export function RegiaGradimento({ code }: { code: string }) {
               Stampa sintesi e schede
             </Button>
           </div>
+          <Button variant="outline" asChild>
+            <a href="/gestione-test?g=1" target="_blank" rel="noopener">Modifica domande</a>
+          </Button>
         </header>
         {primaSeduta && (
           <p className="mt-3 font-semibold text-warning">

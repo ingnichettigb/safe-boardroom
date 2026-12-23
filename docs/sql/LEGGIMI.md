@@ -53,6 +53,7 @@ che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indi
 
 | 11 | `registro_argomenti.sql` | argomenti aggiuntivi privati del Registro: `course_extra_topics` | base |
 | 12 | `codici_corso.sql` | sigle e numerazione: `course_types`, `course_editions` | `corso_preposti.sql` |
+| 15 | `gradimento_gestione.sql` | domande del gradimento modificabili | `gradimento.sql`, `test_gestione.sql` |
 
 ### 3. Script che non fanno parte della ricostruzione
 

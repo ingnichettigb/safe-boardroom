@@ -1,9 +1,12 @@
-/**
- * File:        domande.ts
- * Percorso:    src/features/gradimento/domande.ts
- * Ultima mod.: 22/12/2026
- * Scopo:       Testi del questionario e regole pure (controlli prima dell'invio, medie).
- */
+/* ==========================================================================
+ * Titolo:         domande.ts
+ * Revisione:      02
+ * Data revisione: 23/12/2026 21:36
+ * Percorso:       src/features/gradimento/domande.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Testi di serie del questionario e regole pure.
+ * Modifiche:      Domande variabili tramite Foglio.
+ * ========================================================================== */
 export const SCALA = [
   { voto: 1, faccina: "🤯", testo: "No!" },
   { voto: 2, faccina: "😑", testo: "Così così" },
@@ -67,15 +70,27 @@ export const MOTIVO_MAX = 500;
 
 export const serveMotivo = (voto: number | null | undefined) => voto === 1 || voto === 2;
 
+export type Foglio = {
+  domande: readonly { titolo: string; testo: string; massimo: string }[];
+  finale: string;
+  risposte: Record<Finale, string>;
+};
+export const DI_SERIE: Foglio = {
+  domande: DOMANDE,
+  finale: DOMANDA_FINALE,
+  risposte: { si: FINALI[0].testo, no: FINALI[1].testo, nessuna: FINALI[2].testo },
+};
+
 export type Mancanza = { ancora: string; messaggio: string };
 /** Tutto ciò che manca, nell'ordine in cui compare sullo schermo. */
 export function mancanze(
   voti: readonly (number | null)[],
   motivi: Record<string, string>,
   finale: Finale | null,
+  domande: Foglio["domande"] = DOMANDE,
 ): Mancanza[] {
   const out: Mancanza[] = [];
-  DOMANDE.forEach((_, i) => {
+  domande.forEach((_, i) => {
     const n = i + 1;
     if (!voti[i]) out.push({ ancora: `d${n}`, messaggio: `Manca il voto alla domanda ${n}` });
     else if (serveMotivo(voti[i]) && !motivi[n]?.trim())
@@ -96,12 +111,12 @@ export type Scheda = {
 export const ordinaSchede = <T extends { id: string }>(s: readonly T[]): T[] =>
   [...s].sort((a, b) => a.id.localeCompare(b.id));
 
-export function riepilogo(schede: readonly Scheda[]) {
+export function riepilogo(schede: readonly Scheda[], foglio: Foglio = DI_SERIE) {
   const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
   return {
     compilate: schede.length,
     mediaGenerale: media(schede.flatMap((s) => s.answers)),
-    domande: DOMANDE.map((q, i) => ({
+    domande: foglio.domande.map((q, i) => ({
       n: i + 1,
       titolo: q.titolo,
       media: media(schede.map((s) => s.answers[i]!)),
@@ -111,6 +126,7 @@ export function riepilogo(schede: readonly Scheda[]) {
     })),
     finale: FINALI.map((f) => ({
       ...f,
+      testo: foglio.risposte[f.valore],
       totale: schede.filter((s) => s.questions_answer === f.valore).length,
     })),
   };

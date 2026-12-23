@@ -1,12 +1,12 @@
 /* ==========================================================================
  * Titolo:         GestioneTest.tsx
- * Revisione:      02
- * Data revisione: 23/12/2026 21:30
+ * Revisione:      03
+ * Data revisione: 23/12/2026 21:36
  * Percorso:       src/features/test/gestione/GestioneTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Descrizione:    Pagina del formatore: domande, risposte, esatta, pubblicazione, Excel.
- * Modifiche:      Pulsante Chiudi (avvisa se la bozza non è salvata).
- *                 Precedente: Prima emissione.
+ * Descrizione:    Pagina del formatore: test e accesso al gradimento.
+ * Modifiche:      Voce Gradimento nel menu.
+ *                 Precedente: Pulsante Chiudi (avvisa se la bozza non è salvata).
  * ========================================================================== */
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -18,6 +18,7 @@ import { dbAccesso } from "../identita/db";
 import { TEST } from "../index";
 import { NOME_CORSO, type Kind } from "../tipi";
 import { esporta, importa, type Voce } from "./excel";
+import { GestioneGradimento } from "./GestioneGradimento";
 
 const CORSI = Object.keys(NOME_CORSO) as Kind[];
 
@@ -27,6 +28,7 @@ export function GestioneTest() {
   const [voci, setVoci] = useState<Voce[] | null>(null);
   const [quante, setQuante] = useState("");
   const [modificato, setModificato] = useState(false);
+  const [gradimento, setGradimento] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("g"));
 
   useEffect(() => {
     if (!user) return;
@@ -79,14 +81,25 @@ export function GestioneTest() {
     if (window.confirm(`Sostituire la bozza con ${nuove.length} domande del file?`)) cambia(nuove);
   };
 
+  if (gradimento)
+    return (
+      <GestioneGradimento userId={user.id} onTest={() => setGradimento(false)}
+        onChiudi={() => { window.close(); window.setTimeout(() => window.location.assign("/"), 300); }} />
+    );
+
   return (
     <main className="min-h-screen bg-background px-6 py-4">
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-background py-3">
         <Button variant="outline" onClick={chiudi}>← Chiudi</Button>
         <h1 className="text-xl font-bold">Gestione test</h1>
         <select aria-label="Corso" className="rounded-md border bg-card p-2" value={kind}
-          onChange={(e) => { if (!modificato || window.confirm("Lasciare senza salvare?")) setKind(e.target.value as Kind); }}>
+          onChange={(e) => {
+            if (modificato && !window.confirm("Lasciare senza salvare?")) return;
+            if (e.target.value === "gradimento") { setModificato(false); setGradimento(true); }
+            else setKind(e.target.value as Kind);
+          }}>
           {CORSI.map((k) => <option key={k} value={k}>{NOME_CORSO[k]}</option>)}
+          <option value="gradimento">Gradimento</option>
         </select>
         <label className="text-sm">Domande da estrarre
           <Input type="number" min={1} className="ml-2 inline-block w-24" placeholder="tutte" value={quante} onChange={(e) => { setQuante(e.target.value); setModificato(true); }} />

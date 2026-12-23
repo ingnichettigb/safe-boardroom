@@ -1,11 +1,15 @@
-/**
- * File:        pagine.tsx
- * Percorso:    src/features/gradimento/pagine.tsx
- * Ultima mod.: 22/12/2026
- * Scopo:       Pagine stampabili del gradimento, senza nomi (Registro e stampa dalla Regia).
- */
+/* ==========================================================================
+ * Titolo:         pagine.tsx
+ * Revisione:      02
+ * Data revisione: 23/12/2026 21:36
+ * Percorso:       src/features/gradimento/pagine.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Pagine stampabili del gradimento.
+ * Modifiche:      Testi della versione della seduta.
+ * ========================================================================== */
 import {
-  DOMANDA_FINALE,
+  DI_SERIE,
+  type Foglio,
   formattaMedia,
   ordinaSchede,
   riepilogo,
@@ -13,6 +17,7 @@ import {
   type Scheda,
 } from "./domande";
 import { useGradimento } from "./use-gradimento";
+import { useFoglio } from "./use-foglio";
 
 export type SceltaStampa = "no" | "sintesi" | "schede";
 export type Intestazione = {
@@ -20,6 +25,7 @@ export type Intestazione = {
   classe?: string | undefined;
   data: string;
   presenti: number;
+  foglio?: Foglio | undefined;
 };
 
 function Testata({ i, titolo }: { i: Intestazione; titolo: string }) {
@@ -32,7 +38,7 @@ function Testata({ i, titolo }: { i: Intestazione; titolo: string }) {
 }
 
 export function Sintesi({ i, schede }: { i: Intestazione; schede: readonly Scheda[] }) {
-  const r = riepilogo(schede);
+  const r = riepilogo(schede, i.foglio);
   return (
     <section className="bg-white p-[10mm] text-[11px] text-black">
       <Testata i={i} titolo="Test di gradimento: sintesi" />
@@ -60,7 +66,7 @@ export function Sintesi({ i, schede }: { i: Intestazione; schede: readonly Sched
           ))}
         </tbody>
       </table>
-      <p className="mt-4 font-semibold">{DOMANDA_FINALE}</p>
+      <p className="mt-4 font-semibold">{(i.foglio ?? DI_SERIE).finale}</p>
       <p>{r.finale.map((f) => `${f.testo}: ${f.totale}`).join(" · ")}</p>
       {r.domande.some((d) => d.motivi.length) && (
         <h2 className="mt-4 font-bold">Motivazioni dei voti 1 e 2</h2>
@@ -113,8 +119,9 @@ export function usePagineGradimento(
   scelta: SceltaStampa,
 ) {
   const g = useGradimento(sessionId);
-  if (scelta === "no" || !g.data?.schede.length) return [];
-  const i = { ...info, presenti: g.data.presenti.length };
+  const foglio = useFoglio(sessionId);
+  if (scelta === "no" || !foglio || !g.data?.schede.length) return [];
+  const i = { ...info, presenti: g.data.presenti.length, foglio };
   return [
     {
       chiave: "grad-sintesi",
