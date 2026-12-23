@@ -35,6 +35,11 @@ function Scheda({ x, onFatto }: { x: Identita; onFatto: () => void }) {
     else toast.success(x.student_id ? "Dati accettati." : "Accettato e aggiunto in anagrafica.");
     onFatto();
   };
+  const rifiuta = async () => {
+    if (!window.confirm("Rifiutare questi dati? Non saranno aggiunti in anagrafica; la presenza resta.")) return;
+    const { error } = await dbId().from("test_identities").delete().eq("session_id", x.session_id).eq("participant_token", x.participant_token);
+    if (error) toast.error("Non rifiutato: riprova."); else onFatto();
+  };
   return (
     <div className="mt-3 border-t pt-3">
       <p className="text-sm font-semibold">{x.note || "Non presente in anagrafica"}</p>
@@ -47,6 +52,7 @@ function Scheda({ x, onFatto }: { x: Identita; onFatto: () => void }) {
         ))}
       </div>
       <Button className="mt-2" size="sm" onClick={() => void accetta()}>Accetta</Button>
+      <Button className="ml-2 mt-2" size="sm" variant="outline" onClick={() => void rifiuta()}>Rifiuta</Button>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { CalendarPlus, Loader2, Repeat } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { copiaPartecipanti } from "@/features/partecipanti/dati/db";
 import type { Session } from "@/lib/safeboard";
 import { creaSeduta, ORDINALI, seduteDelCorso, useSeduteCollegate } from "./use-sedute";
 
@@ -33,6 +34,7 @@ export function SecondaSeduta({ s, userId }: { s: Session; userId: string }) {
     setBusy(true);
     try {
       const code = await creaSeduta(prima, userId, nuova);
+      await copiaPartecipanti(prima.id, code).catch(() => toast.error("Seduta creata, ma i partecipanti non sono stati copiati."));
       void qc.invalidateQueries({ queryKey: ["sedute-collegate"] });
       setAperto(false);
       toast.success(`Seduta ${nuova} creata: ${code}.`);

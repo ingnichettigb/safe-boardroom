@@ -4,6 +4,8 @@
  * Ultima modifica: 2026-12-22
  * Modifica: il gradimento (senza nomi) entra in Salva sessione
  */
+import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
+import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -118,7 +120,7 @@ function Sessions({ userId }: { userId: string }) {
       supabase.from("attendance_rooms").select("hidden_seats, published").eq("session_id", s.id).maybeSingle(),
       // Anagrafica dell'anno scolastico: nel file entrano solo i presenti abbinati (codice fiscale, nascita, sesso, classe per l'attestato).
       s.school_year
-        ? supabase.from("students").select("last_name, first_name, class_name, school_year, fiscal_code, birth_date, birth_place, sex, school").eq("school_year", s.school_year).limit(5000)
+        ? leggiTutti(s.school_year).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: [], error }))
         : Promise.resolve({ data: [], error: null }),
       db().from("satisfaction_responses").select("id, answers, reasons, questions_answer").eq("session_id", s.id).limit(1000),
     ]);
@@ -197,6 +199,7 @@ function Sessions({ userId }: { userId: string }) {
               </Link>
               <div className="flex flex-wrap gap-2 border-t px-5 py-3">
                 <Button variant="outline" size="sm" disabled={saving === s.id} onClick={() => { void save(s); }}><Download className="h-4 w-4" /> Salva sessione</Button>
+                <Partecipanti sessionId={s.id} anno={s.school_year} size="sm" />
                 <Button variant="outline" size="sm" className="text-destructive" disabled={setTrashed.isPending} onClick={() => setTrashed.mutate({ s, trash: true })}><Trash2 className="h-4 w-4" /> Cancella sessione</Button>
               </div>
             </li>

@@ -4,6 +4,7 @@
  * Ultima mod.: 22/12/2026
  * Scopo:       Pagina Registro (solo formatore): tipo di corso dalla sessione, Specifico su due sedute collegate, anteprima modificabile delle pagine A4 e PDF; fascicolo Verbali; accesso alla mappa aula.
  */
+import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -103,7 +104,7 @@ export function RegistroPage({ code }: { code: string }) {
     // Anagrafica caricata da Excel (solo tua): i presenti trovati prendono il nome ufficiale COGNOME NOME.
     const nomiSedute = presenze.map((p) => sortOccupantsByName(p).map((o) => o.student_name));
     let classeAnagrafica: { class_name: string; last_name: string; first_name: string }[] = [];
-    const roster = await supabase.from("students").select("class_name, last_name, first_name").eq("school_year", anno).limit(1000);
+    const roster = await leggiTutti(anno).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: [], error }));
     if (roster.error) {
       toast.error("Anagrafica alunni non disponibile: uso i nomi scritti dagli alunni.");
     } else {

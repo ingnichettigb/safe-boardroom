@@ -15,7 +15,9 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
 import { classCourseLabel } from "@/lib/safeboard";
+import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
 import { AulaMap } from "./AulaMap";
+import { DaControllare } from "@/features/test/identita/DaControllare";
 import {
   arrivalLabel,
   canMoveSeat,
@@ -110,6 +112,7 @@ export function RegiaPresenze({ code }: { code: string }) {
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold" aria-live="polite">Presenti: {people.length} / {visibleSeats(hidden).length}</p>
           {unlisted.size > 0 && <p className="flex items-center gap-1 rounded-md border border-warning px-2 py-1 text-sm font-semibold text-warning"><TriangleAlert className="h-4 w-4" aria-hidden="true" /> {UNLISTED_LABEL}: {unlisted.size}</p>}
+          <Partecipanti sessionId={s.id} anno={s.school_year} />
           <Button variant={prep ? "default" : "outline"} aria-pressed={prep} onClick={() => { setPrepChoice(!prep); setMoving(null); }}>
             <Eye className="h-4 w-4" /> Preparazione Aula
           </Button>
@@ -121,6 +124,7 @@ export function RegiaPresenze({ code }: { code: string }) {
       </header>
 
       <section className="mx-auto max-w-6xl px-6 py-6">
+        <div className="mb-4"><DaControllare sessionId={s.id} /></div>
         <p className="mb-6 text-sm text-muted-foreground">
           {prep
             ? <>Tocca l'<b className="text-foreground">occhio</b> per nascondere i banchi che in aula non ci sono: gli alunni vedranno solo quelli rimasti. Poi premi <b className="text-foreground">Pubblica</b>.</>

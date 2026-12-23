@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
 import { AulaMap } from "./AulaMap";
+import { CompletaDati } from "./identita/CompletaDati";
+import { segnaNonInElenco } from "./identita/nonInElenco";
 import { canPickSeat, claimErrorMessage, cleanStudentName, NAME_MAX, seatLabel } from "./aula";
 import { useAttendanceToken, useRoom, useSeatStatus } from "./use-presenze";
 
@@ -48,6 +50,7 @@ export function StudentePresenze({ code }: { code: string }) {
           <h2 className="mt-3 text-2xl font-bold">Presenza registrata</h2>
           <p className="mt-1 text-muted-foreground">Il tuo banco: <b className="text-foreground">{seatLabel(mine)}</b></p>
         </div>
+        <CompletaDati sessionId={s.id} token={token} />
         <AulaMap className="mt-6" renderSeat={(seat) =>
           hidden.includes(seat) ? <div className="h-11" /> :
           <div aria-label={seat === mine ? "Il tuo banco" : undefined} className={`grid h-11 place-items-center rounded-md border ${seat === mine ? "border-success bg-success text-success-foreground" : "border-border bg-muted/40"}`}>{seat === mine && <Check className="h-5 w-5" />}</div>} />
@@ -66,6 +69,7 @@ export function StudentePresenze({ code }: { code: string }) {
     if (!selected) { setError("Tocca il banco in cui sei seduto."); return; }
     setBusy(true); setError("");
     const { error: err } = await supabase.rpc("claim_attendance_seat", { _session_id: s.id, _participant_token: token, _seat_id: selected, _student_name: fullName, _confirm_unlisted: confirmUnlisted });
+    if (!err && confirmUnlisted) segnaNonInElenco(s.id);
     await status.refetch();
     setBusy(false);
     if (!err) { setUnlisted(null); return; }
