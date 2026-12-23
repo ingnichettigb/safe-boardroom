@@ -17,6 +17,9 @@ import { Logo } from "@/components/Logo";
 import { classCourseLabel } from "@/lib/safeboard";
 import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
 import { AulaMap } from "./AulaMap";
+import { BancoPrevisto } from "./predisposizione/BancoPrevisto";
+import { bancoPerSpostamento } from "./predisposizione/calcolo";
+import { usePredisposizione } from "./predisposizione/use-predisposizione";
 import { DaControllare } from "@/features/test/identita/DaControllare";
 import {
   arrivalLabel,
@@ -49,6 +52,7 @@ export function RegiaPresenze({ code }: { code: string }) {
   const [adding, setAdding] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
+  const piano = usePredisposizione(owner ? s?.id : undefined, occupants.data, room.data?.hidden_seats);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!user || !s || s.owner_id !== user.id)
@@ -57,7 +61,7 @@ export function RegiaPresenze({ code }: { code: string }) {
         <div><p className="text-lg">Sessione non disponibile o accesso richiesto.</p><Link to="/" className="mt-4 inline-block text-primary underline">Vai alla regia</Link></div>
       </main>
     );
-  if (room.isPending || occupants.isPending) return <div className="min-h-screen bg-background" />;
+  if (room.isPending || occupants.isPending || piano.caricamento) return <div className="min-h-screen bg-background" />;
 
   const current: Room = room.data ?? { hidden_seats: [], published: false };
   const hidden = current.hidden_seats;
@@ -76,7 +80,18 @@ export function RegiaPresenze({ code }: { code: string }) {
     if (error) toast.error("Aula non salvata");
     refresh();
   };
-  const toggleSeat = (seat: string) => {
+  const toggleSeat = async (seat: string) => {
+    const person = bySeat.get(seat);
+    if (person && !hidden.includes(seat)) {
+      // Banco occupato: l'alunno si sposta (stessa riga, resta collegato al suo telefono), poi il banco si spegne.
+      const to = bancoPerSpostamento(seat, hidden, taken, new Set(piano.previsti.keys()));
+      if (!to) { toast.error("Aula piena: non ci sono banchi dove spostare l'alunno."); return; }
+      const { error } = await supabase.rpc("move_attendance_seat", { _session_id: s.id, _from: seat, _to: to });
+      if (error) { toast.error("Spostamento non riuscito: il banco resta acceso."); refresh(); return; }
+      toast.success(`${person.student_name} spostato in ${seatLabel(to)}`);
+      await saveRoom({ ...current, hidden_seats: [...hidden, seat] });
+      return;
+    }
     const next = toggleHidden(hidden, seat, taken);
     if (!next) { toast.error("Questo banco è occupato: sposta o libera l'alunno prima di nasconderlo."); return; }
     void saveRoom({ ...current, hidden_seats: next });
@@ -110,7 +125,11 @@ export function RegiaPresenze({ code }: { code: string }) {
           <p className="truncate text-sm text-muted-foreground">Presenze{classCourseLabel(s) ? ` · ${classCourseLabel(s)}` : ""}{s.title ? ` · ${s.title}` : ""}</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-3">
-          <p className="text-sm font-semibold" aria-live="polite">Presenti: {people.length} / {visibleSeats(hidden).length}</p>
+          <p className="flex flex-wrap gap-x-4 text-sm font-semibold" aria-live="polite">
+            {piano.contatori.iscritti
+              ? <><span>Iscritti: {piano.contatori.iscritti}</span><span>Presenti: {piano.contatori.presenti}</span><span>Assenti: {piano.contatori.assenti}</span><span>Aggiunti: {piano.contatori.aggiunti}</span></>
+              : <span>Presenti: {people.length} / {visibleSeats(hidden).length}</span>}
+          </p>
           {unlisted.size > 0 && <p className="flex items-center gap-1 rounded-md border border-warning px-2 py-1 text-sm font-semibold text-warning"><TriangleAlert className="h-4 w-4" aria-hidden="true" /> {UNLISTED_LABEL}: {unlisted.size}</p>}
           <Partecipanti sessionId={s.id} anno={s.school_year} />
           <Button variant={prep ? "default" : "outline"} aria-pressed={prep} onClick={() => { setPrepChoice(!prep); setMoving(null); }}>
@@ -132,15 +151,19 @@ export function RegiaPresenze({ code }: { code: string }) {
               ? <span className="font-semibold text-primary">Scegli il banco dove spostare {movingPerson.student_name}. <button type="button" className="underline" onClick={() => setMoving(null)}>Annulla</button></span>
               : <>Clicca un <b className="text-foreground">banco vuoto</b> per aggiungere un alunno; clicca un alunno per scrivere una <b className="text-foreground">nota</b>; <b className="text-foreground">trascinalo</b> su un altro banco per spostarlo (su un banco occupato i due si scambiano). Nomi e note li vedi solo tu.</>}
         </p>
+        {piano.errore && <p role="alert" className="mb-4 text-sm font-semibold text-warning">Elenco dei partecipanti non caricato: la mappa mostra solo i presenti.</p>}
+        {piano.doppioni.size > 0 && <p role="alert" className="mb-4 text-sm font-semibold text-warning">Lo stesso iscritto risulta registrato due volte. Libera il banco aggiunto a mano (di solito quello con l'arrivo precedente) e tieni quello fatto col telefono.</p>}
         <AulaMap renderSeat={(seat) => {
           const person = bySeat.get(seat);
           const isHidden = hidden.includes(seat);
+          const previsto = piano.previsti.get(seat);
           if (prep)
             return (
-              <button type="button" aria-pressed={!isHidden} aria-label={`${isHidden ? "Mostra" : "Nascondi"} banco ${seatLabel(seat)}`} onClick={() => toggleSeat(seat)}
+              <button type="button" aria-pressed={!isHidden} aria-label={`${isHidden ? "Mostra" : "Nascondi"} banco ${seatLabel(seat)}`} onClick={() => void toggleSeat(seat)}
                 className={`flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-md border-2 p-1 text-xs ${isHidden ? "border-dashed border-border text-muted-foreground opacity-50" : "border-foreground/60 bg-card"}`}>
                 {isHidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 {person && <span className="line-clamp-2 break-words font-semibold">{person.student_name}</span>}
+                {previsto && <span className="line-clamp-2 break-words rounded bg-sky-200 px-1 font-semibold uppercase text-sky-950">{previsto.last_name} {previsto.first_name}</span>}
               </button>
             );
           if (isHidden) return <div className="min-h-20" />;
@@ -151,6 +174,9 @@ export function RegiaPresenze({ code }: { code: string }) {
             onDrop: (e: React.DragEvent) => { e.preventDefault(); const from = e.dataTransfer.getData("text/plain"); if (from) void move(from, seat); },
           };
           const ring = dragOver === seat || target ? "ring-3 ring-primary" : "";
+          if (!person && previsto)
+            return <BancoPrevisto key={previsto.fiscal_code} persona={previsto} banco={seat} sessionId={s.id} dropProps={dropProps} ring={ring}
+              onSposta={target ? () => moving && void move(moving, seat) : undefined} onAltro={() => setAdding(seat)} onChanged={refresh} />;
           if (!person)
             return (
               <div {...dropProps} className={`grid min-h-20 w-full place-items-stretch rounded-md border-2 border-dashed border-border ${ring}`}>
@@ -160,20 +186,30 @@ export function RegiaPresenze({ code }: { code: string }) {
               </div>
             );
           const out = unlisted.has(person.id);
+          const tag = piano.doppioni.has(person.id) ? "Doppione" : piano.aggiunti.has(person.id) ? "Recupero / Aggiunto" : "";
           const act = () => { if (moving) { if (target) void move(moving, seat); else setMoving(null); } else setOpen(person); };
           return (
-            <div role="button" tabIndex={0} draggable aria-label={`${person.student_name}, ${seatLabel(seat)}, arrivo ${arrivalLabel(person.created_at)}${out ? `, ${UNLISTED_LABEL.toLowerCase()}` : ""}${person.note ? `, nota: ${person.note}` : ""}`}
+            <div role="button" tabIndex={0} draggable aria-label={`${person.student_name}, ${seatLabel(seat)}, arrivo ${arrivalLabel(person.created_at)}${out ? `, ${UNLISTED_LABEL.toLowerCase()}` : ""}${tag ? `, ${tag}` : ""}${person.note ? `, nota: ${person.note}` : ""}`}
               onDragStart={(e) => { e.dataTransfer.setData("text/plain", seat); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDragOver(null)}
               onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }} {...dropProps}
-              className={`flex min-h-20 w-full cursor-grab flex-col rounded-md border-2 ${out ? "border-warning" : "border-success"} bg-card p-1.5 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
+              className={`flex min-h-20 w-full cursor-grab flex-col rounded-md border-2 ${out ? "border-warning" : "border-success"} bg-success text-success-foreground p-1.5 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
               <span className="line-clamp-2 break-words text-xs font-semibold leading-tight sm:text-sm">{person.student_name}</span>
-              {out && <span className="mt-0.5 flex items-center gap-1 text-[11px] font-bold uppercase leading-tight text-warning"><TriangleAlert className="h-3 w-3 shrink-0" aria-hidden="true" /> {UNLISTED_LABEL}</span>}
-              {person.student_class && <span className="text-[11px] font-semibold leading-tight text-primary">{person.student_class}</span>}
-              <span className="mt-0.5 text-[11px] leading-tight tabular-nums text-muted-foreground">{arrivalLabel(person.created_at, true)}</span>
-              {person.note && <span className="mt-1 line-clamp-3 break-words text-[11px] leading-tight text-warning">{person.note}</span>}
+              {tag && <span className="mt-0.5 text-[11px] font-bold leading-tight">{tag}</span>}
+              {out && <span className="mt-0.5 flex items-center gap-1 rounded bg-card px-1 text-[11px] font-bold uppercase leading-tight text-warning"><TriangleAlert className="h-3 w-3 shrink-0" aria-hidden="true" /> {UNLISTED_LABEL}</span>}
+              {person.student_class && <span className="text-[11px] font-semibold leading-tight">{person.student_class}</span>}
+              <span className="mt-0.5 text-[11px] leading-tight tabular-nums">{arrivalLabel(person.created_at, true)}</span>
+              {person.note && <span className="mt-1 line-clamp-3 break-words rounded bg-card px-1 text-[11px] leading-tight text-warning">{person.note}</span>}
             </div>
           );
         }} />
+        {piano.senzaBanco.length > 0 && (
+          <div className="mt-6">
+            <h2 className="mb-2 text-sm font-semibold">Senza banco: {piano.senzaBanco.length}</h2>
+            <ul className="flex flex-wrap gap-2">
+              {piano.senzaBanco.map((p) => <li key={p.fiscal_code} className="rounded-md border-2 border-sky-500 bg-sky-200 px-2 py-1 text-xs font-semibold uppercase text-sky-950">{p.last_name} {p.first_name}</li>)}
+            </ul>
+          </div>
+        )}
       </section>
 
       {adding && <AddDialog key={adding} seat={adding} sessionId={s.id} classeIniziale={s.class_name ?? ""} onClose={() => setAdding(null)} onChanged={refresh} />}
@@ -250,7 +286,7 @@ function AddDialog({ seat, sessionId, classeIniziale, onClose, onChanged }: { se
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Aggiungi alunno</DialogTitle>
-          <DialogDescription>{seatLabel(seat)} · comparirà come se si fosse registrato col QR</DialogDescription>
+          <DialogDescription>{seatLabel(seat)} · non è collegato a un telefono, quindi non potrà compilare test e gradimento</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
