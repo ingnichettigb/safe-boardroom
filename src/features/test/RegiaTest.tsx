@@ -39,9 +39,10 @@ export function RegiaTest({ code }: { code: string }) {
   if (g.isError && !g.data) return <p className="p-8">Test non disponibile: esegui docs/sql/test.sql.</p>;
   if (!g.data) return <div className="min-h-screen bg-background" />;
 
-  const { test, schede, presenti } = g.data;
+  const { test, presenti } = g.data;
   const kind: Kind = test?.kind ?? (s.course_kind === "specifico" ? "specifico" : "base");
   const aperto = test?.is_open ?? false;
+  const schede = g.data.schede.filter((x) => x.kind === kind);
   const fatte = new Set(schede.map((x) => x.participant_token));
   const mancano = presenti.filter((p) => !fatte.has(p.participant_token));
   const info = `${s.code} · ${classCourseLabel(s) ?? ""} · ${new Date(s.created_at).toLocaleDateString("it-IT")}`;
@@ -89,10 +90,10 @@ export function RegiaTest({ code }: { code: string }) {
             aria-label="Test da proporre"
             className="rounded-md border bg-card p-2"
             value={kind}
-            disabled={aperto || schede.length > 0}
-            onChange={(e) => void salva({ kind: e.target.value as Kind })}
+            disabled={aperto}
+            onChange={(e) => void salva({ kind: e.target.value as Kind, timer_ends_at: null })}
           >
-            {(["base", "specifico"] as const).map((k) => (
+            {(["base", "specifico", "evacuazione"] as const).map((k) => (
               <option key={k} value={k}>{NOME_CORSO[k]}</option>
             ))}
           </select>

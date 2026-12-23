@@ -31,7 +31,7 @@ export function QrTest({ code }: { code: string }) {
       </div>
       <p className="font-display text-5xl font-bold tracking-[0.3em]">{code}</p>
       <p className="text-2xl font-semibold">
-        {g?.test?.is_open ? `Consegnati: ${g.schede.length} / ${g.presenti.length}` : "Test non ancora aperto"}
+        {g?.test?.is_open ? `Consegnati: ${g.schede.filter((x) => x.kind === g.test?.kind).length} / ${g.presenti.length}` : "Test non ancora aperto"}
       </p>
     </main>
   );

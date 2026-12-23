@@ -25,6 +25,13 @@ export function StudenteTest({ code }: { code: string }) {
   const restante = useRestante(st?.timer_ends_at, st?.scarto);
   const domande = st?.kind ? TEST[st.kind] : [];
 
+  // Se il formatore passa a un altro test, si riparte da un foglio vuoto.
+  useEffect(() => {
+    setScelte({});
+    setDaCompletare(false);
+    setErrore("");
+  }, [st?.kind]);
+
   const invia = async (scaduto = false) => {
     if (!s || !token || !st?.kind) return;
     const risposte = domande.map((_, i) => scelte[i] ?? 0);
