@@ -3,13 +3,14 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { annoPredefinito } from "@/features/alunni/anagrafica";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { CorsoKind } from "@/features/registro/corsi";
 
 type Sigla = { code: string; name: string; kind: CorsoKind | null; last_edition: number };
-type Edizione = { code: string; edition: number; class_name: string | null; school_year: string | null };
+type Edizione = { code: string; edition: number; full_code: string; class_name: string | null; school_year: string | null };
 // Da togliere quando Lovable rigenera i tipi con le due nuove tabelle.
 const db = () => supabase as unknown as SupabaseClient;
 const campo = "h-9 w-full rounded-md border bg-background px-3 text-sm";
@@ -22,13 +23,14 @@ export function SceltaSigla({ kind, value, onChange }: { kind: CorsoKind | null;
     return data as Sigla[];
   } });
   const usati = useQuery({ queryKey: ["course-editions", sigle.dataUpdatedAt], enabled: !!sigle.data, queryFn: async () => {
-    const { data, error } = await db().from("course_editions").select("code, edition, class_name, school_year").order("created_at", { ascending: false }).limit(200);
+    const { data, error } = await db().from("course_editions").select("code, edition, full_code, class_name, school_year").order("created_at", { ascending: false }).limit(200);
     if (error) throw error;
     return data as Edizione[];
   } });
   // Finché lo script SQL non è stato eseguito resta il campo libero.
   if (!sigle.data) return <Input aria-label="Codice corso" placeholder="Codice corso" value={value} onChange={(e) => onChange(e.target.value)} maxLength={40} required />;
-  const scelta = sigle.data.find((s) => s.code === value && (!s.kind || s.kind === kind));
+  const scelta = sigle.data.find((s) => s.code === value && s.kind === kind);
+  const aa = annoPredefinito().slice(2, 4);
 
   const aggiungi = async () => {
     const code = nuova.code.trim().toUpperCase();
@@ -48,9 +50,9 @@ export function SceltaSigla({ kind, value, onChange }: { kind: CorsoKind | null;
     <div className="space-y-2 sm:col-span-2">
       <select aria-label="Sigla del corso" className={campo} value={scelta?.code ?? ""} onChange={(e) => onChange(e.target.value)} required>
         <option value="">Sigla del corso (scegli prima il tipo)</option>
-        {kind && sigle.data.filter((s) => !s.kind || s.kind === kind).map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}
+        {kind && sigle.data.filter((s) => s.kind === kind).map((s) => <option key={s.code} value={s.code}>{s.code} · {s.name}</option>)}
       </select>
-      {scelta && <p className="text-sm">Sarà assegnato <b>{scelta.code}_S{scelta.last_edition + 1}</b></p>}
+      {scelta && <p className="text-sm">Sarà assegnato <b>{aa}_{scelta.code}_S{scelta.last_edition + 1}</b></p>}
       <details className="text-sm">
         <summary className="cursor-pointer">Gestisci sigle e codici usati</summary>
         <div className="mt-2 flex gap-2">
@@ -66,7 +68,7 @@ export function SceltaSigla({ kind, value, onChange }: { kind: CorsoKind | null;
           </label>
         ))}
         <p className="mt-3 font-medium">Codici assegnati</p>
-        {usati.data?.map((u) => <p key={`${u.code}${u.edition}`}>{u.code}_S{u.edition} · {u.class_name} · {u.school_year}</p>)}
+        {usati.data?.map((u) => <p key={`${u.code}${u.edition}`}>{u.full_code} · {u.class_name} · {u.school_year}</p>)}
       </details>
     </div>
   );

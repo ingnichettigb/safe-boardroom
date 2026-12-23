@@ -1,7 +1,7 @@
 /**
  * File:        registro.ts
  * Percorso:    src/features/registro/registro.ts
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 23/12/2026
  * Scopo:       Funzioni pure del modulo Registro (ordinamento alfabetico, data sessione, stili di stampa).
  */
 import type { Occupant } from "@/features/presenze/aula";
@@ -16,8 +16,8 @@ export function sortOccupantsByName(occupants: readonly Occupant[]): Occupant[] 
 /** Codice del registro: codice sessione e codice corso separati da "#" (es. XCPQ68#25-014). */
 export function codiceRegistro(codiceSessione: string, codiceCorso: string): string {
   const corso = codiceCorso.trim();
-  // Codice progressivo (es. FSLP08_S2): è già univoco, si stampa da solo.
-  if (/^[A-Z0-9]+_S\d+$/.test(corso)) return corso;
+  // Codice progressivo (es. 26_FSLP08_S2): è già univoco, si stampa da solo.
+  if (/^(\d{2}_)?[A-Z0-9]+_S\d+$/.test(corso)) return corso;
   return `${codiceSessione.trim()}#${corso}`;
 }
 
