@@ -6,10 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { chiaveTesto } from "@/features/alunni/anagrafica";
+import { annoPredefinito, chiaveTesto } from "@/features/alunni/anagrafica";
+import { aBlocchi, type AlunnoRiga } from "@/features/alunni/importa";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
+import { supabase } from "@/integrations/supabase/client";
 import { aggiungiPartecipanti, leggiPartecipanti, togliPartecipante } from "../dati/db";
 import { leggiElenco } from "../excel/leggiElenco";
+import { IncollaExcel } from "../incolla/IncollaExcel";
 
 type Persona = { id?: string; last_name: string; first_name: string; class_name: string; fiscal_code: string };
 
@@ -53,6 +56,34 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
     toast.success(`${r.alunni.length} dal file${fuori ? `, ${fuori} non in anagrafica` : ""}${r.errori.length ? `, ${r.errori.length} righe scartate (righe ${r.errori.map((e) => e.riga).slice(0, 10).join(", ")})` : ""}.`);
   });
 
+  /** Salva i nomi incollati nell'anagrafica dell'anno (servono luogo e data di nascita) e li mette tra i partecipanti. */
+  const daIncolla = async (alunni: AlunnoRiga[]) => {
+    setBusy(true);
+    let riuscito = false;
+    try {
+      const annoUsato = anno ?? persone[0]?.school_year ?? annoPredefinito();
+      const prima = new Map((await leggiTutti(annoUsato)).map((a) => [a.fiscal_code, a]));
+      // I campi lasciati vuoti non cancellano quelli già in anagrafica.
+      const righe = alunni.map((a) => {
+        const p = prima.get(a.fiscal_code);
+        return { ...a, birth_place: a.birth_place ?? p?.birth_place ?? null, birth_date: a.birth_date ?? p?.birth_date ?? null, school: a.school ?? p?.school ?? null };
+      });
+      for (const blocco of aBlocchi(righe)) {
+        const { error } = await supabase.rpc("import_students", { _school_year: annoUsato, _rows: blocco });
+        if (error) throw error;
+      }
+      const ids = new Map((await leggiTutti(annoUsato)).map((a) => [a.fiscal_code, a.id]));
+      await aggiungi(righe.map((a) => ({ ...a, id: ids.get(a.fiscal_code) })));
+      riuscito = true;
+      toast.success(`${righe.length} nomi aggiunti e salvati in anagrafica ${annoUsato}.`);
+    } catch {
+      toast.error("Nomi non aggiunti: riprova.");
+    }
+    await qc.invalidateQueries({ predicate: (q) => /^(alunni|partecipanti)/.test(String(q.queryKey[0])) });
+    setBusy(false);
+    return riuscito;
+  };
+
   return (
     <>
       <Button variant="outline" size={size} onClick={() => setAperto(true)}><Users className="h-4 w-4" /> Partecipanti</Button>
@@ -60,7 +91,7 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Partecipanti previsti: {lista.length}</DialogTitle>
-            <DialogDescription>Aggiungi una o più classi, singoli nomi o un file Excel.</DialogDescription>
+            <DialogDescription>Aggiungi una o più classi, singoli nomi, un file Excel o righe incollate.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-3">
             <select aria-label="Aggiungi classe" className="h-10 rounded-md border border-input bg-background px-2 text-sm" value="" disabled={busy}
@@ -71,6 +102,7 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
             <Button variant="outline" disabled={busy || anagrafica.isPending} onClick={() => file.current?.click()}><FileSpreadsheet className="h-4 w-4" /> Aggiungi nomi da file Excel</Button>
             <input ref={file} type="file" accept=".xls,.xlsx" className="sr-only" aria-label="File Excel dei partecipanti" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void daExcel(f); }} />
           </div>
+          <IncollaExcel disabled={busy || anagrafica.isPending} onAggiungi={daIncolla} />
           <Input aria-label="Cerca un nome" placeholder="Cerca un nome da aggiungere" value={cerca} onChange={(e) => setCerca(e.target.value)} />
           {trovati.map((a) => (
             <button key={a.id} type="button" disabled={busy} className="rounded-md border px-3 py-1 text-left text-sm hover:bg-accent" onClick={() => { setCerca(""); void esegui(() => aggiungi([a])); }}>
