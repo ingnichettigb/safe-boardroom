@@ -15,7 +15,7 @@ import {
   sessionDateLabel,
   sortOccupantsByName,
 } from "@/features/registro/registro";
-import { CORSI, rimuoviArgomentoExtra, statoIniziale } from "@/features/registro/corsi";
+import { CORSI, oreDaIntervallo, rimuoviArgomentoExtra, statoIniziale } from "@/features/registro/corsi";
 import { PaginaOre } from "@/features/registro/PaginaRegistro";
 
 const occ = (id: string, student_name: string): Occupant => ({
@@ -112,5 +112,20 @@ describe("argomenti aggiuntivi del registro", () => {
   it("non rimuove gli argomenti standard", () => {
     const d = statoIniziale({ kind: "base", classe: "4C", codice: "ABC123", data: "", nomi: [] });
     expect(rimuoviArgomentoExtra(d, 1)).toBe(d);
+  });
+});
+
+describe("orari ufficiali", () => {
+  it("divide l'orario in ore da 60 minuti e scarta quelli non validi", () => {
+    expect(oreDaIntervallo("08:30-10:00")).toEqual([
+      { dalle: "08:30", alle: "09:30" },
+      { dalle: "09:30", alle: "10:00" },
+    ]);
+    for (const x of ["", "08:00-", "12:00-08:00", "08:00-13:00"]) expect(oreDaIntervallo(x)).toEqual([]);
+  });
+  it("compila le ore di ogni seduta", () => {
+    const d = statoIniziale({ kind: "specifico", classe: "4C", codice: "X", data: "", nomi: [], orariSedute: ["08:00-12:00", "14:00-18:00"] });
+    expect(d.blocchi[3]).toMatchObject({ dalle: "11:00", alle: "12:00" });
+    expect(d.blocchi[4]).toMatchObject({ dalle: "14:00", alle: "15:00" });
   });
 });

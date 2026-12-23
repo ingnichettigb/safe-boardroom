@@ -230,6 +230,26 @@ export function primaDellUltimaSeduta(s: { course_kind?: string | null; sitting?
 
 export const nFogli = (kind: CorsoKind) => Math.ceil(CORSI[kind].ore / BLOCCHI_PER_FOGLIO);
 
+const minuti = (ora: string) => {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(ora);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const orologio = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** Divide un orario "HH:MM-HH:MM" in ore da 60 minuti; vuoto se manca, è incompleto o supera le 4 ore. */
+export function oreDaIntervallo(intervallo: string): { dalle: string; alle: string }[] {
+  const [a = "", b = ""] = intervallo.split("-");
+  const inizio = minuti(a);
+  const fine = minuti(b);
+  if (inizio === null || fine === null || fine <= inizio || fine - inizio > BLOCCHI_PER_FOGLIO * 60) return [];
+  return Array.from({ length: Math.ceil((fine - inizio) / 60) }, (_, k) => ({
+    dalle: orologio(inizio + k * 60),
+    alle: orologio(Math.min(inizio + k * 60 + 60, fine)),
+  }));
+}
+/** Scritto ma inutilizzabile (lasciarlo vuoto è permesso). */
+export const orarioNonValido = (intervallo: string) => intervallo !== "" && oreDaIntervallo(intervallo).length === 0;
+
 /** Stato di partenza del registro: tutto precompilato e modificabile prima di creare il PDF. */
 /** classi: classe di ciascun nome (stesso ordine di nomi); null o uguale alla classe del corso = classe del corso. */
 export function statoIniziale(p: {
@@ -246,10 +266,17 @@ export function statoIniziale(p: {
   assenti?: readonly string[] | undefined;
   /** Data di ogni seduta: riempie le ore di quella seduta (4 ore per seduta). Vuoto = ore senza data. */
   dateSedute?: readonly string[] | undefined;
+  /** Orario ufficiale di ogni seduta ("HH:MM-HH:MM"). */
+  orariSedute?: readonly string[] | undefined;
 }): DatiRegistro {
   const def = CORSI[p.kind];
-  // Data e ore delle lezioni restano vuote: le scrive il formatore, se vuole.
-  const blocchi: Blocco[] = Array.from({ length: def.ore }, (_, i) => ({ data: p.dateSedute?.[Math.floor(i / BLOCCHI_PER_FOGLIO)] ?? "", dalle: "", alle: "", lezioni: ["presenza"], argomenti: [], test: false }));
+  // Le ore vengono dagli orari ufficiali, se salvati; il resto lo scrive il formatore.
+  const ore = (p.orariSedute ?? []).map(oreDaIntervallo);
+  const blocchi: Blocco[] = Array.from({ length: def.ore }, (_, i) => {
+    const seduta = Math.floor(i / BLOCCHI_PER_FOGLIO);
+    const slot = ore[seduta]?.[i % BLOCCHI_PER_FOGLIO];
+    return { data: p.dateSedute?.[seduta] ?? "", dalle: slot?.dalle ?? "", alle: slot?.alle ?? "", lezioni: ["presenza"], argomenti: [], test: false };
+  });
   const stella = new Set(p.asterischi ?? []);
   return {
     kind: p.kind,

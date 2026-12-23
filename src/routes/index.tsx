@@ -1,8 +1,8 @@
 /**
  * File: index.tsx
  * Percorso: src/routes/index.tsx
- * Ultima modifica: 2026-12-22
- * Modifica: il gradimento (senza nomi) entra in Salva sessione
+ * Ultima modifica: 2026-12-23
+ * Modifica: orari ufficiali alla creazione della sessione
  */
 import { SceltaSigla } from "@/features/codici/SceltaSigla";
 import { seduteDelCorso } from "@/features/registro/use-sedute";
@@ -28,7 +28,7 @@ import { passiPrimaDiEliminare } from "@/lib/blocco-eliminazione";
 import { downloadSessionJson } from "@/lib/session-json";
 import { db, type Motivi } from "@/features/gradimento/db";
 import { annoPredefinito, normalizzaAnno } from "@/features/alunni/anagrafica";
-import { CORSI, type CorsoKind } from "@/features/registro/corsi";
+import { CORSI, orarioNonValido, type CorsoKind } from "@/features/registro/corsi";
 import { etichettaCorso } from "@/features/registro/sedute";
 
 export const Route = createFileRoute("/")({
@@ -88,6 +88,7 @@ function Sessions({ userId }: { userId: string }) {
   const [annoScolastico, setAnnoScolastico] = useState(annoPredefinito());
   const [tipoCorso, setTipoCorso] = useState<CorsoKind | null>(null);
   const [datePreviste, setDatePreviste] = useState<string[]>([]);
+  const [orariPrevisti, setOrariPrevisti] = useState<string[]>([]);
   const list = useQuery({
     queryKey: ["my-sessions", userId],
     queryFn: async () => {
@@ -101,18 +102,19 @@ function Sessions({ userId }: { userId: string }) {
       const cc = cleanClassCourse(classe, codiceCorso);
       if (!cc) throw new Error("CLASS_COURSE_REQUIRED");
       if (!tipoCorso) throw new Error("COURSE_KIND_REQUIRED");
+      if (orariPrevisti.slice(0, seduteDelCorso(tipoCorso)).some(orarioNonValido)) throw new Error("TIMES_INVALID");
       const school_year = normalizzaAnno(annoScolastico);
       if (!school_year) throw new Error("SCHOOL_YEAR_INVALID");
       for (let i = 0; i < 5; i++) {
         const code = generateSessionCode();
-        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc, ...(datePreviste.some(Boolean) ? { planned_dates: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => datePreviste[k] ?? "") } : {}) });
+        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc, ...(orariPrevisti.some(Boolean) ? { planned_times: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => orariPrevisti[k] ?? "") } : {}), ...(datePreviste.some(Boolean) ? { planned_dates: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => datePreviste[k] ?? "") } : {}) });
         if (!error) return code;
         if (error.code !== "23505") throw error;
       }
       throw new Error("Impossibile generare un codice");
     },
-    onSuccess: (code) => { setDatePreviste([]); void qc.invalidateQueries({ queryKey: ["course-types"] }); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
-    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
+    onSuccess: (code) => { setDatePreviste([]); setOrariPrevisti([]); void qc.invalidateQueries({ queryKey: ["course-types"] }); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
+    onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso." : e.message === "TIMES_INVALID" ? "Controlla gli orari: servono inizio e fine, al massimo 4 ore." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -192,7 +194,7 @@ function Sessions({ userId }: { userId: string }) {
               ))}
             </div>
           </fieldset>
-          {tipoCorso && <div className="sm:col-span-2"><CampiDate sedute={seduteDelCorso(tipoCorso)} date={datePreviste} onChange={setDatePreviste} /></div>}
+          {tipoCorso && <div className="sm:col-span-2"><CampiDate sedute={seduteDelCorso(tipoCorso)} date={datePreviste} onChange={setDatePreviste} orari={orariPrevisti} onOrariChange={setOrariPrevisti} /></div>}
           <Input placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           <Button type="submit" disabled={create.isPending} className="shrink-0 sm:col-span-2 sm:justify-self-start"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>

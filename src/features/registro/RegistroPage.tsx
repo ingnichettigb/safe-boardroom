@@ -149,6 +149,8 @@ export function RegistroPage({ code }: { code: string }) {
       asterischi: p.u.asterischi,
       nSedute: CORSI[kind].sedute,
       assenti: p.u.assenti.map(righeAssenti),
+      // Solo gli orari ufficiali della sessione, mai gli arrivi degli alunni.
+      orariSedute: prima.planned_times ?? [],
     };
     // Le date delle lezioni si compilano da sole solo dopo la conferma del formatore.
     setBozza({ params, date: p.date, totale: p.u.nomi.length });
@@ -214,7 +216,7 @@ export function RegistroPage({ code }: { code: string }) {
               {date.length > 1
                 ? `${date.map((d, k) => `Seduta ${k + 1} (ore ${k * 4 + 1}–${k * 4 + 4}): ${d}`).join(" · ")}.`
                 : `Data delle lezioni (ore 1–4): ${date[0] ?? ""}.`}{" "}
-              È il giorno del primo arrivo registrato in Presenze. Gli orari restano vuoti; potrai correggere tutto nell'anteprima.
+              È il giorno del primo arrivo registrato in Presenze. {bozza?.params.orariSedute?.some(Boolean) ? "Gli orari ufficiali sono compilati" : "Gli orari restano vuoti"}; potrai correggere tutto nell'anteprima.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
