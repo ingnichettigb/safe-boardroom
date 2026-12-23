@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         db.ts
  * Revisione:      02
- * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Data revisione: 23/12/2026 19:45
  * Percorso:       src/features/test/identita/db.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Tipi e accesso ai dati di identità del test.

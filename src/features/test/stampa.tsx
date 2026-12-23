@@ -1,7 +1,18 @@
+/* ==========================================================================
+ * Titolo:         stampa.tsx
+ * Revisione:      02
+ * Data revisione: 23/12/2026 19:45
+ * Percorso:       src/features/test/stampa.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Stampa A4 di riepilogo e schede.
+ * Modifiche:      Stampa le domande della versione di ciascuna consegna.
+ * ========================================================================== */
 /** Stampa A4: riepilogo della classe e scheda firmabile di ogni alunno. */
+import { useQuery } from "@tanstack/react-query";
 import type { Scheda } from "./db";
+import { dbAccesso } from "./identita/db";
 import { TEST } from "./index";
-import { NOME_CORSO, type Kind } from "./tipi";
+import { NOME_CORSO, type Domanda, type Kind } from "./tipi";
 
 type P = { kind: Kind; info: string; schede: Scheda[] };
 const pagina = "bg-white p-[12mm] text-[11px] text-black";
@@ -12,7 +23,7 @@ export function Riepilogo({ kind, info, schede }: P) {
     <section className={pagina}>
       <h1 className="text-lg font-bold">Test {NOME_CORSO[kind]}: riepilogo</h1>
       <p className="mb-3">
-        {info} · consegnati {schede.length} · media {media.toFixed(1)} su {TEST[kind].length}
+        {info} · consegnati {schede.length} · media {media.toFixed(1)} su {schede[0]?.correct.length ?? TEST[kind].length}
       </p>
       <table className="w-full border-collapse">
         <tbody>
@@ -29,6 +40,22 @@ export function Riepilogo({ kind, info, schede }: P) {
 }
 
 export function SchedeAlunni({ kind, info, schede }: P) {
+  const ids = [...new Set(schede.map((s) => s.version_id).filter(Boolean))] as number[];
+  const versioni = useQuery({
+    queryKey: ["test-versioni", ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data, error } = await dbAccesso().from("test_versions").select("id, questions").in("id", ids);
+      if (error) throw error;
+      return data as { id: number; questions: Domanda[] }[];
+    },
+  });
+  // Ogni scheda usa le domande che l'alunno ha visto davvero.
+  const domandeDi = (s: Scheda): Domanda[] => {
+    if (!s.version_id) return TEST[kind];
+    const q = versioni.data?.find((v) => v.id === s.version_id)?.questions;
+    return q ? (s.question_ids ?? []).map((i) => q[i]!) : [];
+  };
   return (
     <>
       {schede.map((s) => (
@@ -38,7 +65,7 @@ export function SchedeAlunni({ kind, info, schede }: P) {
             {info} · consegnato il {new Date(s.submitted_at).toLocaleString("it-IT")} ·{" "}
             <b>Punteggio {s.score} / {s.correct.length}</b>
           </p>
-          {TEST[kind].map((d, i) => (
+          {domandeDi(s).map((d, i) => (
             <div key={i} className="mb-1 break-inside-avoid">
               <p className="font-semibold">{i + 1}. {d.testo}</p>
               <p>

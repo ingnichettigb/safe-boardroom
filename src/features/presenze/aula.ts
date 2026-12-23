@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         aula.ts
  * Revisione:      02
- * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Data revisione: 23/12/2026 19:45
  * Percorso:       src/features/presenze/aula.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Regole della mappa aula.

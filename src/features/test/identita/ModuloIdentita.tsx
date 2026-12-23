@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         ModuloIdentita.tsx
  * Revisione:      02
- * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Data revisione: 23/12/2026 19:45
  * Percorso:       src/features/test/identita/ModuloIdentita.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Telefono: ingresso al test (nome, attesa, conferma dati).

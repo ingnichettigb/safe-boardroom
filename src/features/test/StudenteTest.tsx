@@ -1,13 +1,15 @@
 /* ==========================================================================
  * Titolo:         StudenteTest.tsx
- * Revisione:      02
- * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Revisione:      03
+ * Data revisione: 23/12/2026 19:45
  * Percorso:       src/features/test/StudenteTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Telefono dell'alunno: ingresso e test.
- * Modifiche:      Ingresso senza scelta del banco, tramite ModuloIdentita.
+ * Modifiche:      Domande della versione pubblicata ed estrazione casuale.
+ *                 Precedente: Ingresso senza scelta del banco, tramite ModuloIdentita.
  * ========================================================================== */
 /** Telefono dell'alunno: presenza se manca il banco, poi il test. Il risultato non viene mostrato. */
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,9 +18,10 @@ import { useSessionByCode } from "@/hooks/use-session-data";
 import { useAttendanceToken } from "@/features/presenze/use-presenze";
 import { formatClock } from "@/lib/safeboard";
 import { db } from "./db";
+import { dbAccesso } from "./identita/db";
 import { ModuloIdentita } from "./identita/ModuloIdentita";
 import { TEST } from "./index";
-import { ordine } from "./tipi";
+import { ordine, type Domanda } from "./tipi";
 import { useRestante, useStato } from "./use-test";
 
 export function StudenteTest({ code }: { code: string }) {
@@ -32,7 +35,20 @@ export function StudenteTest({ code }: { code: string }) {
   const [busy, setBusy] = useState(false);
   const [daCompletare, setDaCompletare] = useState(false);
   const restante = useRestante(st?.timer_ends_at, st?.scarto);
-  const domande = st?.kind ? TEST[st.kind] : [];
+
+  const [entrato, setEntrato] = useState(false);
+  const foglio = useQuery({
+    queryKey: ["test-foglio", s?.id, token, st?.kind],
+    enabled: !!s && !!token && entrato && !!st?.is_open,
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await dbAccesso().rpc("test_paper", { _session_id: s!.id, _participant_token: token! });
+      if (error) throw error;
+      return data as Domanda[] | null;
+    },
+  });
+  // null = nessuna versione pubblicata: valgono le domande di serie.
+  const domande: Domanda[] = !st?.kind || foglio.data === undefined ? [] : (foglio.data ?? TEST[st.kind]);
 
   // Se il formatore passa a un altro test, si riparte da un foglio vuoto.
   useEffect(() => {
@@ -61,12 +77,10 @@ export function StudenteTest({ code }: { code: string }) {
     if (!scaduto && !window.confirm("Inviare il test? Non potrai più modificarlo.")) return;
     setBusy(true);
     setErrore("");
-    const { error } = await db().rpc("submit_test", {
-      _session_id: s.id,
-      _participant_token: token,
-      _kind: st.kind,
-      _answers: risposte,
-    });
+    const base = { _session_id: s.id, _participant_token: token, _answers: risposte };
+    const { error } = foglio.data
+      ? await dbAccesso().rpc("submit_paper", base)
+      : await db().rpc("submit_test", { ...base, _kind: st.kind });
     if (error)
       setErrore(
         error.message.includes("TIME_UP")
@@ -77,7 +91,6 @@ export function StudenteTest({ code }: { code: string }) {
     setBusy(false);
   };
 
-  const [entrato, setEntrato] = useState(false);
   const entra = useCallback(() => {
     void stato.refetch().then(() => setEntrato(true));
   }, [stato.refetch]);
@@ -105,7 +118,7 @@ export function StudenteTest({ code }: { code: string }) {
         </div>
       </Shell>
     );
-  if (!st.is_open || !domande.length)
+  if (!st.is_open)
     return <Shell>Il test non è aperto. Resta su questa pagina.</Shell>;
   if (!entrato || !st.seated)
     return (
@@ -113,6 +126,8 @@ export function StudenteTest({ code }: { code: string }) {
         <ModuloIdentita sessionId={s.id} token={token} seated={st.seated} onFatto={entra} />
       </Shell>
     );
+
+  if (!domande.length) return <Shell>Preparazione del test…</Shell>;
 
   return (
     <Shell>

@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         DaControllare.tsx
  * Revisione:      02
- * Data revisione: 23/12/2026 (aggiornamento accesso al test)
+ * Data revisione: 23/12/2026 19:45
  * Percorso:       src/features/test/identita/DaControllare.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Regia: sblocco, associazione, correzione e telefoni collegati.

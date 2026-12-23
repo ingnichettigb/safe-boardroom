@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlunniRouteImport } from './routes/alunni'
+import { Route as GestioneTestRouteImport } from './routes/gestione-test'
 import { Route as ApiEmailAssentiRouteImport } from './routes/api/email-assenti'
 import { Route as ApiPostSpeechRouteImport } from './routes/api/post-speech'
 import { Route as AulaQrCodeRouteImport } from './routes/aula-qr/$code'
@@ -38,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const AlunniRoute = AlunniRouteImport.update({
   id: '/alunni',
   path: '/alunni',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GestioneTestRoute = GestioneTestRouteImport.update({
+  id: '/gestione-test',
+  path: '/gestione-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiEmailAssentiRoute = ApiEmailAssentiRouteImport.update({
@@ -134,6 +140,7 @@ const TestCodeRoute = TestCodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alunni': typeof AlunniRoute
+  '/gestione-test': typeof GestioneTestRoute
   '/api/email-assenti': typeof ApiEmailAssentiRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alunni': typeof AlunniRoute
+  '/gestione-test': typeof GestioneTestRoute
   '/api/email-assenti': typeof ApiEmailAssentiRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/alunni': typeof AlunniRoute
+  '/gestione-test': typeof GestioneTestRoute
   '/api/email-assenti': typeof ApiEmailAssentiRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/alunni'
+    | '/gestione-test'
     | '/api/email-assenti'
     | '/api/post-speech'
     | '/aula-qr/$code'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/alunni'
+    | '/gestione-test'
     | '/api/email-assenti'
     | '/api/post-speech'
     | '/aula-qr/$code'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/alunni'
+    | '/gestione-test'
     | '/api/email-assenti'
     | '/api/post-speech'
     | '/aula-qr/$code'
@@ -270,6 +282,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlunniRoute: typeof AlunniRoute
+  GestioneTestRoute: typeof GestioneTestRoute
   ApiEmailAssentiRoute: typeof ApiEmailAssentiRoute
   ApiPostSpeechRoute: typeof ApiPostSpeechRoute
   AulaQrCodeRoute: typeof AulaQrCodeRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/alunni'
       fullPath: '/alunni'
       preLoaderRoute: typeof AlunniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gestione-test': {
+      id: '/gestione-test'
+      path: '/gestione-test'
+      fullPath: '/gestione-test'
+      preLoaderRoute: typeof GestioneTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/email-assenti': {
@@ -438,6 +458,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlunniRoute: AlunniRoute,
+  GestioneTestRoute: GestioneTestRoute,
   ApiEmailAssentiRoute: ApiEmailAssentiRoute,
   ApiPostSpeechRoute: ApiPostSpeechRoute,
   AulaQrCodeRoute: AulaQrCodeRoute,
