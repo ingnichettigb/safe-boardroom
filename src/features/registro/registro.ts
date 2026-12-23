@@ -15,7 +15,10 @@ export function sortOccupantsByName(occupants: readonly Occupant[]): Occupant[] 
 
 /** Codice del registro: codice sessione e codice corso separati da "#" (es. XCPQ68#25-014). */
 export function codiceRegistro(codiceSessione: string, codiceCorso: string): string {
-  return `${codiceSessione.trim()}#${codiceCorso.trim()}`;
+  const corso = codiceCorso.trim();
+  // Codice progressivo (es. FSLP08_S2): è già univoco, si stampa da solo.
+  if (/^[A-Z0-9]+_S\d+$/.test(corso)) return corso;
+  return `${codiceSessione.trim()}#${corso}`;
 }
 
 /** Data della sessione in formato GG/MM/AAAA. */

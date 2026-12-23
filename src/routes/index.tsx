@@ -4,6 +4,7 @@
  * Ultima modifica: 2026-12-22
  * Modifica: il gradimento (senza nomi) entra in Salva sessione
  */
+import { SceltaSigla } from "@/features/codici/SceltaSigla";
 import { seduteDelCorso } from "@/features/registro/use-sedute";
 import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
 import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
@@ -110,7 +111,7 @@ function Sessions({ userId }: { userId: string }) {
       }
       throw new Error("Impossibile generare un codice");
     },
-    onSuccess: (code) => { setDatePreviste([]); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
+    onSuccess: (code) => { setDatePreviste([]); void qc.invalidateQueries({ queryKey: ["course-types"] }); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
     onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
@@ -175,7 +176,7 @@ function Sessions({ userId }: { userId: string }) {
         </div>
         <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="mt-6 grid gap-3 rounded-2xl border bg-card p-5 sm:grid-cols-2">
           <Input aria-label="Classe" placeholder="Classe (es. 4C LI)" value={classe} onChange={(e) => setClasse(e.target.value)} maxLength={CLASS_MAX} required />
-          <Input aria-label="Codice corso" placeholder="Codice corso (es. 25-014)" value={codiceCorso} onChange={(e) => setCodiceCorso(e.target.value)} maxLength={COURSE_CODE_MAX} required />
+          <SceltaSigla kind={tipoCorso || null} value={codiceCorso} onChange={setCodiceCorso} />
           <Input aria-label="Anno scolastico" placeholder="Anno scolastico (es. 2026/2027)" value={annoScolastico} onChange={(e) => setAnnoScolastico(e.target.value)} maxLength={9} required />
           <fieldset className="sm:col-span-2">
             <legend className="mb-2 text-sm font-medium">Tipo di corso</legend>

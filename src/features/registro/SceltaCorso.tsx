@@ -68,7 +68,7 @@ export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, kind
         </div>
         <div className="space-y-2">
           <Label htmlFor="codice-corso">Codice corso</Label>
-          <Input id="codice-corso" maxLength={COURSE_CODE_MAX} value={codiceCorso} placeholder="es. 25-014" onChange={(e) => { setCodiceCorso(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
+          <Input id="codice-corso" maxLength={COURSE_CODE_MAX} readOnly={/_S\d+$/.test(codiceIniziale)} value={codiceCorso} placeholder="es. 25-014" onChange={(e) => { setCodiceCorso(e.target.value); setErrore(""); }} onKeyDown={(e) => { if (e.key === "Enter") avanti(); }} />
           <p className="text-xs text-muted-foreground">Salvati sulla sessione: se li cambi, cambiano ovunque. Nel registro: codice sessione # codice corso.</p>
         </div>
       </div>

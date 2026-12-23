@@ -52,6 +52,7 @@ che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indi
 | 10 | `presenze_identita.sql` | `identify_presence` e scelta del banco aggiornata | `test_identita.sql` |
 
 | 11 | `registro_argomenti.sql` | argomenti aggiuntivi privati del Registro: `course_extra_topics` | base |
+| 12 | `codici_corso.sql` | sigle e numerazione: `course_types`, `course_editions` | `corso_preposti.sql` |
 
 ### 3. Script che non fanno parte della ricostruzione
 
