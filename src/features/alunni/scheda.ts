@@ -5,6 +5,7 @@
  * Scopo:       Controllo pure della scheda di un alunno inserita o modificata a mano (stesse regole dell'importazione da Excel).
  */
 import { normalizzaAnno } from "./anagrafica";
+import { normalizzaClasse } from "./qualifiche/qualifiche";
 import { CF_RE, parseData, type AlunnoRiga } from "./importa";
 
 export type SchedaForm = {
@@ -27,7 +28,7 @@ export function validaScheda(f: SchedaForm): { ok: true; anno: string; riga: Alu
   const anno = normalizzaAnno(f.school_year);
   const cognome = spazi(f.last_name);
   const nome = spazi(f.first_name);
-  const classe = spazi(f.class_name);
+  const classe = normalizzaClasse(spazi(f.class_name));
   const cf = f.fiscal_code.replace(/\s/g, "").toUpperCase();
   const data = f.birth_date.trim() ? parseData(f.birth_date) : null;
   if (!anno) errori.school_year = "Anno scolastico non valido (es. 2026/2027)";

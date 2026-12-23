@@ -5,6 +5,8 @@
  * Scopo:       Lettura e controllo dell'elenco alunni da Excel (righe già lette dal foglio): colonne riconosciute per nome, controlli, doppioni.
  */
 import { chiaveTesto, normalizzaAnno } from "./anagrafica";
+import { normalizzaClasse } from "./qualifiche/qualifiche";
+import type { SchedaForm } from "./scheda";
 
 export const MAX_RIGHE_INVIO = 500;
 export const CF_RE = /^[A-Z0-9]{16}$/;
@@ -21,7 +23,7 @@ export type AlunnoRiga = {
   sex: "M" | "F" | null;
   school: string | null;
 };
-export type ErroreRiga = { riga: number; motivo: string };
+export type ErroreRiga = { riga: number; motivo: string; dati: Partial<SchedaForm> };
 export type Lettura =
   | { ok: true; alunni: AlunnoRiga[]; errori: ErroreRiga[]; doppioni: number; annoNelFile: string | null; righeLette: number }
   | { ok: false; messaggio: string };
@@ -125,7 +127,7 @@ export function leggiTabella(rows: readonly (readonly unknown[])[]): Lettura {
     const cfRaw = testo(r, "cf").replace(/\s/g, "").toUpperCase();
     if (!cognome && !nome && !cfRaw) continue;
     righeLette++;
-    const classe = testo(r, "classe");
+    const classe = normalizzaClasse(testo(r, "classe"));
     const rawData = cella(r, "data");
     const data = rawData === "" ? null : parseData(rawData);
     const problemi: string[] = [];
@@ -142,7 +144,7 @@ export function leggiTabella(rows: readonly (readonly unknown[])[]): Lettura {
       else problemi.push(`anno scolastico non valido (${annoRiga})`);
     }
     if (problemi.length) {
-      errori.push({ riga, motivo: problemi.join("; ") });
+      errori.push({ riga, motivo: problemi.join("; "), dati: { class_name: classe, last_name: cognome, first_name: nome, fiscal_code: cfRaw, birth_place: testo(r, "luogo"), birth_date: data ?? pulisci(rawData), sex: sesso(testo(r, "sesso")) ?? "" } });
       continue;
     }
     if (perCf.has(cfRaw)) doppioni++;

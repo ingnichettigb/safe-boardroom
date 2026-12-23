@@ -6,20 +6,17 @@
  */
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { leggiTutti } from "./lettura/leggiTutti";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type Alunno = Tables<"students">;
-const LIMITE = 1000;
+
 
 /** Tutti gli anni scolastici presenti nell'anagrafica, dal più recente. */
 export function useAnni(userId: string) {
   return useQuery({
     queryKey: ["alunni-anni", userId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("students").select("school_year").order("school_year", { ascending: false }).limit(5000);
-      if (error) throw error;
-      return [...new Set(data.map((r) => r.school_year))];
-    },
+    queryFn: async () => [...new Set((await leggiTutti()).map((r) => r.school_year))].sort().reverse(),
   });
 }
 
@@ -28,18 +25,8 @@ export function useAlunni(userId: string, anno: string | undefined) {
   return useQuery({
     queryKey: ["alunni-lista", userId, anno],
     enabled: !!anno,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("*")
-        .eq("school_year", anno ?? "")
-        .order("class_name")
-        .order("last_name")
-        .order("first_name")
-        .limit(LIMITE);
-      if (error) throw error;
-      return data;
-    },
+    queryFn: async () =>
+      (await leggiTutti(anno)).sort((a, b) => a.class_name.localeCompare(b.class_name, "it", { numeric: true }) || a.last_name.localeCompare(b.last_name, "it") || a.first_name.localeCompare(b.first_name, "it")),
   });
 }
 

@@ -14,7 +14,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ANNO_RE, annoDaNomeFile, annoPredefinito, normalizzaAnno } from "./anagrafica";
-import { aBlocchi, leggiTabella, perClasse, type Lettura } from "./importa";
+import { aBlocchi, leggiTabella, type AlunnoRiga, type ErroreRiga, type Lettura } from "./importa";
+import { Anteprima } from "./anteprima/Anteprima";
+import { leggiTutti } from "./lettura/leggiTutti";
+import { piano } from "./nuovo-anno/piano";
 
 type Letto = Extract<Lettura, { ok: true }> & { nomeFile: string; annoSuggerito: string; annoDalFile: boolean };
 
@@ -45,10 +48,14 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
   const [anno, setAnno] = useState("");
   const [invio, setInvio] = useState(false);
   const [sostituisci, setSostituisci] = useState(false);
+  const [alunni, setAlunni] = useState<AlunnoRiga[]>([]);
+  const [scarti, setScarti] = useState<ErroreRiga[]>([]);
+  const [tieni, setTieni] = useState<boolean | null>(null);
 
   const chiudi = (o: boolean) => {
     if (invio) return;
-    if (!o) { setLetto(null); setErrore(""); setAnno(""); setSostituisci(false); }
+    if (!o && letto && !invio && !window.confirm("Chiudere? L'elenco non ancora importato andrà perso.")) return;
+    if (!o) { setTieni(null); setLetto(null); setErrore(""); setAnno(""); setSostituisci(false); }
     onOpenChange(o);
   };
 
@@ -56,11 +63,18 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
     if (!file) return;
     setLeggendo(true);
     setErrore("");
-    setLetto(null);
     try {
       const r = await leggiFile(file);
       if (typeof r === "string") setErrore(r);
-      else { setLetto(r); setAnno(r.annoSuggerito); }
+      else if (!letto) { setLetto(r); setAnno(r.annoSuggerito); setAlunni(r.alunni); setScarti(r.errori); }
+      else if (r.annoDalFile && r.annoSuggerito !== annoOk) setErrore(`Il secondo file è dell'anno ${r.annoSuggerito}: non lo unisco.`);
+      else {
+        const nuovi = new Set(r.alunni.map((a) => a.fiscal_code));
+        const doppi = alunni.filter((a) => nuovi.has(a.fiscal_code)).length;
+        setAlunni([...alunni.filter((a) => !nuovi.has(a.fiscal_code)), ...r.alunni]);
+        setScarti([...scarti, ...r.errori]);
+        toast.success(`${r.nomeFile}: ${r.alunni.length - doppi} aggiunti, ${doppi} già presenti e aggiornati.`);
+      }
     } catch {
       setErrore("Impossibile leggere il file: è un Excel (.xls o .xlsx) valido?");
     } finally {
@@ -72,28 +86,35 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
   const annoOk = normalizzaAnno(anno);
   const importa = async () => {
     if (!letto || !annoOk || !ANNO_RE.test(annoOk)) return;
+    if (sostituisci && tieni === null) { toast.error("Scegli cosa fare con DOC e ATA."); return; }
     setInvio(true);
     let inseriti = 0;
     let aggiornati = 0;
     try {
-      for (const blocco of aBlocchi(letto.alunni)) {
+      // Il piano si prepara e si conferma prima di scrivere; si esegue solo dopo un'importazione riuscita.
+      const p = sostituisci ? piano(await leggiTutti(), annoOk, new Set(alunni.map((a) => a.fiscal_code)), tieni === true) : null;
+      if (p?.elimina.length) {
+        const nomi = p.elimina.filter((a) => a.school_year === annoOk).map((a) => `${a.last_name} ${a.first_name}`);
+        const testo = `Saranno eliminate ${p.elimina.length} schede (${p.elimina.length - nomi.length} di anni precedenti).${nomi.length ? `\nDel ${annoOk}, non in elenco: ${nomi.slice(0, 20).join(", ")}${nomi.length > 20 ? "…" : ""}` : ""}${scarti.length ? `\nATTENZIONE: ${scarti.length} righe scartate non sono ancora corrette.` : ""}\n\nScrivi CANCELLA per confermare.`;
+        if (window.prompt(testo) !== "CANCELLA") { setInvio(false); return; }
+      }
+      for (const blocco of aBlocchi(alunni)) {
         const { data, error } = await supabase.rpc("import_students", { _school_year: annoOk, _rows: blocco as unknown as Json });
         if (error) throw error;
         inseriti += data?.[0]?.inserted ?? 0;
         aggiornati += data?.[0]?.updated ?? 0;
       }
       let rimossi = 0;
-      if (sostituisci) {
-        // Prima si importa, poi si tolgono gli alunni dell'anno che non sono nel file: se l'importazione fallisce non si perde nulla.
-        const nelFile = new Set(letto.alunni.map((a) => a.fiscal_code));
-        const attuali = await supabase.from("students").select("id, fiscal_code").eq("school_year", annoOk).limit(1000);
-        if (attuali.error) throw attuali.error;
-        const daTogliere = attuali.data.filter((r) => !nelFile.has(r.fiscal_code)).map((r) => r.id);
-        for (const gruppo of aBlocchi(daTogliere, 100)) {
+      if (p) {
+        for (const gruppo of aBlocchi(p.elimina.map((a) => a.id), 100)) {
           const { error } = await supabase.from("students").delete().in("id", gruppo);
           if (error) throw error;
         }
-        rimossi = daTogliere.length;
+        for (const gruppo of aBlocchi(p.sposta.map((a) => a.id), 100)) {
+          const { error } = await supabase.from("students").update({ school_year: annoOk }).in("id", gruppo);
+          if (error) throw error;
+        }
+        rimossi = p.elimina.length;
       }
       toast.success(`Alunni ${annoOk}: ${inseriti} nuovi, ${aggiornati} aggiornati${sostituisci ? `, ${rimossi} eliminati` : ""}.`);
       onImportato?.(annoOk);
@@ -106,10 +127,9 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
     }
   };
 
-  const classi = letto ? perClasse(letto.alunni) : [];
   return (
     <Dialog open={open} onOpenChange={chiudi}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>Carica Excel alunni</DialogTitle>
           <DialogDescription>Colonne lette: Cognome, Nome, Classe, Codice fiscale, Luogo e Data di nascita (Sesso e Scuola se presenti). I dati restano riservati al tuo account.</DialogDescription>
@@ -127,7 +147,7 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
 
         {letto && (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">File: <span className="font-medium text-foreground">{letto.nomeFile}</span> · {letto.alunni.length} alunni validi su {letto.righeLette} righe</p>
+            <p className="text-sm text-muted-foreground">File: <span className="font-medium text-foreground">{letto.nomeFile}</span> · {alunni.length} in elenco</p>
 
             <div className="space-y-2">
               <Label htmlFor="anno-scolastico">Anno scolastico</Label>
@@ -141,36 +161,31 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
               )}
             </div>
 
-            <div>
-              <p className="mb-1 text-sm font-medium">Classi trovate: {classi.length}</p>
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-0.5 text-sm sm:grid-cols-3">
-                {classi.map((c) => <li key={c.classe} className="flex justify-between border-b border-dashed py-0.5"><span>{c.classe}</span><span className="text-muted-foreground">{c.n}</span></li>)}
-              </ul>
-            </div>
+            <Anteprima alunni={alunni} scarti={scarti} anno={annoOk ?? letto.annoSuggerito} onAlunni={setAlunni} onScarti={setScarti} />
+            <Button variant="outline" size="sm" disabled={leggendo || invio} onClick={() => input.current?.click()}>Aggiungi un altro file Excel</Button>
+            {errore && <p role="alert" className="text-sm text-destructive">{errore}</p>}
 
-            {letto.doppioni > 0 && <p className="text-sm text-muted-foreground">{letto.doppioni} codici fiscali ripetuti nel file: tengo l'ultima riga di ciascuno.</p>}
-            {letto.errori.length > 0 && (
-              <div role="alert" className="rounded-lg border border-destructive/50 p-3 text-sm">
-                <p className="font-medium text-destructive">{letto.errori.length} righe saltate (correggile nel file e ricarica):</p>
-                <ul className="mt-1 max-h-32 list-disc overflow-y-auto pl-5 text-xs text-muted-foreground">
-                  {letto.errori.slice(0, 50).map((e) => <li key={e.riga}>riga {e.riga}: {e.motivo}</li>)}
-                </ul>
-              </div>
-            )}
             <p className="text-xs text-muted-foreground">Se un alunno è già presente (stesso codice fiscale e stesso anno), i suoi dati vengono aggiornati, non duplicati.</p>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={sostituisci} onChange={(e) => setSostituisci(e.target.checked)} />
-              <span>Dopo l'importazione elimina gli alunni del {annoOk ?? "quest'anno"} che non sono nel file (per esempio chi ha cambiato scuola).</span>
+              <span>Tutto nuovo: elimina gli anni precedenti e chi, nel {annoOk ?? "quest'anno"}, non è in questo elenco.</span>
             </label>
+            {sostituisci && (
+              <fieldset className="rounded-lg border p-3 text-sm">
+                <legend className="font-medium">DOC e ATA non presenti nell'elenco</legend>
+                <label className="mr-4"><input type="radio" name="staff" checked={tieni === true} onChange={() => setTieni(true)} /> Tienili</label>
+                <label><input type="radio" name="staff" checked={tieni === false} onChange={() => setTieni(false)} /> Cancellali tutti</label>
+              </fieldset>
+            )}
           </div>
         )}
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => chiudi(false)} disabled={invio}>Annulla</Button>
-          {letto && <Button variant="outline" onClick={() => setLetto(null)} disabled={invio}>Cambia file</Button>}
+          {letto && <Button variant="outline" onClick={() => { if (window.confirm("Scartare l'elenco e le modifiche?")) { setLetto(null); setErrore(""); } }} disabled={invio}>Cambia file</Button>}
           {letto && (
-            <Button onClick={() => { void importa(); }} disabled={invio || !annoOk || letto.alunni.length === 0}>
-              {invio && <Loader2 className="h-4 w-4 animate-spin" />} Importa {letto.alunni.length} alunni{annoOk ? ` nel ${annoOk}` : ""}
+            <Button onClick={() => { void importa(); }} disabled={invio || !annoOk || alunni.length === 0}>
+              {invio && <Loader2 className="h-4 w-4 animate-spin" />} Importa {alunni.length} persone{annoOk ? ` nel ${annoOk}` : ""}
             </Button>
           )}
         </DialogFooter>
