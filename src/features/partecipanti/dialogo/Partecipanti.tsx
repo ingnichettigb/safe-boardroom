@@ -1,7 +1,7 @@
 /** Pulsante e finestra "Partecipanti": si prepara l'elenco del corso per tempo (classi, singoli nomi, Excel). */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2, Users } from "lucide-react";
+import { FileSpreadsheet, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +18,7 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
   const [aperto, setAperto] = useState(false);
   const [cerca, setCerca] = useState("");
   const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
   const elenco = useQuery({ queryKey: ["partecipanti", sessionId], enabled: aperto, queryFn: () => leggiPartecipanti(sessionId) });
   const anagrafica = useQuery({
     queryKey: ["alunni-partecipanti", anno],
@@ -67,7 +68,8 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
               <option value="">Aggiungi una classe…</option>
               {classi.map((c) => <option key={c}>{c}</option>)}
             </select>
-            <label className="text-sm">Da Excel: <input type="file" accept=".xls,.xlsx" disabled={busy || anagrafica.isPending} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void daExcel(f); }} /></label>
+            <Button variant="outline" disabled={busy || anagrafica.isPending} onClick={() => file.current?.click()}><FileSpreadsheet className="h-4 w-4" /> Aggiungi nomi da file Excel</Button>
+            <input ref={file} type="file" accept=".xls,.xlsx" className="sr-only" aria-label="File Excel dei partecipanti" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void daExcel(f); }} />
           </div>
           <Input aria-label="Cerca un nome" placeholder="Cerca un nome da aggiungere" value={cerca} onChange={(e) => setCerca(e.target.value)} />
           {trovati.map((a) => (
@@ -83,6 +85,10 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
               </li>
             ))}
           </ul>
+          <div className="flex items-center justify-end gap-3">
+            <p className="text-xs text-muted-foreground">Le modifiche si salvano subito.</p>
+            <Button disabled={busy} onClick={() => { toast.success(`Elenco confermato: ${lista.length} partecipanti.`); setAperto(false); }}>Conferma elenco</Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
