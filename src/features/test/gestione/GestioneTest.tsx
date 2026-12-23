@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         GestioneTest.tsx
- * Revisione:      01
- * Data revisione: 23/12/2026 19:45
+ * Revisione:      02
+ * Data revisione: 23/12/2026 21:30
  * Percorso:       src/features/test/gestione/GestioneTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore: domande, risposte, esatta, pubblicazione, Excel.
- * Modifiche:      Prima emissione.
+ * Modifiche:      Pulsante Chiudi (avvisa se la bozza non è salvata).
+ *                 Precedente: Prima emissione.
  * ========================================================================== */
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -54,6 +55,12 @@ export function GestioneTest() {
   const attive = voci?.filter((v) => v.attiva).length ?? 0;
   const cambia = (nuove: Voce[]) => { setVoci(nuove); setModificato(true); };
   const una = (i: number, patch: Partial<Voce>) => cambia(voci!.map((v, n) => (n === i ? { ...v, ...patch } : v)));
+  const chiudi = () => {
+    if (modificato && !window.confirm("Chiudere senza salvare la bozza?")) return;
+    window.close();
+    // Se il browser non consente di chiudere la scheda, si torna alla regia.
+    window.setTimeout(() => window.location.assign("/"), 300);
+  };
   const salva = async () => {
     const { error } = await dbAccesso().from("test_bank").upsert({ owner_id: user.id, kind, draft: voci, draw: Number(quante) || null });
     if (error) toast.error("Bozza non salvata.");
@@ -75,6 +82,7 @@ export function GestioneTest() {
   return (
     <main className="min-h-screen bg-background px-6 py-4">
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-background py-3">
+        <Button variant="outline" onClick={chiudi}>← Chiudi</Button>
         <h1 className="text-xl font-bold">Gestione test</h1>
         <select aria-label="Corso" className="rounded-md border bg-card p-2" value={kind}
           onChange={(e) => { if (!modificato || window.confirm("Lasciare senza salvare?")) setKind(e.target.value as Kind); }}>
