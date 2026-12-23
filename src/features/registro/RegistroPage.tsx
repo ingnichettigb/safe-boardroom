@@ -1,7 +1,7 @@
 /**
  * File:        RegistroPage.tsx
  * Percorso:    src/features/registro/RegistroPage.tsx
- * Ultima mod.: 22/12/2026
+ * Ultima mod.: 23/12/2026
  * Scopo:       Pagina Registro (solo formatore): tipo di corso dalla sessione, Specifico su due sedute collegate, anteprima modificabile delle pagine A4 e PDF; fascicolo Verbali; accesso alla mappa aula.
  */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
@@ -129,7 +129,17 @@ export function RegistroPage({ code }: { code: string }) {
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
+    const extraRows: { id: string; text: string }[] = [];
+    for (let offset = 0; ; ) {
+      const { data, error } = await supabase.from("course_extra_topics").select("id, text")
+        .eq("course_kind", kind).order("sort_order").order("created_at").order("id").range(offset, offset + 999);
+      if (error) { toast.error("Argomenti aggiuntivi non disponibili: riprova prima di aprire il registro."); return; }
+      if (!data.length) break;
+      extraRows.push(...data);
+      offset += data.length;
+    }
     const params: ParamsStato = {
+      argomentiExtra: extraRows,
       kind,
       classe: p.cc.class_name,
       codice: codiceRegistro(prima.code, p.cc.course_code),

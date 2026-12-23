@@ -51,6 +51,8 @@ che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indi
 | 9 | `data_svolta.sql` | colonna `sessions.held_date` | base |
 | 10 | `presenze_identita.sql` | `identify_presence` e scelta del banco aggiornata | `test_identita.sql` |
 
+| 11 | `registro_argomenti.sql` | argomenti aggiuntivi privati del Registro: `course_extra_topics` | base |
+
 ### 3. Script che non fanno parte della ricostruzione
 
 - `test_aggiorna_chiave.sql`: serve solo a un database dove `test.sql` era già stato eseguito con la vecchia chiave del corso Base.

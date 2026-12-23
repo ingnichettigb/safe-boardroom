@@ -1,12 +1,13 @@
 /**
- * File:        registro.test.ts
- * Percorso:    src/test/registro.test.ts
+ * File: registro.test.ts
+ * Percorso: src/test/registro.test.ts
  * Ultima mod.: 23/12/2026
- * Scopo:       Test automatici delle regole e della pagina ore del modulo Registro (compreso il riquadro degli argomenti).
+ * Scopo: regole del Registro e numerazione delle aggiunte.
  */
+
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 import type { Occupant } from "@/features/presenze/aula";
 import {
   REGISTRO_PRINT_A4_CSS,
@@ -14,7 +15,7 @@ import {
   sessionDateLabel,
   sortOccupantsByName,
 } from "@/features/registro/registro";
-import { statoIniziale } from "@/features/registro/corsi";
+import { CORSI, rimuoviArgomentoExtra, statoIniziale } from "@/features/registro/corsi";
 import { PaginaOre } from "@/features/registro/PaginaRegistro";
 
 const occ = (id: string, student_name: string): Occupant => ({
@@ -57,7 +58,6 @@ describe("registro", () => {
     expect(codiceRegistro("XCPQ68", " 25-014 ")).toBe("XCPQ68#25-014");
   });
   it("shows the topic tooltip and highlights it when already selected in any hour", async () => {
-    const user = userEvent.setup();
     const dati = statoIniziale({
       kind: "base",
       classe: "4C LI",
@@ -69,28 +69,48 @@ describe("registro", () => {
     if (!b0) throw new Error("Blocco 0 mancante");
     dati.blocchi[0] = { ...b0, argomenti: [2] };
 
-    render(
-      <PaginaOre
-        dati={dati}
-        parte={0}
-        set={() => {}}
-        setBlocco={() => {}}
-      />,
-    );
+    render(createElement(PaginaOre, { dati, parte: 0, set: () => {}, setBlocco: () => {} }));
 
     const primo = screen.getAllByText("1;")[0];
     const secondo = screen.getAllByText("2;")[0];
     if (!primo || !secondo) throw new Error("Spunte argomenti mancanti");
 
-    await user.hover(primo);
+    fireEvent.focus(primo.closest("span")!);
     const tipNonSel = await screen.findByRole("tooltip");
     expect(tipNonSel.textContent).toContain("concetti di rischio");
     expect(tipNonSel.textContent).not.toContain("Già selezionato");
 
-    await user.unhover(primo);
-    await user.hover(secondo);
+    fireEvent.blur(primo.closest("span")!);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    fireEvent.focus(secondo.closest("span")!);
     const tipSel = await screen.findByRole("tooltip");
     expect(tipSel.textContent).toContain("danno");
     expect(tipSel.textContent).toContain("Già selezionato");
+  });
+});
+
+// Argomenti aggiuntivi: progressivi e spunte coerenti su tutte le ore.
+describe("argomenti aggiuntivi del registro", () => {
+  for (const kind of ["base", "specifico", "evacuazione", "preposti"] as const) {
+    it(`accoda gli argomenti salvati nel corso ${kind}`, () => {
+      const d = statoIniziale({ kind, classe: "4C", codice: "ABC123", data: "", nomi: [], argomentiExtra: [{ id: "extra1", text: "Argomento personalizzato" }] });
+      const a = d.argomenti.at(-1);
+      expect(a).toEqual({ n: CORSI[kind].argomenti.length + 1, testo: "Argomento personalizzato", trattato: false, extraId: "extra1" });
+      expect(d.blocchi.every((b) => b.argomenti.length === 0)).toBe(true);
+    });
+  }
+  it("rimuove un'aggiunta riallineando le spunte su tutte le pagine", () => {
+    const d = statoIniziale({ kind: "specifico", classe: "4C", codice: "ABC123", data: "", nomi: [], argomentiExtra: [{ id: "e1", text: "Primo" }, { id: "e2", text: "Secondo" }] });
+    const n = CORSI.specifico.argomenti.length + 1;
+    d.blocchi = d.blocchi.map((b, i) => ({ ...b, argomenti: i === 0 ? [1, n] : i === 7 ? [n + 1] : [] }));
+    const result = rimuoviArgomentoExtra(d, n);
+    expect(result.blocchi[0]?.argomenti).toEqual([1]);
+    expect(result.blocchi[7]?.argomenti).toEqual([n]);
+    expect(result.argomenti.at(-1)).toMatchObject({ n, extraId: "e2", trattato: true });
+    expect(d.argomenti.at(-1)?.n).toBe(n + 1);
+  });
+  it("non rimuove gli argomenti standard", () => {
+    const d = statoIniziale({ kind: "base", classe: "4C", codice: "ABC123", data: "", nomi: [] });
+    expect(rimuoviArgomentoExtra(d, 1)).toBe(d);
   });
 });

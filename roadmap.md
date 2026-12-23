@@ -40,3 +40,5 @@
 - [x] Carosello LIM e scheda: centro a tutta altezza, due post-it per lato; test dell'ordine e verifica sulla sessione VJUME5 senza sovrapposizioni.
 
 - [x] Presenze: cognomi e nomi sempre in maiuscolo; confronto con l'elenco di classe con avviso e conferma per l'alunno; richiamo «Fuori elenco» nella mappa del formatore.
+
+- [x] Registro: anteprima degli argomenti arancione solo nel riquadro e aggiunte persistenti per corso; SQL, test e verifica.

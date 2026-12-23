@@ -1,10 +1,11 @@
 /**
  * File:        PaginaCopertina.tsx
  * Percorso:    src/features/registro/PaginaCopertina.tsx
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 23/12/2026
  * Scopo:       Due pagine A4 verticali: copertina (prima pagina) e argomenti del corso con la durata (ultima pagina).
  */
-import { Campo, Spunta, Testo } from "./campi";
+import { Plus, X } from "lucide-react";
+import { Campo, Testo } from "./campi";
 import { CORSI, type DatiRegistro } from "./corsi";
 import intestazione from "./assets/intestazione-aselli.png";
 
@@ -12,6 +13,9 @@ type Props = {
   dati: DatiRegistro;
   set: (p: Partial<DatiRegistro>) => void;
   setArgomento: (n: number, p: { testo?: string }) => void;
+  onAggiungiArgomento: () => void;
+  onRimuoviArgomento: (n: number) => void;
+  busy: boolean;
 };
 
 const FIRMA = "inline-block h-4 w-52 border-b border-black align-bottom";
@@ -184,7 +188,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
 }
 
 /** Pagina A4 con gli argomenti del corso e la durata: ultima pagina del registro. */
-export function PaginaArgomenti({ dati, set, setArgomento }: Props) {
+export function PaginaArgomenti({ dati, set, setArgomento, onAggiungiArgomento, onRimuoviArgomento, busy }: Props) {
   const sceltaDurata = dati.durataRighe.length > 1;
   const dueColonne = dati.argomenti.length > 15;
   const setDurata = (i: number, v: string) =>
@@ -205,7 +209,7 @@ export function PaginaArgomenti({ dati, set, setArgomento }: Props) {
       <p className="mt-2 font-bold">Contenuti:</p>
       <ul className={dueColonne ? "columns-2 gap-6" : ""}>
         {dati.argomenti.map((a) => (
-          <li key={a.n} className="mb-0.5 flex break-inside-avoid items-start gap-1">
+          <li key={a.extraId ?? a.n} className="mb-0.5 flex break-inside-avoid items-start gap-1">
             <input
               type="checkbox"
               aria-label={`Argomento ${a.n} trattato (si spunta dalle ore di lezione)`}
@@ -226,9 +230,11 @@ export function PaginaArgomenti({ dati, set, setArgomento }: Props) {
                 <span className="px-0.5 text-[10px] italic text-gray-500">non trattato</span>
               )}
             </div>
+            {a.extraId && <button type="button" disabled={busy} aria-label={`Rimuovi argomento ${a.n}`} title="Rimuovi argomento aggiunto" onClick={() => onRimuoviArgomento(a.n)} className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-50 print:hidden"><X className="h-3.5 w-3.5" /></button>}
           </li>
         ))}
       </ul>
+      <button type="button" disabled={busy} onClick={onAggiungiArgomento} className="inline-flex w-fit items-center gap-1 rounded border border-dashed border-border px-2 py-1 text-[11px] disabled:opacity-50 print:hidden"><Plus className="h-3.5 w-3.5" /> Aggiungi argomento</button>
       <div className="mt-auto">
         <Campo
           label="Titolo durata"

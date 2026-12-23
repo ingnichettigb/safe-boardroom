@@ -36,7 +36,7 @@ type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco">;
 const COLONNE = { gridTemplateColumns: "8mm 72mm repeat(4, 1fr)" } as const;
 
 function testoArgomentoPulito(testo: string) {
-  return testo.trim().replace(/[,;]\s*$/, "");
+  return testo.trim() || "Testo da inserire nell’ultima pagina";
 }
 
 function Titolo({ dati, parte }: { dati: DatiRegistro; parte: number }) {
@@ -177,9 +177,9 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                   {dati.argomenti.map((a) => {
                     const giaSelezionato = argomentiSelezionati.has(a.n);
                     return (
-                      <Tooltip key={a.n}>
+                      <Tooltip key={a.extraId ?? a.n}>
                         <TooltipTrigger asChild>
-                          <span className="inline-flex">
+                          <span tabIndex={0} className="inline-flex">
                             <Spunta
                               checked={b.argomenti.includes(a.n)}
                               onChange={(v) => toggleArg(i, b, a.n, v)}

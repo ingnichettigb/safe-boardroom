@@ -1,7 +1,7 @@
 /**
  * File:        corsi.ts
  * Percorso:    src/features/registro/corsi.ts
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 23/12/2026
  * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione, Preposti), stato iniziale modificabile del registro, regole pure.
  */
 export const MAX_ALUNNI = 35;
@@ -17,7 +17,8 @@ export const LEZIONI: readonly { id: Lezione; label: string }[] = [
   { id: "pratica", label: "Eserc. Pratica" },
 ];
 
-export type Argomento = { n: number; testo: string; trattato: boolean };
+export type Argomento = { n: number; testo: string; trattato: boolean; extraId?: string };
+export type ArgomentoExtra = { id: string; text: string };
 export type Blocco = { data: string; dalle: string; alle: string; lezioni: Lezione[]; argomenti: number[]; test: boolean };
 export type Riga = { nome: string; classe: string | null; /** Presente a una sola delle due sedute. */ asterisco?: boolean };
 export type Esito = "" | "tutti" | "alcuni";
@@ -236,6 +237,7 @@ export function statoIniziale(p: {
   classe: string;
   codice: string;
   data: string;
+  argomentiExtra?: readonly ArgomentoExtra[];
   nomi: readonly string[];
   classi?: readonly (string | null)[] | undefined;
   /** Nomi (maiuscoli) presenti a una sola seduta: vengono segnati con *. */
@@ -259,7 +261,10 @@ export function statoIniziale(p: {
     accordo: ACCORDO,
     titoloLato: def.titoloLato,
     norma: def.norma,
-    argomenti: def.argomenti.map((testo, i) => ({ n: i + 1, testo, trattato: false })),
+    argomenti: [
+      ...def.argomenti.map((testo, i) => ({ n: i + 1, testo, trattato: false })),
+      ...(p.argomentiExtra ?? []).map((e, i) => ({ n: def.argomenti.length + i + 1, testo: e.text, trattato: false, extraId: e.id })),
+    ],
     durataTitolo: "Durata Minima:",
     durataRighe: [...def.durataRighe],
     durataSel: def.durataSel,
@@ -289,4 +294,19 @@ export function statoIniziale(p: {
 /** Un argomento è trattato se è spuntato in almeno un'ora (spuntato in due ore = trattato due volte, nessun problema). */
 export function sincronizzaArgomenti(argomenti: readonly Argomento[], blocchi: readonly Blocco[]): Argomento[] {
   return argomenti.map((a) => ({ ...a, trattato: blocchi.some((b) => b.argomenti.includes(a.n)) }));
+}
+
+/** Rimuove solo le aggiunte e riallinea le spunte senza cambiarne il significato. */
+export function rimuoviArgomentoExtra(d: DatiRegistro, n: number): DatiRegistro {
+  if (!d.argomenti.some((a) => a.n === n && a.extraId)) return d;
+  const mappa = new Map<number, number>();
+  const argomenti = d.argomenti.filter((a) => a.n !== n).map((a, i) => {
+    mappa.set(a.n, i + 1);
+    return { ...a, n: i + 1 };
+  });
+  const blocchi = d.blocchi.map((b) => ({ ...b, argomenti: b.argomenti.flatMap((x) => {
+    const nuovo = mappa.get(x);
+    return nuovo === undefined ? [] : [nuovo];
+  }).sort((a, b) => a - b) }));
+  return { ...d, blocchi, argomenti: sincronizzaArgomenti(argomenti, blocchi) };
 }

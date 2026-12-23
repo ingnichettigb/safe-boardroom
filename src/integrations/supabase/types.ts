@@ -86,6 +86,37 @@ export type Database = {
           },
         ]
       }
+      course_extra_topics: {
+        Row: {
+          course_kind: string
+          created_at: string
+          id: string
+          owner_id: string
+          sort_order: number
+          text: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_kind: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          sort_order?: number
+          text?: string
+          updated_at?: string
+        }
+        Update: {
+          course_kind?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          sort_order?: number
+          text?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       course_test_keys: {
         Row: {
           correct: number[]
