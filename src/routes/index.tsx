@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { CLASS_MAX, COURSE_CODE_MAX, classCourseLabel, cleanClassCourse, generateSessionCode, partitionSessions, type Post, type Session } from "@/lib/safeboard";
+import { passiPrimaDiEliminare } from "@/lib/blocco-eliminazione";
 import { downloadSessionJson } from "@/lib/session-json";
 import { db } from "@/features/gradimento/db";
 import { annoPredefinito, normalizzaAnno } from "@/features/alunni/anagrafica";
@@ -135,6 +136,7 @@ function Sessions({ userId }: { userId: string }) {
     toast.success("Sessione salvata nei download in formato JSON. Contiene nomi, codici fiscali e dati di nascita degli alunni: spostala sulla tua chiavetta e cancellala dal PC.", { duration: 10000 });
   };
   const { active, trashed } = partitionSessions(list.data ?? []);
+  const passi = deleting ? passiPrimaDiEliminare(deleting, list.data ?? []) : [];
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-sessions", userId] });
   // "Cancella sessione" only moves the session to the trash; "Ripristina" brings it back untouched.
   const setTrashed = useMutation({
@@ -237,11 +239,22 @@ function Sessions({ userId }: { userId: string }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminare per sempre la sessione {deleting?.code}?</AlertDialogTitle>
-            <AlertDialogDescription>Vuoi eliminare definitivamente la sessione {deleting?.code}{deleting?.title ? ` «${deleting.title}»` : ""} e tutti i suoi post-it? L'operazione non è reversibile.</AlertDialogDescription>
+            <AlertDialogDescription asChild>
+              {passi.length ? (
+                <div className="space-y-2 text-sm">
+                  <p className="font-semibold text-foreground">Non puoi ancora eliminarla: a questo corso sono collegate altre sedute.</p>
+                  <p>Cosa devi fare, prima di eliminare questa:</p>
+                  <ol className="list-decimal space-y-1 pl-5">{passi.map((x) => <li key={x}>{x}</li>)}</ol>
+                  <p>Attenzione: eliminando quelle sedute perdi anche le loro presenze e i loro post-it. Se ti servono, usa prima "Salva sessione". Se non vuoi perderle, lascia questa nel Cestino.</p>
+                </div>
+              ) : (
+                <p>Vuoi eliminare definitivamente la sessione {deleting?.code}{deleting?.title ? ` «${deleting.title}»` : ""} e tutti i suoi post-it? L'operazione non è reversibile.</p>
+              )}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>Annulla</AlertDialogCancel>
-            <AlertDialogAction disabled={remove.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={(e) => { e.preventDefault(); if (deleting) remove.mutate(deleting); }}>Elimina definitivamente</AlertDialogAction>
+            <AlertDialogCancel disabled={remove.isPending}>{passi.length ? "Ho capito" : "Annulla"}</AlertDialogCancel>
+            {!passi.length && <AlertDialogAction disabled={remove.isPending} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={(e) => { e.preventDefault(); if (deleting) remove.mutate(deleting); }}>Elimina definitivamente</AlertDialogAction>}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
