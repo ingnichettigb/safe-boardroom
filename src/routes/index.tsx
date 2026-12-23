@@ -4,6 +4,10 @@
  * Ultima modifica: 2026-12-22
  * Modifica: il gradimento (senza nomi) entra in Salva sessione
  */
+import { seduteDelCorso } from "@/features/registro/use-sedute";
+import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
+import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
+import { CampiDate } from "@/features/date-previste/campi/CampiDate";
 import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -81,6 +85,7 @@ function Sessions({ userId }: { userId: string }) {
   const [codiceCorso, setCodiceCorso] = useState("");
   const [annoScolastico, setAnnoScolastico] = useState(annoPredefinito());
   const [tipoCorso, setTipoCorso] = useState<CorsoKind | null>(null);
+  const [datePreviste, setDatePreviste] = useState<string[]>([]);
   const list = useQuery({
     queryKey: ["my-sessions", userId],
     queryFn: async () => {
@@ -98,13 +103,13 @@ function Sessions({ userId }: { userId: string }) {
       if (!school_year) throw new Error("SCHOOL_YEAR_INVALID");
       for (let i = 0; i < 5; i++) {
         const code = generateSessionCode();
-        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc });
+        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc, ...(datePreviste.some(Boolean) ? { planned_dates: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => datePreviste[k] ?? "") } : {}) });
         if (!error) return code;
         if (error.code !== "23505") throw error;
       }
       throw new Error("Impossibile generare un codice");
     },
-    onSuccess: (code) => { qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
+    onSuccess: (code) => { setDatePreviste([]); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
     onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
@@ -184,6 +189,7 @@ function Sessions({ userId }: { userId: string }) {
               ))}
             </div>
           </fieldset>
+          {tipoCorso && <div className="sm:col-span-2"><CampiDate sedute={seduteDelCorso(tipoCorso)} date={datePreviste} onChange={setDatePreviste} /></div>}
           <Input placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           <Button type="submit" disabled={create.isPending} className="shrink-0 sm:col-span-2 sm:justify-self-start"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>
@@ -198,7 +204,9 @@ function Sessions({ userId }: { userId: string }) {
                 <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
               </Link>
               <div className="flex flex-wrap gap-2 border-t px-5 py-3">
+                <div className="w-full empty:hidden"><DataCorsoStato s={s} /></div>
                 <Button variant="outline" size="sm" disabled={saving === s.id} onClick={() => { void save(s); }}><Download className="h-4 w-4" /> Salva sessione</Button>
+                <DatePreviste s={s} />
                 <Partecipanti sessionId={s.id} anno={s.school_year} size="sm" />
                 <Button variant="outline" size="sm" className="text-destructive" disabled={setTrashed.isPending} onClick={() => setTrashed.mutate({ s, trash: true })}><Trash2 className="h-4 w-4" /> Cancella sessione</Button>
               </div>

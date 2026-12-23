@@ -4,6 +4,7 @@
  * Ultima mod.: 22/12/2026
  * Scopo:       Regia formatore: moderazione, timer, LIM, presenze, registro e gradimento.
  */
+import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -129,6 +130,7 @@ function Regia() {
         <div className="min-w-0">
           <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
           {classCourseLabel(s) && <p className="truncate text-sm font-semibold">{[classCourseLabel(s), etichettaCorso(s)].filter(Boolean).join(" · ")}</p>}
+          <DataCorsoStato s={s} />
           {s.title && <p className="truncate text-sm text-muted-foreground">{s.title}</p>}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-4">

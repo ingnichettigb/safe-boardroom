@@ -4,6 +4,7 @@
  * Ultima mod.: 22/12/2026
  * Scopo:       Pagina Registro (solo formatore): tipo di corso dalla sessione, Specifico su due sedute collegate, anteprima modificabile delle pagine A4 e PDF; fascicolo Verbali; accesso alla mappa aula.
  */
+import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -26,7 +27,7 @@ import { VerbaliEditor } from "./VerbaliEditor";
 import { SceltaCorso } from "./SceltaCorso";
 import { CORSI, statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
-import { dataSeduta, righeAssenti, unisciPresenze } from "./sedute";
+import { righeAssenti, unisciPresenze } from "./sedute";
 import { ORDINALI, seduteDelCorso, useSeduteCollegate } from "./use-sedute";
 import { statoInizialeVerbali, type DatiVerbali } from "./verbali";
 
@@ -122,7 +123,7 @@ export function RegistroPage({ code }: { code: string }) {
       if (!perChiave.get(k)) perChiave.set(k, o.student_class ?? null);
     }
     const classi = u.nomi.map((n) => perChiave.get(chiaveNome(n)) ?? null);
-    const date = collegate.map((x, k) => dataSeduta((presenze[k] ?? []).map((o) => o.created_at), x.created_at));
+    const date = collegate.map((x, k) => dataSedutaDocumento(x, prima.planned_dates?.[k], (presenze[k] ?? []).map((o) => o.created_at)));
     return { cc, u, classi, iscritti, date };
   };
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
@@ -132,7 +133,7 @@ export function RegistroPage({ code }: { code: string }) {
       kind,
       classe: p.cc.class_name,
       codice: codiceRegistro(prima.code, p.cc.course_code),
-      data: sessionDateLabel(prima.created_at),
+      data: periodoCorso(p.date, prima.planned_dates),
       nomi: p.u.nomi,
       classi: p.classi,
       asterischi: p.u.asterischi,
@@ -153,7 +154,7 @@ export function RegistroPage({ code }: { code: string }) {
     if (verbaliDallaSedutaSbagliata && !window.confirm(`${avvisoVerbali}\n\nVuoi aprirli lo stesso da questa seduta?`)) return;
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
-    setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: sessionDateLabel(s.created_at), iscritti: p.iscritti, presenti: people.filter((o) => !o.student_class || stessaClasse(o.student_class, p.cc.class_name)).length }));
+    setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: p.date[questa] ?? sessionDateLabel(s.created_at), iscritti: p.iscritti, presenti: people.filter((o) => !o.student_class || stessaClasse(o.student_class, p.cc.class_name)).length }));
     setVista("verbali");
   };
 

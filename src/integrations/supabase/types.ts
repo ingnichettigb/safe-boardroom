@@ -290,6 +290,8 @@ export type Database = {
           first_session_id: string | null
           id: string
           locked: boolean
+          held_date: string | null
+          planned_dates: string[] | null
           owner_id: string
           projector_speech_visible: boolean
           require_signature: boolean
@@ -322,6 +324,8 @@ export type Database = {
           first_session_id?: string | null
           id?: string
           locked?: boolean
+          held_date?: string | null
+          planned_dates?: string[] | null
           owner_id: string
           projector_speech_visible?: boolean
           require_signature?: boolean
@@ -353,6 +357,8 @@ export type Database = {
           first_session_id?: string | null
           id?: string
           locked?: boolean
+          held_date?: string | null
+          planned_dates?: string[] | null
           owner_id?: string
           projector_speech_visible?: boolean
           require_signature?: boolean

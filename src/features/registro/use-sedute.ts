@@ -41,6 +41,7 @@ export async function creaSeduta(prima: Session, ownerId: string, n: number): Pr
       school_year: prima.school_year ?? null,
       course_kind: prima.course_kind ?? null,
       sitting: n,
+      ...(prima.planned_dates ? { planned_dates: prima.planned_dates } : {}),
       first_session_id: prima.id,
     });
     if (!error) return code;
