@@ -18,6 +18,7 @@ import { classCourseLabel } from "@/lib/safeboard";
 import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
 import { AulaMap } from "./AulaMap";
 import { BancoPrevisto } from "./predisposizione/BancoPrevisto";
+import { EmailAssenti } from "./predisposizione/EmailAssenti";
 import { salvaAssenza } from "./predisposizione/assenze";
 import { bancoPerSpostamento } from "./predisposizione/calcolo";
 import { usePredisposizione } from "./predisposizione/use-predisposizione";
@@ -134,6 +135,7 @@ export function RegiaPresenze({ code }: { code: string }) {
               : <span>Presenti: {people.length} / {visibleSeats(hidden).length}</span>}
           </p>
           {unlisted.size > 0 && <p className="flex items-center gap-1 rounded-md border border-warning px-2 py-1 text-sm font-semibold text-warning"><TriangleAlert className="h-4 w-4" aria-hidden="true" /> {UNLISTED_LABEL}: {unlisted.size}</p>}
+          {piano.contatori.iscritti > 0 && <EmailAssenti sessione={s} assenti={[...piano.previsti.values(), ...piano.senzaBanco]} data={new Date(people.map((o) => o.created_at).sort()[0] ?? Date.now())} />}
           <Partecipanti sessionId={s.id} anno={s.school_year} />
           <Button variant={prep ? "default" : "outline"} aria-pressed={prep} onClick={() => { setPrepChoice(!prep); setMoving(null); }}>
             <Eye className="h-4 w-4" /> Preparazione Aula
