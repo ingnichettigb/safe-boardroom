@@ -20,6 +20,7 @@ import { useAuthors, usePosts, useSessionByCode, useSessionRealtime, useSignatur
 import { NoteCard } from "@/components/NoteCard";
 import { PostNumber } from "@/components/PostNumber";
 import { Logo } from "@/components/Logo";
+import { BadgeRegia } from "@/features/test/identita/BadgeRegia";
 import { SecondaSeduta } from "@/features/registro/SecondaSeduta";
 import { etichettaCorso } from "@/features/registro/sedute";
 import { SpeechButton } from "@/components/SpeechButton";
@@ -149,7 +150,7 @@ function Regia() {
             <a href={`/gradimento-regia/${s.code}`} target="_blank" rel="opener">Gradimento</a>
           </Button>
           <Button variant="outline" asChild>
-            <a href={`/test-regia/${s.code}`} target="_blank" rel="opener">Test</a>
+            <a href={`/test-regia/${s.code}`} target="_blank" rel="opener">Test<BadgeRegia sessionId={s.id} /></a>
           </Button>
           {user && <SecondaSeduta s={s} userId={user.id} />}
           <RegiaGuide />

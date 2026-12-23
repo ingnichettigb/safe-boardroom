@@ -14,6 +14,7 @@ import { primaDellUltimaSeduta } from "@/features/registro/corsi";
 import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { classCourseLabel, formatClock } from "@/lib/safeboard";
 import { db, type Impostazioni } from "./db";
+import { DaControllare } from "./identita/DaControllare";
 import { TEST } from "./index";
 import { NOME_CORSO, type Kind } from "./tipi";
 import { Riepilogo, SchedeAlunni } from "./stampa";
@@ -114,6 +115,7 @@ export function RegiaTest({ code }: { code: string }) {
           <Button variant="ghost" disabled={restante === null} onClick={() => void timer(null)}>Togli timer</Button>
           {restante !== null && <b className="text-2xl tabular-nums">{formatClock(restante)}</b>}
         </div>
+        <DaControllare sessionId={id} />
         <p className="text-lg font-semibold">Consegnati {schede.length} / {presenti.length}</p>
         {mancano.length > 0 && <p className="text-sm">Mancano: {mancano.map((p) => p.student_name).join(", ")}</p>}
         <ul className="max-w-2xl divide-y">
