@@ -1,7 +1,8 @@
 /**
  * File:        PaginaAssenti.tsx
  * Percorso:    src/features/registro/PaginaAssenti.tsx
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 24/12/2026
+ * Modifiche:   Foglio assenti con il numero di posizione nel registro.
  * Scopo:       Foglio in aggiunta al registro: assenti di ogni seduta e alunni presenti a una sola seduta (*). Tutto modificabile.
  */
 import { Testo } from "./campi";
@@ -9,7 +10,7 @@ import { BLOCCHI_PER_FOGLIO, type DatiRegistro } from "./corsi";
 
 export function PaginaAssenti({ dati, set }: { dati: DatiRegistro; set: (p: Partial<DatiRegistro>) => void }) {
   const sedute = Array.from({ length: dati.nSedute }, (_, k) => k);
-  const unaSola = dati.righe.filter((r) => r.asterisco && r.nome).map((r) => r.nome);
+  const unaSola = dati.righe.flatMap((r, i) => (r.asterisco && r.nome ? [`${i + 1}. ${r.nome}`] : []));
   const setAssenti = (k: number, v: string) => set({ assenti: sedute.map((i) => (i === k ? v : (dati.assenti[i] ?? ""))) });
   return (
     <div className="flex h-full min-h-0 flex-col p-[10mm] text-[11px] leading-snug">

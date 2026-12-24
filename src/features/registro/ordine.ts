@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         ordine.ts
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/ordine.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Foglio assenti con il numero di posizione nel registro.
  * ========================================================================== */
 /** Registro presenze: ordine delle righe, ore spuntate ed esiti. Funzioni pure. */
 import { chiaveNome, chiaveTesto } from "@/features/alunni/anagrafica";
@@ -101,7 +101,7 @@ export function valuta(righe: readonly RigaReg[], giorni: readonly (readonly Pre
     const nPresente = indici.filter((g) => svolti[g] && fatte[g]! > 0).length;
     return { ore, perse, frequentate, oltre, esito, asterisco: nPresente > 0 && nPresente < nSvolti, giorniRiconosciuti, oreRiconosciute };
   });
-  const assenti = indici.map((g) => righe.filter((_, i) => svolti[g] && !esiti[i]!.ore[g]!.some(Boolean)).map((r) => r.nome));
+  const assenti = indici.map((g) => righe.flatMap((r, i) => (svolti[g] && !esiti[i]!.ore[g]!.some(Boolean) ? [`${i + 1}. ${r.nome}`] : [])));
   for (const x of s.sostituzioni ?? []) assenti[0]?.push(`${x.esce.nome} (mai presentato, sostituito da ${x.entra})`);
   return { esiti, svolti, assenti };
 }
