@@ -1,4 +1,4 @@
-<!-- File: LEGGIMI.md | Percorso: docs/sql/ | Ultima modifica: 2026-12-23 | Scopo: ordine di esecuzione degli script SQL -->
+<!-- File: LEGGIMI.md | Percorso: docs/sql/ | Ultima modifica: 2026-12-24 | Scopo: ordine di esecuzione degli script SQL -->
 
 # Script SQL di SafeBoard
 
@@ -50,10 +50,12 @@ che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indi
 | 8 | `date_previste.sql` | colonna `sessions.planned_dates` | base |
 | 9 | `data_svolta.sql` | colonna `sessions.held_date` | base |
 | 10 | `presenze_identita.sql` | `identify_presence` e scelta del banco aggiornata | `test_identita.sql` |
-
 | 11 | `registro_argomenti.sql` | argomenti aggiuntivi privati del Registro: `course_extra_topics` | base |
 | 12 | `codici_corso.sql` | sigle e numerazione: `course_types`, `course_editions` | `corso_preposti.sql` |
 | 15 | `gradimento_gestione.sql` | domande del gradimento modificabili | `gradimento.sql`, `test_gestione.sql` |
+| 16 | `presenze_stato.sql` | stato delle presenze e richieste di cambio banco: `seat_requests` | `presenze_identita.sql` |
+| 17 | `registro_presenze.sql` | registro salvato per corso: `course_registers` | `presenze_stato.sql` |
+| 18 | `identita_correzioni.sql` | scelta degli omonimi e correzioni del nome: `presence_links`, `name_corrections` | `registro_presenze.sql`, `partecipanti.sql` |
 
 ### 3. Script che non fanno parte della ricostruzione
 
@@ -66,6 +68,9 @@ Gli script del 23/12/2026 (`partecipanti*.sql`, `date_previste.sql`, `data_svolt
 e la revisione di `test_identita.sql`) sono ricavati dalle definizioni reali del database: colonne, vincoli,
 indici, RLS, policy e permessi letti dal catalogo; il corpo di `identify_test`, `accept_identity`,
 `identify_presence` e `claim_attendance_seat` coincide carattere per carattere con quello in uso.
+
+`identita_correzioni.sql` (24/12/2026) è ricavato dalle definizioni reali del database; il corpo delle quattro
+funzioni è copiato dall'esportazione. È stato provato su PostgreSQL 16 con tabelle di base semplificate.
 
 Non è stata eseguita una ricostruzione completa su un database vuoto.
 
