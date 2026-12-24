@@ -1,9 +1,11 @@
-/**
- * File:        verbali.ts
- * Percorso:    src/features/registro/verbali.ts
- * Ultima mod.: 20/12/2026
- * Scopo:       Dati e regole pure del Fascicolo del corso (Verbali – vedi allegati): stato iniziale, progetto formativo, nome del PDF, stile di stampa.
- */
+/* ==========================================================================
+ * Titolo:         verbali.ts
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/registro/verbali.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Nome file, conteggi e stile di stampa del PDF unico.
+ * ========================================================================== */
 import { CORSI, type CorsoKind } from "./corsi";
 
 /**
@@ -86,3 +88,16 @@ export function nomeFileVerbali(d: Pick<DatiVerbali, "codiceCorso" | "classe">):
 /** Stampa: tutte le pagine A4 verticali, tranne il verbale (pagina 5) in orizzontale. */
 export const VERBALI_PRINT_CSS =
   "@media print { @page { size: A4 portrait; margin: 0; } @page orizz { size: A4 landscape; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } .registro-pagina.ultima { break-after: auto; } .registro-pagina.orizzontale { page: orizz; } }";
+
+/** Nome del PDF unico, per esempio 26_FGLB04_S13_3C-LI_registro-verbali. */
+export const nomeFileFascicolo = (d: Pick<DatiVerbali, "codiceCorso" | "classe">) => nomeFileVerbali(d).replace(/_verbali$/, "_registro-verbali");
+
+/** Numeri del verbale presi dalle spunte del Registro. */
+export function conteggiVerbali(esiti: readonly { esito: string }[]): Pick<DatiVerbali, "iscritti" | "assenti" | "superati"> {
+  const quanti = (e: string) => String(esiti.filter((x) => x.esito === e).length);
+  return { iscritti: String(esiti.length), assenti: quanti("assente"), superati: quanti("presente") };
+}
+
+/** Registro e Verbali in un solo PDF: A4 verticale, il verbale in orizzontale, senza pagine bianche. */
+export const FASCICOLO_PRINT_CSS =
+  "@media print { @page { size: A4 portrait; margin: 0; } @page orizz { size: A4 landscape; margin: 0; } html, body, main { background: #fff !important; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina, .pagina-libera { break-after: page; } .pagina-nuova { break-before: page; } .registro-pagina.orizzontale { page: orizz; } .ultima-stampa { break-after: auto !important; } }";

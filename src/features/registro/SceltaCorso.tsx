@@ -1,11 +1,13 @@
-/**
- * File:        SceltaCorso.tsx
- * Percorso:    src/features/registro/SceltaCorso.tsx
- * Ultima mod.: 20/12/2026
- * Scopo:       Prima schermata del Registro: scelta tra corso Base e Specifico, classe e codice corso (letti dalla sessione e modificabili); pulsanti Anteprima, Verbali e Mappa aula.
- */
+/* ==========================================================================
+ * Titolo:         SceltaCorso.tsx
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/registro/SceltaCorso.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Pulsante per il PDF unico Registro + Verbali.
+ * ========================================================================== */
 import { useState } from "react";
-import { BookOpen, FileText, Map } from "lucide-react";
+import { BookOpen, Files, FileText, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +15,7 @@ import { CLASS_MAX, COURSE_CODE_MAX } from "@/lib/safeboard";
 import { normalizzaAnno } from "@/features/alunni/anagrafica";
 import { CORSI, type CorsoKind } from "./corsi";
 
-export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, kindFisso = null, onAvanti, onVerbali, onAula }: { classeIniziale: string; codiceIniziale: string; annoIniziale: string; /** Tipo già dichiarato alla creazione della sessione: non si sceglie di nuovo. */ kindFisso?: CorsoKind | null; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onVerbali: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onAula: () => void }) {
+export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, kindFisso = null, onAvanti, onVerbali, onFascicolo, onAula }: { classeIniziale: string; codiceIniziale: string; annoIniziale: string; /** Tipo già dichiarato alla creazione della sessione: non si sceglie di nuovo. */ kindFisso?: CorsoKind | null; onAvanti: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onVerbali: (kind: CorsoKind, classe: string, codiceCorso: string, anno: string, tuttaLaClasse: boolean) => void; onFascicolo: typeof onAvanti; onAula: () => void }) {
   const [kind, setKind] = useState<CorsoKind | null>(kindFisso);
   const [classe, setClasse] = useState(classeIniziale);
   const [codiceCorso, setCodiceCorso] = useState(codiceIniziale);
@@ -87,6 +89,7 @@ export function SceltaCorso({ classeIniziale, codiceIniziale, annoIniziale, kind
       <div className="mt-6 flex flex-wrap gap-3">
         <Button onClick={avanti}>Apri anteprima</Button>
         <Button variant="outline" onClick={verbali}><FileText className="h-4 w-4" /> Verbali – vedi allegati</Button>
+        <Button variant="outline" onClick={() => procedi(onFascicolo)}><Files className="h-4 w-4" /> Registro + Verbali in un PDF</Button>
         <Button variant="outline" onClick={onAula}><Map className="h-4 w-4" /> Mappa aula con note riservate</Button>
       </div>
     </section>

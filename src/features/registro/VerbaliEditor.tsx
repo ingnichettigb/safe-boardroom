@@ -1,14 +1,16 @@
-/**
- * File:        VerbaliEditor.tsx
- * Percorso:    src/features/registro/VerbaliEditor.tsx
- * Ultima mod.: 20/12/2026
- * Scopo:       Anteprima modificabile del Fascicolo del corso (9 pagine A4, la 5 in orizzontale) e PDF con la stampa del browser.
- */
+/* ==========================================================================
+ * Titolo:         VerbaliEditor.tsx
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/registro/VerbaliEditor.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Elenco delle pagine spostato in pagine-verbali.tsx, condiviso con il PDF unico.
+ * ========================================================================== */
 import { useState } from "react";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CORSI } from "./corsi";
-import { PaginaDocenti, PaginaFascicolo, PaginaGuida, PaginaProgetto, PaginaVerbale } from "./PaginaVerbali";
+import { pagineVerbali } from "./pagine-verbali";
 import { nomeFileVerbali, VERBALI_PRINT_CSS, type DatiVerbali } from "./verbali";
 
 const ZOOM = [0.5, 0.75, 1] as const;
@@ -17,19 +19,7 @@ export function VerbaliEditor({ iniziale, onIndietro }: { iniziale: DatiVerbali;
   const [dati, setDati] = useState<DatiVerbali>(iniziale);
   const [zoom, setZoom] = useState<number>(0.5);
   const set = (p: Partial<DatiVerbali>) => setDati((d) => ({ ...d, ...p }));
-  const p = { dati, set };
-
-  const pagine: { chiave: string; nome: string; corpo: React.ReactNode; orizzontale?: boolean }[] = [
-    { chiave: "0", nome: "Pagina 0: copertina e indice", corpo: <PaginaFascicolo {...p} /> },
-    { chiave: "1", nome: "Pagina 1: anagrafica partecipanti", corpo: <PaginaGuida {...p} n={1} titolo="ANAGRAFICA PARTECIPANTI" testo="vedi registro del corso" /> },
-    { chiave: "2", nome: "Pagina 2: registro del corso", corpo: <PaginaGuida {...p} n={2} titolo="REGISTRO DEL CORSO" testo="vedi allegato" /> },
-    { chiave: "3", nome: "Pagina 3: elenco docenti", corpo: <PaginaDocenti {...p} /> },
-    { chiave: "4", nome: "Pagina 4: progetto formativo", corpo: <PaginaProgetto {...p} /> },
-    { chiave: "5", nome: "Pagina 5: verbale della verifica finale (orizzontale)", orizzontale: true, corpo: <PaginaVerbale {...p} /> },
-    { chiave: "6", nome: "Pagina 6: attestati", corpo: <PaginaGuida {...p} n={6} titolo="attestati" riga testo="vedi file allegato redatto per ogni singolo partecipante al corso" /> },
-    { chiave: "7", nome: "Pagina 7: gradimento", corpo: <PaginaGuida {...p} n={7} titolo="GRADIMENTO" riga testo="vedi file allegato" /> },
-    { chiave: "8", nome: "Pagina 8: test", corpo: <PaginaGuida {...p} n={8} titolo="TEST" riga testo="vedi file allegato" /> },
-  ];
+  const pagine = pagineVerbali(dati, set);
 
   const creaPdf = () => {
     // Il nome del PDF proposto dal browser è il titolo della pagina.

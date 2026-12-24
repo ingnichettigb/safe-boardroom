@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Nomi dall'anagrafica, avviso e blocco stampa per omonimi.
+ * Modifiche:      PDF unico: Registro e Verbali nella stessa schermata.
  * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileDown } from "lucide-react";
@@ -31,6 +31,8 @@ import {
   type DatiRegistro,
 } from "./corsi";
 import { REGISTRO_PRINT_A4_CSS } from "./registro";
+import { pagineVerbali } from "./pagine-verbali";
+import { conteggiVerbali, FASCICOLO_PRINT_CSS, nomeFileFascicolo, type DatiVerbali } from "./verbali";
 
 const ZOOM = [0.5, 0.75, 1] as const;
 
@@ -52,7 +54,10 @@ export function RegistroEditor({
   riserva,
   anagrafica,
   classeCorso,
+  verbali,
 }: {
+  /** Se presente, i Verbali stanno nella stessa schermata e nello stesso PDF. */
+  verbali?: DatiVerbali | null;
   anagrafica: readonly SchedaAnagrafica[];
   classeCorso: string;
   registro: Registro;
@@ -165,9 +170,21 @@ export function RegistroEditor({
     finally { setBusy(false); }
   };
 
+  const [modificheVerbali, setModificheVerbali] = useState<Partial<DatiVerbali>>({});
+  // I numeri seguono le spunte; ciò che scrivi a mano prevale.
+  const datiVerbali = verbali ? { ...verbali, ...conteggiVerbali(calc.esiti), ...modificheVerbali } : null;
+  const daDecidere = verbali ? calc.esiti.filter((e) => e.esito === "da_decidere").length : 0;
+  const bloccoStampa = omonimi.length > 0 || daDecidere > 0;
+  const creaPdf = () => {
+    const prima = document.title;
+    if (datiVerbali) document.title = nomeFileFascicolo(datiVerbali);
+    window.print();
+    document.title = prima;
+  };
+
   const fogli = dati.oreSedute.length;
   const parti = Array.from({ length: fogli }, (_, k) => k);
-  const pagine: { chiave: string; nome: string; corpo: React.ReactNode; libera?: boolean }[] = [
+  const pagine: { chiave: string; nome: string; corpo: React.ReactNode; libera?: boolean; orizzontale?: boolean }[] = [
     {
       chiave: "cop",
       nome: "Copertina (pagina 1)",
@@ -211,18 +228,19 @@ export function RegistroEditor({
       ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={vista} set={set} /> }]
       : []),
     ...pagineGradimento,
+    ...(datiVerbali ? pagineVerbali(datiVerbali, (p) => setModificheVerbali((m) => ({ ...m, ...p }))).map((p) => ({ ...p, chiave: `verbali-${p.chiave}` })) : []),
   ];
 
   return (
     <main className="min-h-screen bg-muted/40">
-      <style>{REGISTRO_PRINT_A4_CSS}</style>
+      <style>{verbali ? FASCICOLO_PRINT_CSS : REGISTRO_PRINT_A4_CSS}</style>
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-background px-6 py-3 print:hidden">
         <Button variant="secondary" disabled={blocked} onClick={onIndietro}>
           <ArrowLeft className="h-4 w-4" /> Cambia corso
         </Button>
         <div className="min-w-0">
           <p className="font-semibold">
-            {def.scelta} · {dati.classe}
+            {verbali ? "Registro + Verbali · " : ""}{def.scelta} · {dati.classe}
           </p>
           <p className="text-xs text-muted-foreground">
             Clicca sui testi per modificarli. Per il PDF: “Salva come PDF”, carta A4, verticale,
@@ -248,8 +266,8 @@ export function RegistroEditor({
             <option value="sintesi">Gradimento: solo sintesi</option>
             <option value="schede">Gradimento: sintesi e schede</option>
           </select>
-          <Button disabled={blocked || omonimi.length > 0} onClick={() => window.print()}>
-            <FileDown className="h-4 w-4" /> Crea PDF (A4)
+          <Button disabled={blocked || bloccoStampa} onClick={creaPdf}>
+            <FileDown className="h-4 w-4" /> {verbali ? "Crea PDF unico (A4)" : "Crea PDF (A4)"}
           </Button>
         </div>
       </header>
@@ -273,17 +291,27 @@ export function RegistroEditor({
           <p className="hidden p-8 print:block">Stampa bloccata: ci sono omonimi da risolvere nel Registro.</p>
         </>
       )}
-      <div className={`px-6 py-6 print:p-0 ${omonimi.length ? "print:hidden" : ""}`}>
-        {pagine.map((p) => (
+      {daDecidere > 0 && (
+        <>
+          <p role="alert" className="border-b bg-warning/20 px-6 py-2 text-sm print:hidden">
+            <b>Stampa bloccata:</b> per i Verbali devi prima decidere l’esito di {daDecidere} {daDecidere === 1 ? "persona" : "persone"}.
+          </p>
+          {!omonimi.length && <p className="hidden p-8 print:block">Stampa bloccata: ci sono esiti da decidere nel Registro.</p>}
+        </>
+      )}
+      <div className={`px-6 py-6 print:p-0 ${bloccoStampa ? "print:hidden" : ""}`}>
+        {pagine.map((p, i) => (
           <div key={p.chiave} className="mb-6 print:mb-0">
             <p className="mb-1 text-xs text-muted-foreground print:hidden">{p.nome}</p>
             <div className="registro-wrap w-fit shadow-md" style={{ zoom }}>
               <div
-                className={
+                className={[
                   p.libera
-                    ? "w-[210mm] bg-white text-black"
-                    : "registro-pagina h-[297mm] w-[210mm] overflow-hidden bg-white text-black"
-                }
+                    ? "pagina-libera w-[210mm] bg-white text-black"
+                    : `registro-pagina overflow-hidden bg-white text-black ${p.orizzontale ? "orizzontale h-[210mm] w-[297mm]" : "h-[297mm] w-[210mm]"}`,
+                  p.chiave === "verbali-0" ? "pagina-nuova" : "",
+                  verbali && i === pagine.length - 1 ? "ultima-stampa" : "",
+                ].join(" ")}
               >
                 {p.corpo}
               </div>

@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      04
+ * Revisione:      05
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Controllo anagrafica prima di Registro e Verbali.
+ * Modifiche:      Apertura di Registro e Verbali insieme per il PDF unico.
  * ========================================================================== */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
@@ -36,14 +36,14 @@ import { CORSI, oreSedute, statoIniziale, sincronizzaArgomenti, type CorsoKind, 
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
 import { righeAssenti, unisciPresenze } from "./sedute";
 import { ORDINALI, seduteDelCorso, useSeduteCollegate } from "./use-sedute";
-import { statoInizialeVerbali, type DatiVerbali } from "./verbali";
+import { conteggiVerbali, statoInizialeVerbali, type DatiVerbali } from "./verbali";
 
 type Vista = "scelta" | "registro" | "verbali" | "aula";
 type ParamsStato = Parameters<typeof statoIniziale>[0];
 
 /** Apertura sospesa finché il formatore guarda i nominativi da sistemare. */
 type Attesa = {
-  tipo: "registro" | "verbali";
+  tipo: "registro" | "verbali" | "fascicolo";
   kind: CorsoKind;
   tutta: boolean;
   anno: string;
@@ -76,6 +76,7 @@ export function RegistroPage({ code }: { code: string }) {
   const [riserva, setRiserva] = useState<Iscritto[]>([]);
   const [anagrafica, setAnagrafica] = useState<Alunno[]>([]);
   const [classeCorso, setClasseCorso] = useState("");
+  const [verbaliAllegati, setVerbaliAllegati] = useState<DatiVerbali | null>(null);
   const [attesa, setAttesa] = useState<Attesa | null>(null);
   const corso = CORSI[s?.course_kind as CorsoKind] as (typeof CORSI)[CorsoKind] | undefined;
   const [kindScelto, setKindScelto] = useState<CorsoKind>("base");
@@ -143,6 +144,8 @@ export function RegistroPage({ code }: { code: string }) {
   };
   const elencoDi = (roster: Alunno[], classe: string, tutta: boolean) => (tutta ? riservaClasse(roster, classe) : []);
   /** Apre subito Registro o Verbali, oppure mostra prima i nominativi da sistemare. */
+  const datiVerbali = (kind: CorsoKind, p: Attesa["p"]) =>
+    statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: p.date[questa] ?? sessionDateLabel(s.created_at), iscritti: 0, presenti: 0 });
   const conControllo = async (a: Attesa) => {
     const { roster, cc } = a.p;
     setAnagrafica(roster);
@@ -152,7 +155,7 @@ export function RegistroPage({ code }: { code: string }) {
     else await procedi(a, roster);
   };
   const procedi = async (a: Attesa, roster: Alunno[]) => {
-    if (a.tipo === "registro") await mostraRegistro(a.kind, a.p, roster, a.tutta);
+    if (a.tipo !== "verbali") await mostraRegistro(a.kind, a.p, roster, a.tutta, a.tipo === "fascicolo");
     else mostraVerbali(a.kind, a.p, roster, a.tutta);
   };
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
@@ -162,7 +165,7 @@ export function RegistroPage({ code }: { code: string }) {
     if (!p) return;
     await conControllo({ tipo: "registro", kind, tutta: tuttaLaClasse, anno, p });
   };
-  const mostraRegistro = async (kind: CorsoKind, p: Attesa["p"], roster: Alunno[], tuttaLaClasse: boolean) => {
+  const mostraRegistro = async (kind: CorsoKind, p: Attesa["p"], roster: Alunno[], tuttaLaClasse: boolean, conVerbali: boolean) => {
     setAnagrafica(roster);
     setRiserva(elencoDi(roster, p.cc.class_name, tuttaLaClasse));
     const extraRows: { id: string; text: string }[] = [];
@@ -200,6 +203,7 @@ export function RegistroPage({ code }: { code: string }) {
         })
       : nuovo.blocchi;
     setIniziale({ ...nuovo, blocchi, argomenti: sincronizzaArgomenti(nuovo.argomenti, blocchi) });
+    setVerbaliAllegati(conVerbali ? datiVerbali(kind, p) : null);
     setVista("registro");
   };
   const apriVerbali = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
@@ -214,11 +218,16 @@ export function RegistroPage({ code }: { code: string }) {
     if (calc.omonimiAperti.length) { toast.error(`Verbali bloccati: apri il Registro e risolvi gli omonimi (${calc.omonimiAperti.map((o) => o.nome).join(", ")}).`); return; }
     const sospesi = calc.esiti.filter((e) => e.esito === "da_decidere").length;
     if (sospesi) { toast.error(`Verbali bloccati: nel Registro ci sono ${sospesi} alunni da decidere.`); return; }
-    const assentiReg = calc.esiti.filter((e) => e.esito === "assente").length;
-    const idonei = calc.esiti.filter((e) => e.esito === "presente").length;
-    setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: p.date[questa] ?? sessionDateLabel(s.created_at), iscritti: calc.righe.length, presenti: idonei }));
-    setInizialeVerbali((v) => v && { ...v, assenti: String(assentiReg) });
+    setInizialeVerbali({ ...datiVerbali(kind, p), ...conteggiVerbali(calc.esiti) });
     setVista("verbali");
+  };
+
+  const apriFascicolo = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
+    if (verbaliDallaSedutaSbagliata && !window.confirm(`${avvisoVerbali}\n\nVuoi aprirli lo stesso da questa seduta?`)) return;
+    if (!registro.pronto) { toast.error("Registro non ancora caricato: riprova."); return; }
+    setKindScelto(kind);
+    const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
+    if (p) await conControllo({ tipo: "fascicolo", kind, tutta: tuttaLaClasse, anno, p });
   };
 
   const aule: DatiAula[] = collegate.map((x, k) => ({
@@ -231,7 +240,7 @@ export function RegistroPage({ code }: { code: string }) {
   }));
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} verbali={verbaliAllegati} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
@@ -257,7 +266,7 @@ export function RegistroPage({ code }: { code: string }) {
           {verbaliDallaSedutaSbagliata ? `Promemoria: ${avvisoVerbali}` : "Sei nell’ultima seduta: è quella giusta per i Verbali."}
         </p>
       )}
-      <SceltaCorso kindFisso={kindFisso} classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} annoIniziale={s.school_year ?? annoPredefinito()} onAvanti={apri} onVerbali={apriVerbali} onAula={() => setVista("aula")} />
+      <SceltaCorso kindFisso={kindFisso} classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} annoIniziale={s.school_year ?? annoPredefinito()} onAvanti={apri} onVerbali={apriVerbali} onFascicolo={apriFascicolo} onAula={() => setVista("aula")} />
       {attesa && (
         <ControlloAnagrafica
           problemi={controlla(registro.calcola(elencoDi(anagrafica, attesa.p.cc.class_name, attesa.tutta), anagrafica, attesa.p.cc.class_name).righe, anagrafica, attesa.p.cc.class_name)}
