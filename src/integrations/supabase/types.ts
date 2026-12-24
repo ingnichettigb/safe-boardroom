@@ -1,11 +1,3 @@
-/* ==========================================================================
- * Titolo:         types.ts
- * Revisione:      03
- * Data revisione: 24/12/2026
- * Percorso:       src/integrations/supabase/types.ts
- * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Tabelle e funzioni di identita_correzioni.sql.
- * ========================================================================== */
 export type Json =
   | string
   | number
@@ -22,65 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      name_corrections: {
-        Row: {
-          created_at: string
-          id: string
-          new_first: string
-          new_last: string
-          old_first: string
-          old_last: string
-          participant_token: string
-          session_id: string
-          status: string
-          student_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          id?: string
-          new_first: string
-          new_last: string
-          old_first: string
-          old_last: string
-          participant_token: string
-          session_id: string
-          status?: string
-          student_id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          new_first?: string
-          new_last?: string
-          old_first?: string
-          old_last?: string
-          participant_token?: string
-          session_id?: string
-          status?: string
-          student_id?: string
-        }
-        Relationships: []
-      }
-      presence_links: {
-        Row: {
-          fiscal_code: string
-          seat_row_id: string
-          session_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          fiscal_code: string
-          seat_row_id: string
-          session_id: string
-        }
-        Update: {
-          fiscal_code?: string
-          seat_row_id?: string
-          session_id?: string
-        }
-        Relationships: []
-      }
       attendance_rooms: {
         Row: {
           hidden_seats: string[]
@@ -111,59 +44,89 @@ export type Database = {
           },
         ]
       }
-      course_registers: {
-        Row: { first_session_id: string; data: Json; updated_at: string }
-        Insert: { first_session_id: string; data?: Json; updated_at?: string }
-        Update: { data?: Json }
-        Relationships: []
-      }
-      seat_requests: {
-        Row: { id: string; session_id: string; participant_token: string; student_name: string; seat_id: string; status: string; kind: string; created_at: string }
-        Insert: { id?: string; session_id: string; participant_token: string; student_name: string; seat_id: string; status?: string; created_at?: string }
-        Update: { status?: string }
-        Relationships: []
-      }
       attendance_seats: {
         Row: {
           created_at: string
           id: string
           note: string
+          origin: string
           participant_token: string
           seat_id: string
           session_id: string
+          state: string
           student_class: string | null
           student_name: string
-          state: string
-          origin: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           note?: string
+          origin?: string
           participant_token: string
           seat_id: string
           session_id: string
+          state?: string
           student_class?: string | null
           student_name: string
-          state?: string
-          origin?: string
         }
         Update: {
           created_at?: string
           id?: string
           note?: string
+          origin?: string
           participant_token?: string
           seat_id?: string
           session_id?: string
+          state?: string
           student_class?: string | null
           student_name?: string
-          state?: string
-          origin?: string
         }
         Relationships: [
           {
             foreignKeyName: "attendance_seats_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_editions: {
+        Row: {
+          class_name: string | null
+          code: string
+          created_at: string
+          edition: number
+          full_code: string | null
+          owner_id: string
+          school_year: string | null
+          session_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          class_name?: string | null
+          code: string
+          created_at?: string
+          edition: number
+          full_code?: string | null
+          owner_id?: string
+          school_year?: string | null
+          session_id?: string | null
+        }
+        Update: {
+          class_name?: string | null
+          code?: string
+          created_at?: string
+          edition?: number
+          full_code?: string | null
+          owner_id?: string
+          school_year?: string | null
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_editions_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "sessions"
@@ -202,6 +165,33 @@ export type Database = {
         }
         Relationships: []
       }
+      course_registers: {
+        Row: {
+          data: NonNullable<Json>
+          first_session_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          data?: NonNullable<Json>
+          first_session_id: string
+          updated_at?: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          first_session_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_registers_first_session_id_fkey"
+            columns: ["first_session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_test_keys: {
         Row: {
           correct: number[]
@@ -225,11 +215,13 @@ export type Database = {
           id: string
           kind: string
           participant_token: string
+          question_ids: number[] | null
           score: number
           seat_id: string
           session_id: string
           student_name: string
           submitted_at: string
+          version_id: number | null
         }
         ComputedFields: never
         Insert: {
@@ -238,11 +230,13 @@ export type Database = {
           id?: string
           kind: string
           participant_token: string
+          question_ids?: number[] | null
           score: number
           seat_id: string
           session_id: string
           student_name: string
           submitted_at?: string
+          version_id?: number | null
         }
         Update: {
           answers?: number[]
@@ -250,11 +244,13 @@ export type Database = {
           id?: string
           kind?: string
           participant_token?: string
+          question_ids?: number[] | null
           score?: number
           seat_id?: string
           session_id?: string
           student_name?: string
           submitted_at?: string
+          version_id?: number | null
         }
         Relationships: [
           {
@@ -264,30 +260,43 @@ export type Database = {
             referencedRelation: "sessions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "course_test_responses_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "test_versions"
+            referencedColumns: ["id"]
+          },
         ]
       }
       course_tests: {
         Row: {
+          emergency_code: string | null
           is_open: boolean
           kind: string
           session_id: string
           shuffle: boolean
           timer_ends_at: string | null
+          version_id: number | null
         }
         ComputedFields: never
         Insert: {
+          emergency_code?: string | null
           is_open?: boolean
           kind: string
           session_id: string
           shuffle?: boolean
           timer_ends_at?: string | null
+          version_id?: number | null
         }
         Update: {
+          emergency_code?: string | null
           is_open?: boolean
           kind?: string
           session_id?: string
           shuffle?: boolean
           timer_ends_at?: string | null
+          version_id?: number | null
         }
         Relationships: [
           {
@@ -295,6 +304,93 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: true
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_tests_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "test_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      course_types: {
+        Row: {
+          code: string
+          kind: string | null
+          last_edition: number
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          kind?: string | null
+          last_edition?: number
+          name: string
+          owner_id?: string
+        }
+        Update: {
+          code?: string
+          kind?: string | null
+          last_edition?: number
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      name_corrections: {
+        Row: {
+          created_at: string
+          id: string
+          new_first: string
+          new_last: string
+          old_first: string
+          old_last: string
+          participant_token: string
+          session_id: string
+          status: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          new_first: string
+          new_last: string
+          old_first: string
+          old_last: string
+          participant_token: string
+          session_id: string
+          status?: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          new_first?: string
+          new_last?: string
+          old_first?: string
+          old_last?: string
+          participant_token?: string
+          session_id?: string
+          status?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "name_corrections_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "name_corrections_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
             referencedColumns: ["id"]
           },
         ]
@@ -454,6 +550,40 @@ export type Database = {
           },
         ]
       }
+      presence_links: {
+        Row: {
+          fiscal_code: string
+          seat_row_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          fiscal_code: string
+          seat_row_id: string
+          session_id: string
+        }
+        Update: {
+          fiscal_code?: string
+          seat_row_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presence_links_seat_row_id_fkey"
+            columns: ["seat_row_id"]
+            isOneToOne: true
+            referencedRelation: "attendance_seats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presence_links_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       satisfaction_authors: {
         Row: {
           real_author_name: string
@@ -536,6 +666,7 @@ export type Database = {
           is_open: boolean
           opened_at: string | null
           session_id: string
+          version_id: number | null
         }
         ComputedFields: never
         Insert: {
@@ -543,18 +674,69 @@ export type Database = {
           is_open?: boolean
           opened_at?: string | null
           session_id: string
+          version_id?: number | null
         }
         Update: {
           closed_at?: string | null
           is_open?: boolean
           opened_at?: string | null
           session_id?: string
+          version_id?: number | null
         }
         Relationships: [
           {
             foreignKeyName: "satisfaction_surveys_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "satisfaction_surveys_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "test_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seat_requests: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          participant_token: string
+          seat_id: string
+          session_id: string
+          status: string
+          student_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          participant_token: string
+          seat_id: string
+          session_id: string
+          status?: string
+          student_name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          participant_token?: string
+          seat_id?: string
+          session_id?: string
+          status?: string
+          student_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seat_requests_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
             referencedRelation: "sessions"
             referencedColumns: ["id"]
           },
@@ -796,6 +978,28 @@ export type Database = {
         }
         Relationships: []
       }
+      test_bank: {
+        Row: {
+          draft: NonNullable<Json>
+          draw: number | null
+          kind: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          draft: NonNullable<Json>
+          draw?: number | null
+          kind: string
+          owner_id?: string
+        }
+        Update: {
+          draft?: NonNullable<Json>
+          draw?: number | null
+          kind?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       test_identities: {
         Row: {
           birth_date: string | null
@@ -857,23 +1061,42 @@ export type Database = {
           },
         ]
       }
+      test_versions: {
+        Row: {
+          correct: number[]
+          created_at: string
+          draw: number | null
+          id: number
+          kind: string
+          owner_id: string
+          questions: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          correct: number[]
+          created_at?: string
+          draw?: number | null
+          id?: number
+          kind: string
+          owner_id: string
+          questions: NonNullable<Json>
+        }
+        Update: {
+          correct?: number[]
+          created_at?: string
+          draw?: number | null
+          id?: number
+          kind?: string
+          owner_id?: string
+          questions?: NonNullable<Json>
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      my_presence_name: {
-        Args: { _participant_token: string; _session_id: string }
-        Returns: Json
-      }
-      request_name_correction: {
-        Args: { _first: string; _last: string; _participant_token: string; _session_id: string }
-        Returns: undefined
-      }
-      resolve_name_correction: {
-        Args: { _accept: boolean; _id: string }
-        Returns: undefined
-      }
       accept_identity: {
         Args: {
           _cf: string
@@ -887,15 +1110,35 @@ export type Database = {
         }
         Returns: undefined
       }
-      attendance_name_key: { Args: { _s: string }; Returns: string }
-      save_register: { Args: { _first_session_id: string; _patch: Json }; Returns: undefined }
-      subentro_candidati: { Args: { _session_id: string }; Returns: { cf: string; nome: string }[] }
-      resolve_limit_request: { Args: { _id: string; _esce_cf: string }; Returns: undefined }
-      attendance_seat_info: {
-        Args: { _session_id: string; _participant_token: string }
-        Returns: { seat_id: string; mine: boolean; origin: string; state: string; request: string }[]
+      associate_identity: {
+        Args: {
+          _cf: string
+          _class: string
+          _date: string
+          _first: string
+          _last: string
+          _participant_token: string
+          _place: string
+          _session_id: string
+          _student: string
+        }
+        Returns: undefined
       }
-      resolve_seat_request: { Args: { _id: string; _accept: boolean }; Returns: undefined }
+      attendance_name_key: { Args: { _s: string }; Returns: string }
+      attendance_place: {
+        Args: { _name: string; _seat: string; _sid: string; _token: string }
+        Returns: undefined
+      }
+      attendance_seat_info: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: {
+          mine: boolean
+          origin: string
+          request: string
+          seat_id: string
+          state: string
+        }[]
+      }
       attendance_seat_status: {
         Args: { _participant_token: string; _session_id: string }
         Returns: {
@@ -914,6 +1157,22 @@ export type Database = {
         }
         Returns: string
       }
+      confirm_identity: {
+        Args: { _ok: boolean; _participant_token: string; _session_id: string }
+        Returns: undefined
+      }
+      course_session_ids: { Args: { _sid: string }; Returns: string[] }
+      enter_test: {
+        Args: {
+          _emergency?: string
+          _first: string
+          _last: string
+          _participant_token: string
+          _session_id: string
+        }
+        Returns: undefined
+      }
+      get_test_key: { Args: { _kind: string }; Returns: number[] }
       identify_presence: {
         Args: {
           _cf: string
@@ -954,10 +1213,63 @@ export type Database = {
         Args: { _from: string; _session_id: string; _to: string }
         Returns: undefined
       }
+      my_presence_name: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: Json
+      }
       participant_submission_count: {
         Args: { _participant_token: string; _session_id: string }
         Returns: number
       }
+      presence_student: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: {
+          birth_date: string | null
+          birth_place: string | null
+          class_name: string
+          created_at: string
+          first_name: string
+          fiscal_code: string
+          id: string
+          last_name: string
+          owner_id: string
+          school: string | null
+          school_year: string
+          sex: string | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "students"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      publish_survey: { Args: Record<PropertyKey, never>; Returns: number }
+      publish_test: { Args: { _kind: string }; Returns: number }
+      register_full: { Args: { _name: string; _sid: string }; Returns: boolean }
+      request_name_correction: {
+        Args: {
+          _first: string
+          _last: string
+          _participant_token: string
+          _session_id: string
+        }
+        Returns: undefined
+      }
+      resolve_limit_request: {
+        Args: { _esce_cf: string; _id: string }
+        Returns: undefined
+      }
+      resolve_name_correction: {
+        Args: { _accept: boolean; _id: string }
+        Returns: undefined
+      }
+      resolve_seat_request: {
+        Args: { _accept: boolean; _id: string }
+        Returns: undefined
+      }
+      satisfaction_paper: { Args: { _session_id: string }; Returns: Json }
       satisfaction_status: {
         Args: { _participant_token: string; _session_id: string }
         Returns: {
@@ -966,10 +1278,29 @@ export type Database = {
           seated: boolean
         }[]
       }
+      save_register: {
+        Args: { _first_session_id: string; _patch: Json }
+        Returns: undefined
+      }
       session_open: { Args: { _session: string }; Returns: boolean }
       session_post_count: { Args: { _code: string }; Returns: number }
       set_test_timer: {
         Args: { _minutes: number; _session_id: string }
+        Returns: undefined
+      }
+      subentro_candidati: {
+        Args: { _session_id: string }
+        Returns: {
+          cf: string
+          nome: string
+        }[]
+      }
+      submit_paper: {
+        Args: {
+          _answers: number[]
+          _participant_token: string
+          _session_id: string
+        }
         Returns: undefined
       }
       submit_satisfaction: {
@@ -1004,11 +1335,27 @@ export type Database = {
         }
         Returns: undefined
       }
+      test_access: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: Json
+      }
+      test_draw: {
+        Args: { _token: string; _version: number }
+        Returns: number[]
+      }
       test_identified: {
         Args: { _participant_token: string; _session_id: string }
         Returns: boolean
       }
       test_norm: { Args: { t: string }; Returns: string }
+      test_paper: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: Json
+      }
+      test_presence: {
+        Args: { _name: string; _session_id: string; _token: string }
+        Returns: undefined
+      }
       test_status: {
         Args: { _participant_token: string; _session_id: string }
         Returns: {
