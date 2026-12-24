@@ -1,0 +1,16 @@
+-- ============================================================================
+-- File:            orari_previsti.sql
+-- Progetto:        SafeBoard (repo ingnichettigb/safe-boardroom)
+-- Percorso:        docs/sql/orari_previsti.sql  (copia di archivio nel repo)
+-- Dove eseguirlo:  solo su un database nuovo, tutto il file in una volta, una sola volta.
+--                  Il database in uso contiene già tutto: NON rieseguirlo lì.
+-- Versione:        1.0
+-- Ultima modifica: 24/12/2026
+-- Origine:         ricavato dalle definizioni reali del database il 24/12/2026
+--                  (catalogo PostgreSQL; il corpo delle funzioni è copiato senza modifiche)
+-- Richiede:        data_svolta.sql
+-- Scopo:           orari ufficiali previsti delle sedute di un corso (colonna sessions.planned_times, una voce per seduta)
+-- Dati:            nessuno. Non contiene domande, risposte esatte, codici o segreti.
+-- ============================================================================
+-- Nessun vincolo e nessuna policy nuova: la colonna segue le regole già presenti su sessions.
+ALTER TABLE public.sessions ADD COLUMN IF NOT EXISTS planned_times text[];

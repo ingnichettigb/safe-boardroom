@@ -49,14 +49,32 @@ che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indi
 | 7 | `partecipanti_assente.sql` | colonna `session_participants.absent` | `partecipanti.sql` |
 | 8 | `date_previste.sql` | colonna `sessions.planned_dates` | base |
 | 9 | `data_svolta.sql` | colonna `sessions.held_date` | base |
-| 10 | `presenze_identita.sql` | `identify_presence` e scelta del banco aggiornata | `test_identita.sql` |
-| 11 | `registro_argomenti.sql` | argomenti aggiuntivi privati del Registro: `course_extra_topics` | base |
-| 12 | `codici_corso.sql` | sigle e numerazione: `course_types`, `course_editions` | `corso_preposti.sql` |
-| 15 | `gradimento_gestione.sql` | domande del gradimento modificabili | `gradimento.sql`, `test_gestione.sql` |
-| 16 | `presenze_stato.sql` | stato delle presenze e richieste di cambio banco: `seat_requests` | `presenze_identita.sql` |
-| 17 | `registro_presenze.sql` | registro salvato per corso: `course_registers` | `presenze_stato.sql` |
-| 18 | `identita_correzioni.sql` | scelta degli omonimi e correzioni del nome: `presence_links`, `name_corrections` | `registro_presenze.sql`, `partecipanti.sql` |
-| 19 | `chiave_nome_accenti.sql` | confronto dei nomi senza accenti (`attendance_text_key`) | `identita_correzioni.sql` |
+| 10 | `orari_previsti.sql` | colonna `sessions.planned_times` | `data_svolta.sql` (solo per l'ordine delle colonne) |
+| 11 | `presenze_identita.sql` | `identify_presence` e scelta del banco aggiornata | `test_identita.sql` |
+| 12 | `registro_argomenti.sql` | argomenti aggiuntivi privati del Registro: `course_extra_topics` | base |
+| 13 | `codici_corso.sql` | sigle e numerazione: `course_types`, `course_editions` | `corso_preposti.sql` |
+| 14 | `corso_aggiornamento.sql` | corso Aggiornamento specifico | `codici_corso.sql`, `registro_argomenti.sql`, `test.sql` |
+| 15 | `test_accesso.sql` | accesso al test, conferma dei dati, QR di emergenza: `enter_test`, `test_access`, `confirm_identity`, `associate_identity`, `test_presence`, colonna `course_tests.emergency_code` | `test.sql`, `test_identita.sql`, `partecipanti.sql` |
+| 16 | `test_gestione.sql` | domande del test modificabili: `test_bank`, `test_versions`, `publish_test`, `get_test_key`, `test_paper`, `submit_paper`, colonne `version_id` e `question_ids` | `test.sql`, `test_identita.sql`, `test_accesso.sql` |
+| 17 | `gradimento_gestione.sql` | domande del gradimento modificabili: `publish_survey`, `satisfaction_paper`, colonna `satisfaction_surveys.version_id` | `gradimento.sql`, `test_gestione.sql` |
+| 18 | `presenze_stato.sql` | stato delle presenze e richieste di cambio banco: `seat_requests` | `presenze_identita.sql` |
+| 19 | `registro_presenze.sql` | registro salvato per corso: `course_registers` | `presenze_stato.sql` |
+| 20 | `identita_correzioni.sql` | scelta degli omonimi e correzioni del nome: `presence_links`, `name_corrections` | `registro_presenze.sql`, `partecipanti.sql` |
+| 21 | `chiave_nome_accenti.sql` | confronto dei nomi senza accenti (`attendance_text_key`) | `identita_correzioni.sql` |
+
+**Note sull'ordine.** `test_accesso.sql` va prima di `test_gestione.sql`: il foglio del test (`test_paper`) usa gli stati
+creati dal primo. `test_gestione.sql` e `gradimento_gestione.sql` sostituiscono due funzioni di script precedenti
+(`test_status`, `submit_satisfaction`) e `test_accesso.sql` ne sostituisce una (`test_response_identity`): non rieseguire dopo di loro
+`test.sql`, `test_identita.sql` o `gradimento.sql`.
+
+**Dati iniziali.** I quattro script del 24/12/2026 non contengono dati. Su un database nuovo restano da caricare a parte:
+
+- le risposte esatte delle domande di serie (`course_test_keys`) per i corsi diversi dal Base: senza di esse, o senza
+  una versione pubblicata da «Gestione domande», il test di quei corsi non può essere corretto;
+- lo spazio di archiviazione privato `post-speech` per l'audio dei post-it: nessuno script lo crea;
+- le sigle dei corsi (`course_types`): `codici_corso.sql` le crea solo per gli utenti già esistenti quando viene eseguito.
+
+Test e gradimento usano le domande di serie del programma finché il formatore non pubblica le proprie.
 
 ### 3. Script che non fanno parte della ricostruzione
 
@@ -73,8 +91,16 @@ indici, RLS, policy e permessi letti dal catalogo; il corpo di `identify_test`, 
 `identita_correzioni.sql` (24/12/2026) è ricavato dalle definizioni reali del database; il corpo delle quattro
 funzioni è copiato dall'esportazione. È stato provato su PostgreSQL 16 con tabelle di base semplificate.
 
-Non è stata eseguita una ricostruzione completa su un database vuoto.
+Gli script del 24/12/2026 (`orari_previsti.sql`, `test_accesso.sql`, `test_gestione.sql`, `gradimento_gestione.sql`)
+sono ricavati dal catalogo del database reale; il corpo delle funzioni è copiato senza modifiche.
 
-## Aggiornamento specifico
+### Ricostruzione completa di prova (24/12/2026)
 
-Eseguire `corso_aggiornamento.sql` dopo `codici_corso.sql`, `registro_argomenti.sql` e `test.sql`, prima di pubblicare il codice.
+Tutti i 38 file elencati sopra (17 di base e 21 moduli) sono stati eseguiti nell'ordine indicato su un database vuoto
+e separato (PostgreSQL 17.12, la stessa versione di quello in uso), senza errori. Il risultato è stato confrontato con
+il catalogo del database reale: colonne, vincoli, indici, RLS, policy, permessi di tabelle e funzioni, corpo di tutte
+le funzioni, trigger e tabelle in tempo reale coincidono, senza differenze.
+
+Limiti della prova: il database di prova imita Lovable Cloud solo per ruoli (`anon`, `authenticated`, `service_role`),
+`auth.uid()`, permessi predefiniti dello schema `public` e pubblicazione `supabase_realtime`. Non sono stati provati
+lo spazio di archiviazione (audio dei post-it), l'accesso degli utenti e l'uso dell'app su quel database.
