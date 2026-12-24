@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         use-registro.ts
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/use-registro.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Righe con i nomi dell'anagrafica e controllo degli omonimi.
+ * Modifiche:      calcola accetta sedute e ore di un corso appena scelto.
  * ========================================================================== */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -38,11 +38,12 @@ export function useRegistro(primaId: string | undefined, sedute: readonly string
     },
   });
   const s = salvato.data ?? {};
-  const calcola = (riserva: Iscritto[] = [], anagrafica: readonly SchedaAnagrafica[] = [], classe = "") => {
+  /** `corso`: serve se il tipo di corso è appena stato scelto e la pagina non si è ancora aggiornata. */
+  const calcola = (riserva: Iscritto[] = [], anagrafica: readonly SchedaAnagrafica[] = [], classe = "", corso?: { sedute: number; ore: number; perGiorno: readonly number[] | undefined }) => {
     const dati = conAnagrafica(elenco.data?.length ? elenco.data : riserva, giorni, anagrafica, classe);
     const ordine = ordinaRegistro(dati.iscritti, dati.presenze, s);
     const righe = righeUfficiali(ordine.righe, anagrafica, classe);
-    const esito = valuta(righe, giorni, nGiorni, oreCorso, s, perGiorno);
+    const esito = valuta(righe, giorni, corso?.sedute ?? nGiorni, corso?.ore ?? oreCorso, s, corso ? corso.perGiorno : perGiorno);
     // Riga unica salvata per un nome che in anagrafica ha più persone presenti: va rigenerata.
     const senzaRiga = righe.flatMap((r, i) => {
       const unica = righe.filter((x) => chiaveNome(x.nome) === chiaveNome(r.nome)).length === 1;

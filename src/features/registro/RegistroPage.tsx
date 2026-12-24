@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      06
+ * Revisione:      07
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Il Registro usa la scelta degli omonimi fatta in Regia.
+ * Modifiche:      Verbali con le ore del corso scelto; controllo anche con anagrafica vuota.
  * ========================================================================== */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
@@ -153,7 +153,7 @@ export function RegistroPage({ code }: { code: string }) {
     setAnagrafica(roster);
     setClasseCorso(cc.class_name);
     const righe = registro.calcola(elencoDi(roster, cc.class_name, a.tutta), roster, cc.class_name).righe;
-    if (roster.length && controlla(righe, roster, cc.class_name).length) setAttesa(a);
+    if (controlla(righe, roster, cc.class_name).length) setAttesa(a);
     else await procedi(a, roster);
   };
   const procedi = async (a: Attesa, roster: Alunno[]) => {
@@ -210,13 +210,14 @@ export function RegistroPage({ code }: { code: string }) {
   };
   const apriVerbali = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     if (verbaliDallaSedutaSbagliata && !window.confirm(`${avvisoVerbali}\n\nVuoi aprirli lo stesso da questa seduta?`)) return;
+    setKindScelto(kind);
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
     if (!registro.pronto) { toast.error("Registro non ancora caricato: riprova."); return; }
     await conControllo({ tipo: "verbali", kind, tutta: tuttaLaClasse, anno, p });
   };
   const mostraVerbali = (kind: CorsoKind, p: Attesa["p"], roster: Alunno[], tuttaLaClasse: boolean) => {
-    const calc = registro.calcola(elencoDi(roster, p.cc.class_name, tuttaLaClasse), roster, p.cc.class_name);
+    const calc = registro.calcola(elencoDi(roster, p.cc.class_name, tuttaLaClasse), roster, p.cc.class_name, { sedute: CORSI[kind].sedute, ore: CORSI[kind].ore, perGiorno: oreSedute(kind, prima.planned_times ?? []) });
     if (calc.omonimiAperti.length) { toast.error(`Verbali bloccati: apri il Registro e risolvi gli omonimi (${calc.omonimiAperti.map((o) => o.nome).join(", ")}).`); return; }
     const sospesi = calc.esiti.filter((e) => e.esito === "da_decidere").length;
     if (sospesi) { toast.error(`Verbali bloccati: nel Registro ci sono ${sospesi} alunni da decidere.`); return; }
