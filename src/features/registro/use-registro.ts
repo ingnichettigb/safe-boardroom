@@ -13,7 +13,7 @@ import { leggiPartecipanti } from "@/features/partecipanti/dati/db";
 import { ordinaRegistro, valuta, type Iscritto, type Presenza, type Salvato } from "./ordine";
 
 /** Dati salvati del registro (uno per corso) e iscritti di tutte le sedute. */
-export function useRegistro(primaId: string | undefined, sedute: readonly string[], giorni: Presenza[][], nGiorni: number, oreCorso: number) {
+export function useRegistro(primaId: string | undefined, sedute: readonly string[], giorni: Presenza[][], nGiorni: number, oreCorso: number, perGiorno?: readonly number[]) {
   const qc = useQueryClient();
   const chiave = ["registro-corso", primaId];
   const salvato = useQuery({
@@ -38,7 +38,7 @@ export function useRegistro(primaId: string | undefined, sedute: readonly string
   const s = salvato.data ?? {};
   const calcola = (riserva: Iscritto[] = []) => {
     const { base, righe } = ordinaRegistro(elenco.data?.length ? elenco.data : riserva, giorni, s);
-    return { base, righe, ...valuta(righe, giorni, nGiorni, oreCorso, s) };
+    return { base, righe, ...valuta(righe, giorni, nGiorni, oreCorso, s, perGiorno) };
   };
   const salva = async (patch: Salvato) => {
     qc.setQueryData(chiave, (v: Salvato | undefined) => ({ ...v, ...patch }));

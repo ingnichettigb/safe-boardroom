@@ -1,13 +1,13 @@
 /**
  * File:        corsi.ts
  * Percorso:    src/features/registro/corsi.ts
- * Ultima mod.: 23/12/2026
- * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione, Preposti), stato iniziale modificabile del registro, regole pure.
+ * Ultima mod.: 24/12/2026
+ * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione, Preposti, Aggiornamento), stato iniziale modificabile del registro, regole pure.
  */
 export const MAX_ALUNNI = 35;
 export const BLOCCHI_PER_FOGLIO = 4;
 
-export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti";
+export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico";
 export type Lezione = "presenza" | "video" | "gruppo" | "pratica";
 
 export const LEZIONI: readonly { id: Lezione; label: string }[] = [
@@ -19,7 +19,7 @@ export const LEZIONI: readonly { id: Lezione; label: string }[] = [
 
 export type Argomento = { n: number; testo: string; trattato: boolean; extraId?: string };
 export type ArgomentoExtra = { id: string; text: string };
-export type Blocco = { data: string; dalle: string; alle: string; lezioni: Lezione[]; argomenti: number[]; test: boolean };
+export type Blocco = { data: string; dalle: string; alle: string; lezioni: Lezione[]; argomenti: number[]; test: boolean; seduta?: number };
 export type Riga = { nome: string; classe: string | null; /** Presente a una sola delle due sedute. */ asterisco?: boolean };
 export type Esito = "" | "tutti" | "alcuni";
 
@@ -48,6 +48,8 @@ export type DatiRegistro = {
   luogo: string;
   righe: Riga[];
   blocchi: Blocco[];
+  /** Ore di ogni seduta: un foglio per seduta. */
+  oreSedute: number[];
   esito: Esito;
   esitoNomi: string;
   /** Numero di sedute del corso. */
@@ -220,7 +222,30 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     tutor: true,
     dataFirma: true,
   },
+  aggiornamento_specifico: {
+    kind: "aggiornamento_specifico",
+    scelta: "Aggiornamento specifico",
+    sedute: 2,
+    breve: "Due sedute (due sessioni) · 6 ore",
+    partecipanti: "alunni",
+    dettaglio: "Aggiornamento della formazione dei lavoratori · 6 ore",
+    etichetta: "SPECIFICO",
+    sottotitolo: "Formazione Specifica e Aggiornamento per i Lavoratori",
+    titoloLato: "Formazione Specifica",
+    norma:
+      "Con riferimento al comma 6 dell’articolo 37 del D.Lgs. n. 81/08 e all’Accordo Stato-Regioni del 17 aprile 2025, la formazione dei lavoratori è soggetta ad aggiornamento periodico di durata minima di 6 ore ogni 5 anni, per tutti i livelli di rischio, con riferimento ai rischi individuati ai sensi dell’articolo 28.",
+    ore: 6,
+    argomenti: [],
+    durataRighe: ["6 ore ogni 5 anni, per tutti i livelli di rischio."],
+    durataSel: -1,
+    monteOre: "06",
+    tutor: true,
+    dataFirma: true,
+  },
 };
+
+// Stessi 40 argomenti del corso Specifico.
+CORSI.aggiornamento_specifico.argomenti = CORSI.specifico.argomenti;
 
 /** Vero finché non si è nell'ultima seduta di un corso a più sedute. */
 export function primaDellUltimaSeduta(s: { course_kind?: string | null; sitting?: number | null }): boolean {
@@ -250,6 +275,20 @@ export function oreDaIntervallo(intervallo: string): { dalle: string; alle: stri
 /** Scritto ma inutilizzabile (lasciarlo vuoto è permesso). */
 export const orarioNonValido = (intervallo: string) => intervallo !== "" && oreDaIntervallo(intervallo).length === 0;
 
+/** Ore di ogni seduta. Aggiornamento specifico: dagli orari ufficiali se sono ore intere che sommano 6, altrimenti 3 + 3. */
+export function oreSedute(kind: CorsoKind, orari: readonly string[] = []): number[] {
+  const { ore, sedute } = CORSI[kind];
+  if (kind !== "aggiornamento_specifico")
+    return Array.from({ length: sedute }, (_, g) => Math.min(BLOCCHI_PER_FOGLIO, ore - g * BLOCCHI_PER_FOGLIO));
+  const durate = [0, 1].map((g) => {
+    const slot = oreDaIntervallo(orari[g] ?? "");
+    const intere = slot.every((x) => (minuti(x.alle) ?? 0) - (minuti(x.dalle) ?? 0) === 60);
+    return intere ? slot.length : 0;
+  });
+  const valide = durate.every((d) => d > 0) && durate[0]! + durate[1]! === ore;
+  return valide ? durate : [3, 3];
+}
+
 /** Stato di partenza del registro: tutto precompilato e modificabile prima di creare il PDF. */
 /** classi: classe di ciascun nome (stesso ordine di nomi); null o uguale alla classe del corso = classe del corso. */
 export function statoIniziale(p: {
@@ -264,7 +303,7 @@ export function statoIniziale(p: {
   asterischi?: readonly string[] | undefined;
   nSedute?: number | undefined;
   assenti?: readonly string[] | undefined;
-  /** Data di ogni seduta: riempie le ore di quella seduta (4 ore per seduta). Vuoto = ore senza data. */
+  /** Data di ogni seduta: riempie le ore di quella seduta (ore secondo la ripartizione). Vuoto = ore senza data. */
   dateSedute?: readonly string[] | undefined;
   /** Orario ufficiale di ogni seduta ("HH:MM-HH:MM"). */
   orariSedute?: readonly string[] | undefined;
@@ -272,11 +311,14 @@ export function statoIniziale(p: {
   const def = CORSI[p.kind];
   // Le ore vengono dagli orari ufficiali, se salvati; il resto lo scrive il formatore.
   const ore = (p.orariSedute ?? []).map(oreDaIntervallo);
-  const blocchi: Blocco[] = Array.from({ length: def.ore }, (_, i) => {
-    const seduta = Math.floor(i / BLOCCHI_PER_FOGLIO);
-    const slot = ore[seduta]?.[i % BLOCCHI_PER_FOGLIO];
-    return { data: p.dateSedute?.[seduta] ?? "", dalle: slot?.dalle ?? "", alle: slot?.alle ?? "", lezioni: ["presenza"], argomenti: [], test: false };
-  });
+  const perSeduta = oreSedute(p.kind, p.orariSedute);
+  const blocchi: Blocco[] = perSeduta.flatMap((n, seduta) =>
+    Array.from({ length: n }, (_, k) => {
+      // Gli orari si usano solo se coincidono con le ore assegnate alla seduta (Aggiornamento).
+      const slot = p.kind !== "aggiornamento_specifico" || ore[seduta]?.length === n ? ore[seduta]?.[k] : undefined;
+      return { data: p.dateSedute?.[seduta] ?? "", dalle: slot?.dalle ?? "", alle: slot?.alle ?? "", lezioni: ["presenza" as const], argomenti: [], test: false, seduta };
+    }),
+  );
   const stella = new Set(p.asterischi ?? []);
   return {
     kind: p.kind,
@@ -311,6 +353,7 @@ export function statoIniziale(p: {
       return { nome, classe: cl && norm(cl) !== norm(p.classe) ? cl : null, ...(stella.has(nome) ? { asterisco: true } : {}) };
     }),
     blocchi,
+    oreSedute: perSeduta,
     esito: "",
     esitoNomi: "",
     nSedute: p.nSedute ?? 1,

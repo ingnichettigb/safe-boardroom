@@ -29,7 +29,7 @@ import { RegistroAula } from "./RegistroAula";
 import { RegistroEditor, type DatiAula } from "./RegistroEditor";
 import { VerbaliEditor } from "./VerbaliEditor";
 import { SceltaCorso } from "./SceltaCorso";
-import { CORSI, statoIniziale, sincronizzaArgomenti, type CorsoKind, type DatiRegistro } from "./corsi";
+import { CORSI, oreSedute, statoIniziale, sincronizzaArgomenti, type CorsoKind, type DatiRegistro } from "./corsi";
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
 import { righeAssenti, unisciPresenze } from "./sedute";
 import { ORDINALI, seduteDelCorso, useSeduteCollegate } from "./use-sedute";
@@ -67,7 +67,7 @@ export function RegistroPage({ code }: { code: string }) {
   const corso = CORSI[s?.course_kind as CorsoKind] as (typeof CORSI)[CorsoKind] | undefined;
   const [kindScelto, setKindScelto] = useState<CorsoKind>("base");
   const def = corso ?? CORSI[kindScelto];
-  const registro = useRegistro(owner ? prima?.id : undefined, collegate.map((x) => x.id), [occ1.data, occ2.data, occ3.data].slice(0, collegate.length).map((o) => soloPresenti(o ?? [])), def.sedute, def.ore);
+  const registro = useRegistro(owner ? prima?.id : undefined, collegate.map((x) => x.id), [occ1.data, occ2.data, occ3.data].slice(0, collegate.length).map((o) => soloPresenti(o ?? [])), def.sedute, def.ore, oreSedute(def.kind, prima?.planned_times ?? []));
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!user || !s || s.owner_id !== user.id)
@@ -167,7 +167,12 @@ export function RegistroPage({ code }: { code: string }) {
     const salvati = registro.s.blocchi as typeof nuovo.blocchi | undefined;
     // Quello salvato prevale; data e ore ancora vuote prendono i valori della seduta.
     const blocchi = salvati?.length === nuovo.blocchi.length
-      ? salvati.map((b, i) => ({ ...b, data: b.data || nuovo.blocchi[i]!.data, dalle: b.dalle || nuovo.blocchi[i]!.dalle, alle: b.alle || nuovo.blocchi[i]!.alle }))
+      ? salvati.map((b, i) => {
+          const n = nuovo.blocchi[i]!;
+          // Se la ripartizione tra le sedute è cambiata, data e orario salvati non valgono più.
+          const spostata = b.seduta !== undefined && b.seduta !== n.seduta;
+          return { ...b, seduta: n.seduta!, data: (!spostata && b.data) || n.data, dalle: (!spostata && b.dalle) || n.dalle, alle: (!spostata && b.alle) || n.alle };
+        })
       : nuovo.blocchi;
     setIniziale({ ...nuovo, blocchi, argomenti: sincronizzaArgomenti(nuovo.argomenti, blocchi) });
     setVista("registro");

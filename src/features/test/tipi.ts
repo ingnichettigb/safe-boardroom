@@ -1,7 +1,7 @@
 /** Tipi e regole pure del test (nessuna dipendenza dal gradimento). */
 export type Domanda = { testo: string; opzioni: string[] };
-export type Kind = "base" | "specifico" | "evacuazione" | "preposti";
-export const NOME_CORSO: Record<Kind, string> = { base: "Corso Base", specifico: "Corso Specifico", evacuazione: "Evacuazione", preposti: "Preposti" };
+export type Kind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico";
+export const NOME_CORSO: Record<Kind, string> = { base: "Corso Base", specifico: "Corso Specifico", evacuazione: "Evacuazione", preposti: "Preposti", aggiornamento_specifico: "Aggiornamento specifico" };
 
 /** Ordine mescolato ma stabile: lo stesso telefono rivede sempre la stessa sequenza. */
 export function ordine(n: number, seme: string, mescola: boolean): number[] {

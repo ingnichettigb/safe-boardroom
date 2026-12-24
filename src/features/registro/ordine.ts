@@ -75,7 +75,7 @@ export type EsitoRiga = {
   oreRiconosciute: number;
 };
 
-export function valuta(righe: readonly RigaReg[], giorni: readonly (readonly Presenza[])[], nGiorni: number, oreCorso: number, s: Salvato) {
+export function valuta(righe: readonly RigaReg[], giorni: readonly (readonly Presenza[])[], nGiorni: number, oreCorso: number, s: Salvato, perGiorno?: readonly number[]) {
   const indici = Array.from({ length: nGiorni }, (_, g) => g);
   const svolti = indici.map((g) => (giorni[g]?.length ?? 0) > 0 || Object.values(s.ore ?? {}).some((o) => o[g]?.some(Boolean)));
   const esiti = righe.map((r): EsitoRiga => {
@@ -83,7 +83,7 @@ export function valuta(righe: readonly RigaReg[], giorni: readonly (readonly Pre
     const ore = indici.map((g) => {
       const presente = (giorni[g] ?? []).some((p) => chiaveNome(p.student_name) === chiaveNome(r.nome)
         && (!omonimi || chiaveTesto(p.student_class ?? "") === chiaveTesto(r.classe ?? "")));
-      return Array.from({ length: oreGiorno(oreCorso, g) }, (_, k) => s.ore?.[r.key]?.[g]?.[k] ?? presente);
+      return Array.from({ length: perGiorno?.[g] ?? oreGiorno(oreCorso, g) }, (_, k) => s.ore?.[r.key]?.[g]?.[k] ?? presente);
     });
     const fatte = ore.map((o) => o.filter(Boolean).length);
     const frequentate = fatte.reduce((a, b) => a + b, 0);

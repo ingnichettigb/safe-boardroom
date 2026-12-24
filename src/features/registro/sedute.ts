@@ -88,6 +88,7 @@ export function etichettaCorso(s: { course_kind?: string | null; sitting?: numbe
   if (s.course_kind === "base") return "Base";
   if (s.course_kind === "evacuazione") return "Evacuazione";
   if (s.course_kind === "specifico") return `Specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
+  if (s.course_kind === "aggiornamento_specifico") return `Aggiornamento specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
   if (s.course_kind === "preposti") return `Preposti · seduta ${s.sitting ?? 1}`;
   return "";
 }

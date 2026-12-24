@@ -68,3 +68,7 @@ indici, RLS, policy e permessi letti dal catalogo; il corpo di `identify_test`, 
 `identify_presence` e `claim_attendance_seat` coincide carattere per carattere con quello in uso.
 
 Non è stata eseguita una ricostruzione completa su un database vuoto.
+
+## Aggiornamento specifico
+
+Eseguire `corso_aggiornamento.sql` dopo `codici_corso.sql`, `registro_argomenti.sql` e `test.sql`, prima di pubblicare il codice.

@@ -26,7 +26,6 @@ import {
   MAX_ALUNNI,
   sincronizzaArgomenti,
   rimuoviArgomentoExtra,
-  nFogli,
   type Blocco,
   type DatiRegistro,
 } from "./corsi";
@@ -112,7 +111,7 @@ export function RegistroEditor({
   // Ore, argomenti ed esiti restano salvati: serviranno per gli attestati.
   const attestati = calc.righe.map((r, i) => {
     const e = calc.esiti[i]!;
-    const numeri = new Set(dati.blocchi.filter((_, b) => e.giorniRiconosciuti[Math.floor(b / 4)]).flatMap((b) => b.argomenti));
+    const numeri = new Set(dati.blocchi.filter((_, b) => e.giorniRiconosciuti[dati.blocchi[b]!.seduta ?? 0]).flatMap((b) => b.argomenti));
     return { nome: r.nome, classe: r.classe ?? dati.classe, cf: r.iscritto ? r.key : null, esito: e.esito, ore: e.oreRiconosciute, argomenti: dati.argomenti.filter((a) => numeri.has(a.n)).map((a) => a.testo) };
   });
   const daSalvare = JSON.stringify({ blocchi: dati.blocchi, attestati });
@@ -159,7 +158,7 @@ export function RegistroEditor({
     finally { setBusy(false); }
   };
 
-  const fogli = nFogli(dati.kind);
+  const fogli = dati.oreSedute.length;
   const parti = Array.from({ length: fogli }, (_, k) => k);
   const pagine: { chiave: string; nome: string; corpo: React.ReactNode; libera?: boolean }[] = [
     {

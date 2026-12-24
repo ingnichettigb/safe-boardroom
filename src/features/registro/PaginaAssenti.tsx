@@ -6,7 +6,7 @@
  * Scopo:       Foglio in aggiunta al registro: assenti di ogni seduta e alunni presenti a una sola seduta (*). Tutto modificabile.
  */
 import { Testo } from "./campi";
-import { BLOCCHI_PER_FOGLIO, type DatiRegistro } from "./corsi";
+import { type DatiRegistro } from "./corsi";
 
 export function PaginaAssenti({ dati, set }: { dati: DatiRegistro; set: (p: Partial<DatiRegistro>) => void }) {
   const sedute = Array.from({ length: dati.nSedute }, (_, k) => k);
@@ -27,7 +27,7 @@ export function PaginaAssenti({ dati, set }: { dati: DatiRegistro; set: (p: Part
           <div key={k} className="border border-black">
             <p className="border-b border-black px-1 py-0.5 font-bold">
               Assenti alla seduta {k + 1}
-              {dati.blocchi[k * BLOCCHI_PER_FOGLIO]?.data ? ` del ${dati.blocchi[k * BLOCCHI_PER_FOGLIO]?.data}` : ""}
+              {dati.blocchi.find((b) => b.seduta === k)?.data ? ` del ${dati.blocchi.find((b) => b.seduta === k)?.data}` : ""}
             </p>
             <div className={dati.nSedute > 2 ? "h-[52mm]" : "h-[75mm]"}>
               <Testo fisso label={`Assenti seduta ${k + 1}`} value={dati.assenti[k] ?? ""} onChange={(v) => setAssenti(k, v)} className="h-full !border-0" />

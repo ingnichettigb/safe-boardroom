@@ -118,7 +118,7 @@ export function RegiaTest({ code }: { code: string }) {
             disabled={aperto}
             onChange={(e) => void salva({ kind: e.target.value as Kind, timer_ends_at: null })}
           >
-            {(["base", "specifico", "evacuazione", "preposti"] as const).map((k) => (
+            {(["base", "specifico", "evacuazione", "preposti", "aggiornamento_specifico"] as const).map((k) => (
               <option key={k} value={k}>{NOME_CORSO[k]}</option>
             ))}
           </select>

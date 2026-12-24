@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS public.course_types (
   owner_id uuid NOT NULL DEFAULT auth.uid(),
   code text NOT NULL CHECK (code ~ '^[A-Z0-9]{3,12}$'),
   name text NOT NULL,
-  kind text CHECK (kind IN ('base','specifico','evacuazione','preposti')),
+  kind text CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico')),
   last_edition int NOT NULL DEFAULT 0 CHECK (last_edition >= 0),
   PRIMARY KEY (owner_id, code)
 );
@@ -92,7 +92,7 @@ SELECT u.id, v.code, v.name, v.kind FROM auth.users u CROSS JOIN (VALUES
  ('FSLP08','Corso lavoratori, solo parte specifica, 8 h','specifico'),
  ('FSLP04','Corso lavoratori, solo parte specifica, 4 h','specifico'),
  ('FSLP12','Corso lavoratori, solo parte specifica, 12 h','specifico'),
- ('FAL006','Corso lavoratori, aggiornamento','specifico'),
+ ('FAL006','Corso lavoratori, aggiornamento','aggiornamento_specifico'),
  ('FEQ002','Corso per evacuazione','evacuazione'),
  ('FLP012','Corso preposti','preposti'),
  ('FLAP06','Corso preposti, aggiornamento','preposti')

@@ -14,11 +14,9 @@ import {
 } from "@/components/ui/tooltip";
 import { Campo, Spunta, Testo } from "./campi";
 import {
-  BLOCCHI_PER_FOGLIO,
   CORSI,
   LEZIONI,
   MAX_ALUNNI,
-  nFogli,
   type Blocco,
   type DatiRegistro,
   type Lezione,
@@ -35,7 +33,7 @@ type Props = {
 type PropsElenco = Pick<Props, "dati" | "parte" | "set"> & { spunte: boolean[][][]; onSpunta: (riga: number, giorno: number, ora: number) => void };
 type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco">;
 
-const COLONNE = { gridTemplateColumns: "8mm 72mm repeat(4, 1fr)" } as const;
+const colonne = (n: number) => ({ gridTemplateColumns: `8mm 72mm repeat(${n}, 1fr)` });
 
 function testoArgomentoPulito(testo: string) {
   return testo.trim() || "Testo da inserire nell’ultima pagina";
@@ -46,15 +44,15 @@ function Titolo({ dati, parte }: { dati: DatiRegistro; parte: number }) {
     <div className="mb-2 text-center text-[11px] font-bold leading-tight">
       <p>{dati.titoloCorso}</p>
       <p>{dati.sottotitolo}</p>
-      {nFogli(dati.kind) > 1 && <p>PARTE {parte + 1}</p>}
+      {dati.oreSedute.length > 1 && <p>PARTE {parte + 1}</p>}
     </div>
   );
 }
 
-/** Pagina A4: elenco alunni in ordine alfabetico con le colonne delle 4 ore della parte. */
+/** Pagina A4: elenco alunni in ordine alfabetico con le colonne delle ore della parte. */
 export function PaginaElenco({ dati, parte, set, spunte, onSpunta }: PropsElenco) {
-  const primo = parte * BLOCCHI_PER_FOGLIO;
-  const blocchi = dati.blocchi.slice(primo, primo + BLOCCHI_PER_FOGLIO);
+  const primo = dati.oreSedute.slice(0, parte).reduce((a, b) => a + b, 0);
+  const blocchi = dati.blocchi.slice(primo, primo + (dati.oreSedute[parte] ?? 0));
   return (
     <div className="flex h-full min-h-0 flex-col p-[10mm] text-[11px] leading-snug">
       <section aria-label="Elenco alunni" className="flex min-h-0 flex-1 flex-col">
@@ -69,7 +67,7 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta }: PropsElenco
           </span>
         </div>
         <div className="border border-black">
-          <div className="grid h-[9mm] items-center" style={COLONNE}>
+          <div className="grid h-[9mm] items-center" style={colonne(blocchi.length)}>
             <span className="text-center">n°</span>
             <span className="flex items-center gap-1 border-l border-black px-1 font-bold">
               <Campo
@@ -97,7 +95,7 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta }: PropsElenco
               <div
                 key={i}
                 className="grid h-[6.2mm] items-center border-t border-gray-500"
-                style={COLONNE}
+                style={colonne(blocchi.length)}
               >
                 <span className="text-center">{i + 1}</span>
                 <span className="flex items-center gap-1 border-l border-black px-1">
@@ -123,10 +121,10 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta }: PropsElenco
   );
 }
 
-/** Pagina A4: le 4 ore di lezione della parte, firme, note ed esito. */
+/** Pagina A4: le ore di lezione della parte, firme, note ed esito. */
 export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
-  const primo = parte * BLOCCHI_PER_FOGLIO;
-  const blocchi = dati.blocchi.slice(primo, primo + BLOCCHI_PER_FOGLIO);
+  const primo = dati.oreSedute.slice(0, parte).reduce((a, b) => a + b, 0);
+  const blocchi = dati.blocchi.slice(primo, primo + (dati.oreSedute[parte] ?? 0));
   const toggleLezione = (i: number, b: Blocco, l: Lezione, on: boolean) =>
     setBlocco(i, { lezioni: on ? [...b.lezioni, l] : b.lezioni.filter((x) => x !== l) });
   const toggleArg = (i: number, b: Blocco, n: number, on: boolean) =>
