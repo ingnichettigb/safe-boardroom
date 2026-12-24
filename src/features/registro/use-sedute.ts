@@ -1,7 +1,7 @@
 /**
  * File:        use-sedute.ts
  * Percorso:    src/features/registro/use-sedute.ts
- * Ultima mod.: 23/12/2026
+ * Ultima mod.: 24/12/2026
  * Scopo:       Corsi a più sedute: trova le sedute collegate e crea la successiva (nuova sessione con propria mappa aula e presenze).
  */
 import { useQuery } from "@tanstack/react-query";
@@ -43,6 +43,7 @@ export async function creaSeduta(prima: Session, ownerId: string, n: number): Pr
       sitting: n,
       ...(prima.planned_dates ? { planned_dates: prima.planned_dates } : {}),
       ...(prima.planned_times ? { planned_times: prima.planned_times } : {}),
+      ...(prima.planned_rooms ? { planned_rooms: prima.planned_rooms } : {}),
       first_session_id: prima.id,
     });
     if (!error) return code;

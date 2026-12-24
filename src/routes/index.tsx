@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         index.tsx
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/routes/index.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ *                 03: aula facoltativa per seduta nel modulo di nuova sessione.
  * ========================================================================== */
 import { SceltaSigla } from "@/features/codici/SceltaSigla";
 import { seduteDelCorso } from "@/features/registro/use-sedute";
@@ -91,6 +92,7 @@ function Sessions({ userId }: { userId: string }) {
   const [tipoCorso, setTipoCorso] = useState<CorsoKind | null>(null);
   const [datePreviste, setDatePreviste] = useState<string[]>([]);
   const [orariPrevisti, setOrariPrevisti] = useState<string[]>([]);
+  const [aulePreviste, setAulePreviste] = useState<string[]>([]);
   const list = useQuery({
     queryKey: ["my-sessions", userId],
     queryFn: async () => {
@@ -109,13 +111,13 @@ function Sessions({ userId }: { userId: string }) {
       if (!school_year) throw new Error("SCHOOL_YEAR_INVALID");
       for (let i = 0; i < 5; i++) {
         const code = generateSessionCode();
-        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc, ...(orariPrevisti.some(Boolean) ? { planned_times: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => orariPrevisti[k] ?? "") } : {}), ...(datePreviste.some(Boolean) ? { planned_dates: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => datePreviste[k] ?? "") } : {}) });
+        const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc, ...(orariPrevisti.some(Boolean) ? { planned_times: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => orariPrevisti[k] ?? "") } : {}), ...(datePreviste.some(Boolean) ? { planned_dates: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => datePreviste[k] ?? "") } : {}), ...(aulePreviste.some((a) => a.trim()) ? { planned_rooms: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => (aulePreviste[k] ?? "").trim()) } : {}) });
         if (!error) return code;
         if (error.code !== "23505") throw error;
       }
       throw new Error("Impossibile generare un codice");
     },
-    onSuccess: (code) => { setDatePreviste([]); setOrariPrevisti([]); void qc.invalidateQueries({ queryKey: ["course-types"] }); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
+    onSuccess: (code) => { setDatePreviste([]); setOrariPrevisti([]); setAulePreviste([]); void qc.invalidateQueries({ queryKey: ["course-types"] }); qc.invalidateQueries({ queryKey: ["my-sessions", userId] }); navigate({ to: "/regia/$code", params: { code } }); },
     onError: (e) => toast.error(e.message === "CLASS_COURSE_REQUIRED" ? "Scrivi la classe e il codice corso." : e.message === "COURSE_KIND_REQUIRED" ? "Scegli il tipo di corso." : e.message === "TIMES_INVALID" ? "Controlla gli orari: servono inizio e fine, al massimo 4 ore." : e.message === "SCHOOL_YEAR_INVALID" ? "Scrivi l'anno scolastico, per esempio 2026/2027." : "Non è stato possibile creare la sessione."),
   });
   const [deleting, setDeleting] = useState<Session | null>(null);
@@ -196,7 +198,7 @@ function Sessions({ userId }: { userId: string }) {
               ))}
             </div>
           </fieldset>
-          {tipoCorso && <div className="sm:col-span-2"><CampiDate sedute={seduteDelCorso(tipoCorso)} date={datePreviste} onChange={setDatePreviste} orari={orariPrevisti} onOrariChange={setOrariPrevisti} /></div>}
+          {tipoCorso && <div className="sm:col-span-2"><CampiDate sedute={seduteDelCorso(tipoCorso)} date={datePreviste} onChange={setDatePreviste} orari={orariPrevisti} onOrariChange={setOrariPrevisti} aule={aulePreviste} onAuleChange={setAulePreviste} auleUsate={list.data?.map((x) => x.planned_rooms)} /></div>}
           <Input placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           <Button type="submit" disabled={create.isPending} className="shrink-0 sm:col-span-2 sm:justify-self-start"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>

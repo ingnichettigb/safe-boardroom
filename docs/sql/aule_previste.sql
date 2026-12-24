@@ -1,0 +1,11 @@
+-- File:            aule_previste.sql
+-- Progetto:        SafeBoard (repo ingnichettigb/safe-boardroom)
+-- Percorso:        docs/sql/aule_previste.sql
+-- Dove eseguirlo:  editor SQL di Lovable Cloud, una sola volta
+-- Versione:        1.0
+-- Ultima modifica: 24/12/2026
+-- Richiede:        base
+-- Scopo:           aula prevista per ogni seduta di un corso (sessions.planned_rooms, una voce per seduta)
+-- ============================================================================
+-- Nessun vincolo e nessuna policy nuova: la colonna segue le regole già presenti su sessions.
+ALTER TABLE public.sessions ADD COLUMN IF NOT EXISTS planned_rooms text[];
