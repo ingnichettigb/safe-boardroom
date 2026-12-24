@@ -56,7 +56,7 @@ export function statoInizialeVerbali(p: { kind: CorsoKind; classe: string; codic
     codiceCorso: p.codiceCorso.trim(),
     periodo: p.data,
     titoloCorso: TITOLO_CORSO,
-    titoloLato: `${def.titoloLato.toUpperCase()} ${ACCORDO_VERIFICA}`,
+    titoloLato: `${def.sottotitolo.toUpperCase()} ${ACCORDO_VERIFICA}`,
     monteOre: MONTE_ORE[p.kind],
     ateco: "ATECO P 85 Istruzione",
     organizzatore: "Liceo Scientifico Statale “Gaspare Aselli”",
