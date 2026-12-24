@@ -1,11 +1,10 @@
 /* ==========================================================================
  * Titolo:         aula.ts
- * Revisione:      02
- * Data revisione: 23/12/2026 19:45
+ * Revisione:      03
+ * Data revisione: 24/12/2026
  * Percorso:       src/features/presenze/aula.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Descrizione:    Regole della mappa aula.
- * Modifiche:      I codici X... sono mostrati come «Senza banco».
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
  * ========================================================================== */
 /** Classroom map rules for the Presenze module. Pure functions only: no React, no network. */
 import { alunniDellaClasse, chiaveNome, type AlunnoClasse } from "@/features/alunni/anagrafica";
@@ -24,7 +23,9 @@ export const QUICK_NOTES = ["Distratto", "Parla con il vicino", "Svogliato", "Pa
 export const NO_PARTICIPANT = "00000000-0000-0000-0000-000000000000";
 
 export type BlockId = (typeof BLOCKS)[number]["id"];
-export type Occupant = { id: string; seat_id: string; student_name: string; student_class?: string | null; note: string; created_at: string };
+export type Occupant = { id: string; seat_id: string; student_name: string; student_class?: string | null; note: string; created_at: string; state?: string; origin?: string };
+export type StatoPresenza = "presente" | "assente" | "attesa";
+export const isPresente = (o: { state?: string }) => (o.state ?? "presente") === "presente";
 
 /** Confronto tra classi senza badare a spazi e maiuscole: "3a lic" = "3A LIC". */
 export const stessaClasse = (a: string, b: string) => a.replace(/\s+/g, "").toUpperCase() === b.replace(/\s+/g, "").toUpperCase();

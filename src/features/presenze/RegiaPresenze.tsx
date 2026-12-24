@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         RegiaPresenze.tsx
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/presenze/RegiaPresenze.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,11 +30,16 @@ import { EmailAssenti } from "./predisposizione/EmailAssenti";
 import { salvaAssenza } from "./predisposizione/assenze";
 import { bancoPerSpostamento } from "./predisposizione/calcolo";
 import { usePredisposizione } from "./predisposizione/use-predisposizione";
+import { BarraStato } from "./stato/BarraStato";
+import { Richieste } from "./stato/Richieste";
+import { Triangoli } from "./stato/Triangoli";
+import { impostaStato, impostaTutti } from "./stato/azioni";
 import { DaControllare } from "@/features/test/identita/DaControllare";
 import {
   arrivalLabel,
   canMoveSeat,
   cleanStudentName,
+  isPresente,
   isUnlisted,
   NAME_MAX,
   NOTE_MAX,
@@ -71,7 +84,9 @@ export function RegiaPresenze({ code }: { code: string }) {
   const bySeat = new Map(people.map((o) => [o.seat_id, o]));
   const taken = people.map((o) => o.seat_id);
   // Fine lezione: presenze chiuse dopo che qualcuno si è registrato.
-  const chiuso = !current.published && people.length > 0;
+  // Senza telefoni (nessuna registrazione da QR) chi non è segnato resta in attesa.
+  const chiuso = !current.published && people.some((o) => o.origin === "qr");
+  const presenti = people.filter(isPresente).length;
   const unlisted = new Set(people.filter((o) => isUnlisted(o.student_name, roster.data)).map((o) => o.id));
   // A room nobody has published yet opens in preparation; afterwards the live map comes first.
   const prep = prepChoice ?? !current.published;
@@ -132,10 +147,10 @@ export function RegiaPresenze({ code }: { code: string }) {
           <p className="flex flex-wrap gap-x-4 text-sm font-semibold" aria-live="polite">
             {piano.contatori.iscritti
               ? <><span>Iscritti: {piano.contatori.iscritti}</span><span>Presenti: {piano.contatori.presenti}</span><span>Assenti: {piano.contatori.assenti}</span><span>Aggiunti: {piano.contatori.aggiunti}</span></>
-              : <span>Presenti: {people.length} / {visibleSeats(hidden).length}</span>}
+              : <span>Presenti: {presenti} / {visibleSeats(hidden).length}</span>}
           </p>
           {unlisted.size > 0 && <p className="flex items-center gap-1 rounded-md border border-warning px-2 py-1 text-sm font-semibold text-warning"><TriangleAlert className="h-4 w-4" aria-hidden="true" /> {UNLISTED_LABEL}: {unlisted.size}</p>}
-          {piano.contatori.iscritti > 0 && <EmailAssenti sessione={s} assenti={[...piano.previsti.values(), ...piano.senzaBanco]} data={new Date(people.map((o) => o.created_at).sort()[0] ?? Date.now())} />}
+          {piano.contatori.iscritti > 0 && <EmailAssenti sessione={s} assenti={piano.mancanti} data={new Date(people.map((o) => o.created_at).sort()[0] ?? Date.now())} />}
           <Partecipanti sessionId={s.id} anno={s.school_year} />
           <Button variant={prep ? "default" : "outline"} aria-pressed={prep} onClick={() => { setPrepChoice(!prep); setMoving(null); }}>
             <Eye className="h-4 w-4" /> Preparazione Aula
@@ -149,6 +164,8 @@ export function RegiaPresenze({ code }: { code: string }) {
 
       <section className="mx-auto max-w-6xl px-6 py-6">
         <div className="mb-4"><DaControllare sessionId={s.id} /></div>
+        <Richieste sessionId={s.id} persone={people} />
+        {!prep && <BarraStato onScelta={async (st) => { await impostaTutti(s.id, st, people, piano.previsti, piano.senzaBanco); await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] }); refresh(); }} />}
         <p className="mb-6 text-sm text-muted-foreground">
           {prep
             ? <>Tocca l'<b className="text-foreground">occhio</b> per nascondere i banchi che in aula non ci sono: gli alunni vedranno solo quelli rimasti. Poi premi <b className="text-foreground">Pubblica</b>.</>
@@ -193,18 +210,24 @@ export function RegiaPresenze({ code }: { code: string }) {
           const out = unlisted.has(person.id);
           const tag = piano.doppioni.has(person.id) ? "Doppione" : piano.aggiunti.has(person.id) ? "Recupero / Aggiunto" : "";
           const act = () => { if (moving) { if (target) void move(moving, seat); else setMoving(null); } else setOpen(person); };
+          const stato = person.state ?? "presente";
+          const assente = stato === "assente" || (stato === "attesa" && chiuso);
+          const colore = stato === "presente" ? `${out ? "border-warning" : "border-success"} bg-success text-success-foreground` : assente ? "border-red-600 bg-red-200 text-red-950" : "border-sky-500 bg-sky-200 text-sky-950";
+          const segna = (st: "presente" | "assente") => void impostaStato([person], st).then(refresh);
           return (
+            <Triangoli nome={person.student_name} onPresente={() => segna("presente")} onAssente={() => segna("assente")}>
             <div role="button" tabIndex={0} draggable aria-label={`${person.student_name}, ${seatLabel(seat)}, arrivo ${arrivalLabel(person.created_at)}${out ? `, ${UNLISTED_LABEL.toLowerCase()}` : ""}${tag ? `, ${tag}` : ""}${person.note ? `, nota: ${person.note}` : ""}`}
               onDragStart={(e) => { e.dataTransfer.setData("text/plain", seat); e.dataTransfer.effectAllowed = "move"; }} onDragEnd={() => setDragOver(null)}
               onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }} {...dropProps}
-              className={`flex min-h-20 w-full cursor-grab flex-col rounded-md border-2 ${out ? "border-warning" : "border-success"} bg-success text-success-foreground p-1.5 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
+              className={`flex h-full min-h-20 w-full cursor-grab flex-col rounded-md border-2 ${colore} p-1.5 pt-4 text-left active:cursor-grabbing ${moving === seat ? "opacity-50" : ""} ${ring}`}>
               <span className="line-clamp-2 break-words text-xs font-semibold leading-tight sm:text-sm">{person.student_name}</span>
               {tag && <span className="mt-0.5 text-[11px] font-bold leading-tight">{tag}</span>}
               {out && <span className="mt-0.5 flex items-center gap-1 rounded bg-card px-1 text-[11px] font-bold uppercase leading-tight text-warning"><TriangleAlert className="h-3 w-3 shrink-0" aria-hidden="true" /> {UNLISTED_LABEL}</span>}
               {person.student_class && <span className="text-[11px] font-semibold leading-tight">{person.student_class}</span>}
-              <span className="mt-0.5 text-[11px] leading-tight tabular-nums">{arrivalLabel(person.created_at, true)}</span>
+              <span className="mt-0.5 text-[11px] font-bold leading-tight tabular-nums">{stato === "presente" ? arrivalLabel(person.created_at, true) : assente ? "Assente" : "In attesa"}</span>
               {person.note && <span className="mt-1 line-clamp-3 break-words rounded bg-card px-1 text-[11px] leading-tight text-warning">{person.note}</span>}
             </div>
+            </Triangoli>
           );
         }} />
         {piano.senzaBanco.length > 0 && (

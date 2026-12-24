@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         use-test.ts
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/test/use-test.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { useQuery } from "@tanstack/react-query";
 import { useNow } from "@/hooks/use-now";
 import { db, type Impostazioni, type Scheda, type StatoTest } from "./db";
@@ -38,7 +46,8 @@ export function useTest(sessionId: string | undefined) {
         db()
           .from("attendance_seats")
           .select("seat_id, participant_token, student_name")
-          .eq("session_id", sessionId!),
+          .eq("session_id", sessionId!)
+          .eq("state", "presente"),
       ]);
       const error = t.error ?? r.error ?? p.error;
       if (error) throw error;

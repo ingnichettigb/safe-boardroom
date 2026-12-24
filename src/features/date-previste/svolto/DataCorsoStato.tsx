@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         DataCorsoStato.tsx
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/date-previste/svolto/DataCorsoStato.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 /** Mostra le date previste o "Svolto il"; se la data effettiva è diversa, chiede cosa fare. */
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +25,7 @@ export function DataCorsoStato({ s }: { s: Session }) {
     queryKey: ["primo-arrivo", s.id],
     refetchInterval: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("attendance_seats").select("created_at").eq("session_id", s.id).order("created_at").limit(1);
+      const { data, error } = await supabase.from("attendance_seats").select("created_at").eq("session_id", s.id).eq("state", "presente").order("created_at").limit(1);
       if (error) throw error;
       return data[0]?.created_at ?? null;
     },

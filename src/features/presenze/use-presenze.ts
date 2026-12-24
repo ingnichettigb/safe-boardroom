@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         use-presenze.ts
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/presenze/use-presenze.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,7 +60,7 @@ export function useOccupants(sessionId: string | undefined) {
     enabled: !!sessionId,
     refetchInterval: 5000,
     queryFn: async (): Promise<Occupant[]> => {
-      const { data, error } = await supabase.from("attendance_seats").select("id, seat_id, student_name, student_class, note, created_at").eq("session_id", sessionId!).order("seat_id");
+      const { data, error } = await supabase.from("attendance_seats").select("id, seat_id, student_name, student_class, note, created_at, state, origin").eq("session_id", sessionId!).order("seat_id");
       if (error) throw error;
       return data;
     },
@@ -99,4 +107,20 @@ export function useAttendanceToken(sessionId: string | undefined) {
     } catch { setStorageError(true); }
   }, [sessionId]);
   return { token: state?.sessionId === sessionId ? state?.token : undefined, storageError };
+}
+
+/** Telefono dell'alunno: banchi occupati (senza nomi), il proprio stato e l'eventuale richiesta. */
+export function useSeatInfo(sessionId: string | undefined, token: string | undefined) {
+  return useQuery({
+    queryKey: ["presenze-info", sessionId, token],
+    enabled: !!sessionId && !!token,
+    refetchInterval: 3000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("attendance_seat_info", { _session_id: sessionId!, _participant_token: token! });
+      if (error) throw error;
+      const rows = data ?? [];
+      const seats = rows.filter((r) => !r.request);
+      return { seats, mine: seats.find((r) => r.mine) ?? null, request: rows.find((r) => r.request) ?? null };
+    },
+  });
 }

@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         StudentePresenze.tsx
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/presenze/StudentePresenze.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { useState } from "react";
 import { CheckCircle2, Check, TriangleAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,7 +18,7 @@ import { AulaMap } from "./AulaMap";
 import { CompletaDati } from "./identita/CompletaDati";
 import { segnaNonInElenco } from "./identita/nonInElenco";
 import { canPickSeat, claimErrorMessage, cleanStudentName, NAME_MAX, seatLabel } from "./aula";
-import { useAttendanceToken, useRoom, useSeatStatus } from "./use-presenze";
+import { useAttendanceToken, useRoom, useSeatInfo } from "./use-presenze";
 
 const MISSING_NAME = "Manca cognome e nome";
 
@@ -19,7 +27,7 @@ export function StudentePresenze({ code }: { code: string }) {
   const s = session.data;
   const room = useRoom(s?.id);
   const { token, storageError } = useAttendanceToken(s?.id);
-  const status = useSeatStatus(s?.id, token);
+  const status = useSeatInfo(s?.id, token);
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +41,13 @@ export function StudentePresenze({ code }: { code: string }) {
   if (!token || room.isPending || status.isPending) return <Shell><p>Preparazione dell'aula…</p></Shell>;
 
   const hidden = room.data.hidden_seats;
-  const { taken, mine } = status.data;
+  const { seats, request } = status.data;
+  const own = status.data.mine;
+  // Chi è assente o in attesa rivede la mappa: scegliendo il banco torna presente.
+  const mine = own?.state === "presente" ? own.seat_id : null;
+  // Da chiedere alla regia: i banchi presi da un altro telefono. Quelli assegnati dalla regia si scambiano subito.
+  const daChiedere = new Set(seats.filter((x) => !x.mine && x.origin === "qr").map((x) => x.seat_id));
+  const taken: string[] = [];
   const heading = (
     <div>
       <p className="text-sm font-semibold tracking-widest text-primary">SESSIONE {code}</p>
@@ -61,6 +75,9 @@ export function StudentePresenze({ code }: { code: string }) {
   if (!room.data.published)
     return <Shell>{heading}<p className="mt-6 text-lg">Il formatore non ha ancora aperto le presenze. Resta su questa pagina: l'aula comparirà da sola.</p></Shell>;
 
+  if (request?.request === "attesa")
+    return <Shell>{heading}<p role="status" className="mt-6 text-lg">Hai chiesto {seatLabel(request.seat_id)}, già occupato. Attendi la risposta del formatore.</p></Shell>;
+
   const selected = picked && canPickSeat(picked, hidden, taken) ? picked : null;
   const fullName = cleanStudentName(name);
   const send = async (confirmUnlisted: boolean) => {
@@ -68,11 +85,11 @@ export function StudentePresenze({ code }: { code: string }) {
     if (!fullName) { setError(MISSING_NAME); return; }
     if (!selected) { setError("Tocca il banco in cui sei seduto."); return; }
     setBusy(true); setError("");
-    const { error: err } = await supabase.rpc("claim_attendance_seat", { _session_id: s.id, _participant_token: token, _seat_id: selected, _student_name: fullName, _confirm_unlisted: confirmUnlisted });
+    const { data: esito, error: err } = await supabase.rpc("claim_attendance_seat", { _session_id: s.id, _participant_token: token, _seat_id: selected, _student_name: fullName, _confirm_unlisted: confirmUnlisted });
     if (!err && confirmUnlisted) segnaNonInElenco(s.id);
     await status.refetch();
     setBusy(false);
-    if (!err) { setUnlisted(null); return; }
+    if (!err) { setUnlisted(null); if (esito === "REQUEST") setPicked(null); return; }
     // Not on the class list: the desk stays chosen, the student fixes the name or confirms.
     if (err.message.includes("NOT_IN_ROSTER")) { setUnlisted(fullName); return; }
     setPicked(null); setError(claimErrorMessage(err.message));
@@ -95,14 +112,15 @@ export function StudentePresenze({ code }: { code: string }) {
             const free = canPickSeat(seat, hidden, taken);
             const on = selected === seat;
             return (
-              <button type="button" disabled={!free} aria-pressed={on} aria-label={`${seatLabel(seat)}${free ? "" : " (occupato)"}`} onClick={() => { setPicked(seat); setError(""); }}
+              <button type="button" disabled={!free} aria-pressed={on} aria-label={`${seatLabel(seat)}${daChiedere.has(seat) ? " (occupato: serve l'ok del formatore)" : ""}`} onClick={() => { setPicked(seat); setError(""); }}
                 className={`grid h-11 w-full place-items-center rounded-md border-2 ${on ? "border-primary bg-primary text-primary-foreground" : free ? "border-foreground/60 bg-card" : "border-border bg-muted text-muted-foreground opacity-50"}`}>
-                {on ? <Check className="h-5 w-5" /> : !free ? <span className="text-xs">✕</span> : null}
+                {on ? <Check className="h-5 w-5" /> : daChiedere.has(seat) ? <span className="text-xs">✕</span> : null}
               </button>
             );
           }} />
-          <p className="mt-3 text-sm text-muted-foreground">{selected ? <>Banco scelto: <b className="text-foreground">{seatLabel(selected)}</b></> : "I banchi con la ✕ sono già occupati."}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{selected ? <>Banco scelto: <b className="text-foreground">{seatLabel(selected)}</b></> : "I banchi con la ✕ sono occupati: se ne scegli uno, decide il formatore."}</p>
         </div>
+        {request?.request === "rifiutata" && <p role="alert" className="text-sm font-semibold text-warning">Il formatore non ha confermato il cambio: scegli un altro banco.</p>}
         {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
         {unlisted
           ? <div role="alert" className="space-y-3 rounded-md border-2 border-destructive bg-destructive/10 p-4">

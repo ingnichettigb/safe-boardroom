@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         BancoPrevisto.tsx
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/presenze/predisposizione/BancoPrevisto.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { useState, type HTMLAttributes } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { UserCheck, UserPlus, UserX } from "lucide-react";
@@ -7,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cleanStudentName, NAME_MAX, seatLabel, trainerAddErrorMessage } from "../aula";
 import { salvaAssenza } from "./assenze";
+import { Triangoli } from "../stato/Triangoli";
+import { presenteDaPrevisto } from "../stato/azioni";
 import type { Previsto } from "./calcolo";
 
 type Props = { persona: Previsto; banco: string; sessionId: string; dropProps: HTMLAttributes<HTMLDivElement>; ring: string; onSposta: (() => void) | undefined; onAltro: () => void; onChanged: () => void; chiuso: boolean };
@@ -38,12 +48,14 @@ export function BancoPrevisto({ persona, banco, sessionId, dropProps, ring, onSp
   };
   return (
     <div {...dropProps} className={`min-h-20 w-full rounded-md ${ring}`}>
+      <Triangoli nome={nome} onPresente={() => { if (!busy) void presenteDaPrevisto(sessionId, banco, persona).then(onChanged); }} onAssente={() => { if (!persona.absent) void cambiaAssenza(); }}>
       <button type="button" aria-label={`${onSposta ? "Sposta qui" : stato}: ${nome}, ${seatLabel(banco)}`} onClick={onSposta ?? (() => setAperto(true))}
-        className={`flex h-full min-h-20 w-full flex-col rounded-md border-2 p-1.5 text-left ${assente ? "border-red-600 bg-red-200 text-red-950" : "border-sky-500 bg-sky-200 text-sky-950"}`}>
+        className={`flex h-full min-h-20 w-full flex-col rounded-md border-2 p-1.5 pt-4 text-left ${assente ? "border-red-600 bg-red-200 text-red-950" : "border-sky-500 bg-sky-200 text-sky-950"}`}>
         <span className="line-clamp-2 break-words text-xs font-semibold uppercase leading-tight sm:text-sm">{nome}</span>
         <span className="text-[11px] leading-tight">{persona.class_name}</span>
         <span className="mt-0.5 text-[11px] font-bold leading-tight">{onSposta ? "Sposta qui" : stato}</span>
       </button>
+      </Triangoli>
       <Dialog open={aperto} onOpenChange={setAperto}>
         <DialogContent>
           <DialogHeader>

@@ -1,9 +1,11 @@
-/**
- * File: index.tsx
- * Percorso: src/routes/index.tsx
- * Ultima modifica: 2026-12-23
- * Modifica: orari ufficiali alla creazione della sessione
- */
+/* ==========================================================================
+ * Titolo:         index.tsx
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/routes/index.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { SceltaSigla } from "@/features/codici/SceltaSigla";
 import { seduteDelCorso } from "@/features/registro/use-sedute";
 import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
@@ -125,7 +127,7 @@ function Sessions({ userId }: { userId: string }) {
       supabase.from("posts").select("*").eq("session_id", s.id).order("created_at").order("id").limit(1000),
       supabase.from("post_signatures").select("post_id, signer_name").eq("session_id", s.id).order("post_id").limit(1000),
       supabase.from("post_authors").select("post_id, real_author_name, seat_id").eq("session_id", s.id).order("post_id").limit(1000),
-      supabase.from("attendance_seats").select("seat_id, student_name, student_class, note, created_at").eq("session_id", s.id).order("created_at").limit(1000),
+      supabase.from("attendance_seats").select("seat_id, student_name, student_class, note, created_at").eq("session_id", s.id).eq("state", "presente").order("created_at").limit(1000),
       supabase.from("attendance_rooms").select("hidden_seats, published").eq("session_id", s.id).maybeSingle(),
       // Anagrafica dell'anno scolastico: nel file entrano solo i presenti abbinati (codice fiscale, nascita, sesso, classe per l'attestato).
       s.school_year

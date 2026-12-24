@@ -1,9 +1,11 @@
-/**
- * File:        RegistroPage.tsx
- * Percorso:    src/features/registro/RegistroPage.tsx
- * Ultima mod.: 23/12/2026
- * Scopo:       Pagina Registro (solo formatore): tipo di corso dalla sessione, Specifico su due sedute collegate, anteprima modificabile delle pagine A4 e PDF; fascicolo Verbali; accesso alla mappa aula.
- */
+/* ==========================================================================
+ * Titolo:         RegistroPage.tsx
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/registro/RegistroPage.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
 import { useState } from "react";
@@ -20,6 +22,7 @@ import { useSessionByCode } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Logo } from "@/components/Logo";
+import { soloPresenti } from "@/features/presenze/stato/azioni";
 import { useOccupants, useRoom } from "@/features/presenze/use-presenze";
 import { RegistroAula } from "./RegistroAula";
 import { RegistroEditor, type DatiAula } from "./RegistroEditor";
@@ -72,7 +75,7 @@ export function RegistroPage({ code }: { code: string }) {
   const inAttesa = (id: string | undefined, a: { isPending: boolean }, b: { isPending: boolean }) => !!id && (a.isPending || b.isPending);
   if ((multi && sedute.isPending) || !prima || inAttesa(id1, room1, occ1) || inAttesa(id2, room2, occ2) || inAttesa(id3, room3, occ3)) return <div className="min-h-screen bg-background" />;
 
-  const presenze = [occ1.data ?? [], occ2.data ?? [], occ3.data ?? []].slice(0, collegate.length);
+  const presenze = [soloPresenti(occ1.data ?? []), soloPresenti(occ2.data ?? []), soloPresenti(occ3.data ?? [])].slice(0, collegate.length);
   const nascosti = [room1, room2, room3].map((r) => r.data?.hidden_seats ?? []);
   // La seduta che stai guardando (per Verbali e Mappa aula): la sua mappa e i suoi presenti.
   const questa = Math.max(0, collegate.findIndex((x) => x.id === s.id));

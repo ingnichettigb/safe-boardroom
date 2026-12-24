@@ -1,9 +1,11 @@
-/**
- * File:        use-gradimento.ts
- * Percorso:    src/features/gradimento/use-gradimento.ts
- * Ultima mod.: 23/12/2026
- * Scopo:       Letture dal database del gradimento.
- */
+/* ==========================================================================
+ * Titolo:         use-gradimento.ts
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/gradimento/use-gradimento.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 import { useQuery } from "@tanstack/react-query";
 import { db, type Motivi } from "./db";
 
@@ -44,7 +46,8 @@ export function useGradimento(sessionId: string | undefined) {
         db()
           .from("attendance_seats")
           .select("seat_id, participant_token, student_name")
-          .eq("session_id", sessionId!),
+          .eq("session_id", sessionId!)
+          .eq("state", "presente"),
       ]);
       const error = survey.error ?? responses.error ?? seats.error;
       if (error) throw error;

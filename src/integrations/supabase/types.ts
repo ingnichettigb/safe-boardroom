@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         types.ts
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/integrations/supabase/types.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * ========================================================================== */
 export type Json =
   | string
   | number
@@ -44,6 +52,12 @@ export type Database = {
           },
         ]
       }
+      seat_requests: {
+        Row: { id: string; session_id: string; participant_token: string; student_name: string; seat_id: string; status: string; created_at: string }
+        Insert: { id?: string; session_id: string; participant_token: string; student_name: string; seat_id: string; status?: string; created_at?: string }
+        Update: { status?: string }
+        Relationships: []
+      }
       attendance_seats: {
         Row: {
           created_at: string
@@ -54,6 +68,8 @@ export type Database = {
           session_id: string
           student_class: string | null
           student_name: string
+          state: string
+          origin: string
         }
         ComputedFields: never
         Insert: {
@@ -65,6 +81,8 @@ export type Database = {
           session_id: string
           student_class?: string | null
           student_name: string
+          state?: string
+          origin?: string
         }
         Update: {
           created_at?: string
@@ -75,6 +93,8 @@ export type Database = {
           session_id?: string
           student_class?: string | null
           student_name?: string
+          state?: string
+          origin?: string
         }
         Relationships: [
           {
@@ -791,6 +811,11 @@ export type Database = {
         Returns: undefined
       }
       attendance_name_key: { Args: { _s: string }; Returns: string }
+      attendance_seat_info: {
+        Args: { _session_id: string; _participant_token: string }
+        Returns: { seat_id: string; mine: boolean; origin: string; state: string; request: string }[]
+      }
+      resolve_seat_request: { Args: { _id: string; _accept: boolean }; Returns: undefined }
       attendance_seat_status: {
         Args: { _participant_token: string; _session_id: string }
         Returns: {
