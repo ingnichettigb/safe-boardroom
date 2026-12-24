@@ -13,7 +13,7 @@ type P = { dati: DatiVerbali; set: (p: Partial<DatiVerbali>) => void };
 
 function TitoloRosso({ dati }: Pick<P, "dati">) {
   return (
-    <div className="mt-4 text-[12px] font-bold leading-snug text-red-600">
+    <div className="mt-4 text-center text-[12px] font-bold leading-snug text-red-600">
       <p>{dati.titoloCorso}</p>
       <p>{dati.titoloLato}</p>
     </div>
