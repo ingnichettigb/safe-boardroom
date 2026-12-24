@@ -56,6 +56,7 @@ che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indi
 | 16 | `presenze_stato.sql` | stato delle presenze e richieste di cambio banco: `seat_requests` | `presenze_identita.sql` |
 | 17 | `registro_presenze.sql` | registro salvato per corso: `course_registers` | `presenze_stato.sql` |
 | 18 | `identita_correzioni.sql` | scelta degli omonimi e correzioni del nome: `presence_links`, `name_corrections` | `registro_presenze.sql`, `partecipanti.sql` |
+| 19 | `chiave_nome_accenti.sql` | confronto dei nomi senza accenti (`attendance_text_key`) | `identita_correzioni.sql` |
 
 ### 3. Script che non fanno parte della ricostruzione
 
