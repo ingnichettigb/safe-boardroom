@@ -3,6 +3,7 @@
 # Script SQL di SafeBoard
 
 Questi script servono a ricostruire il database partendo da zero. Il database in uso li contiene già: **non vanno rieseguiti lì**.
+Unica eccezione: `identify_test_revoca.sql`, da eseguire una volta anche sul database in uso.
 
 Nessuno script contiene chiavi o segreti.
 
@@ -33,8 +34,11 @@ Eseguire i file in ordine di nome:
 | 17 | `0015_trainer_add_seat_revoke_anon.sql` |
 
 **Nota su `0012_trainer_add_seat.sql`.** Questo file non è nell'elenco automatico delle migrazioni
-(`drizzle/migrations/meta/_journal.json`): una ricostruzione automatica lo salta, e i file 0014 e 0015
-che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indicata.
+(`drizzle/migrations/meta/_journal.json`): una ricostruzione automatica lo salta, e il file 0015
+che dipende da lui fallisce. Va quindi eseguito a mano, nella posizione indicata.
+
+**Nota su `0016_registro_extra_topics.sql`.** È identico a `registro_argomenti.sql` (n. 12 dei moduli),
+per questo non è in tabella: basta eseguire quello dei moduli.
 
 ### 2. Moduli (`docs/sql/`)
 
@@ -61,6 +65,7 @@ che dipendono da lui falliscono. Va quindi eseguito a mano, nella posizione indi
 | 19 | `registro_presenze.sql` | registro salvato per corso: `course_registers` | `presenze_stato.sql` |
 | 20 | `identita_correzioni.sql` | scelta degli omonimi e correzioni del nome: `presence_links`, `name_corrections` | `registro_presenze.sql`, `partecipanti.sql` |
 | 21 | `chiave_nome_accenti.sql` | confronto dei nomi senza accenti (`attendance_text_key`) | `identita_correzioni.sql` |
+| 22 | `identify_test_revoca.sql` | toglie ai telefoni l'esecuzione di `identify_test` (vecchio flusso) | `test_identita.sql` |
 
 **Note sull'ordine.** `test_accesso.sql` va prima di `test_gestione.sql`: il foglio del test (`test_paper`) usa gli stati
 creati dal primo. `test_gestione.sql` e `gradimento_gestione.sql` sostituiscono due funzioni di script precedenti
@@ -82,6 +87,8 @@ Test e gradimento usano le domande di serie del programma finché il formatore n
 - `gradimento_controllo.sql`: sola lettura, verifica l'installazione di `gradimento.sql` (attese 11 righe "OK").
 
 ## Come sono stati verificati
+
+`identify_test_revoca.sql` è successivo alla prova di ricostruzione descritta sotto e non ne fa parte.
 
 Gli script del 23/12/2026 (`partecipanti*.sql`, `date_previste.sql`, `data_svolta.sql`, `presenze_identita.sql`
 e la revisione di `test_identita.sql`) sono ricavati dalle definizioni reali del database: colonne, vincoli,
