@@ -1,17 +1,18 @@
 /* ==========================================================================
  * Titolo:         ordine.ts
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/ordine.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Foglio assenti con il numero di posizione nel registro.
+ * Modifiche:      Omonimi: nessuna presenza automatica se ambigua; nome precedente alla correzione.
  * ========================================================================== */
 /** Registro presenze: ordine delle righe, ore spuntate ed esiti. Funzioni pure. */
-import { chiaveNome, chiaveTesto } from "@/features/alunni/anagrafica";
+import { chiaveClasse, chiaveNome } from "@/features/alunni/anagrafica";
 
-export type Iscritto = { cf: string; nome: string; classe: string };
+/** `alias`: nome usato prima della correzione in anagrafica, serve ancora a riconoscere le presenze. */
+export type Iscritto = { cf: string; nome: string; classe: string; alias?: string };
 export type Presenza = { student_name: string; student_class?: string | null };
-export type RigaReg = { key: string; nome: string; classe: string | null; iscritto: boolean; giorno: number };
+export type RigaReg = { key: string; nome: string; classe: string | null; iscritto: boolean; giorno: number; alias?: string; cf?: string | null };
 export type Scelta = "presente" | "assente" | "parziale";
 export type Salvato = {
   confermati?: number;
@@ -32,13 +33,13 @@ export function ordinaRegistro(iscritti: readonly Iscritto[], giorni: readonly (
   const base = (s.righe ?? []).filter((r) => r.giorno < confermati);
   const entrati = new Set(sost.map((x) => chiaveNome(x.entra)));
   const elenco = [...iscritti, ...sost.map((x) => x.esce).filter((e) => !iscritti.some((i) => i.cf === e.cf))];
-  const nomiIscritti = new Set(elenco.map((i) => chiaveNome(i.nome)));
+  const nomiIscritti = new Set(elenco.flatMap((i) => [i.nome, ...(i.alias ? [i.alias] : [])].map(chiaveNome)));
   const gia = (nome: string) => base.some((r) => chiaveNome(r.nome) === chiaveNome(nome));
 
   for (let g = confermati; g < Math.max(giorni.length, confermati + 1); g++) {
     const nuovi: RigaReg[] = g === confermati
-      ? elenco.filter((i) => !base.some((r) => r.key === i.cf) && !gia(i.nome) && !entrati.has(chiaveNome(i.nome)))
-          .map((i) => ({ key: i.cf, nome: i.nome, classe: i.classe || null, iscritto: true, giorno: g }))
+      ? elenco.filter((i) => !base.some((r) => r.key === i.cf) && !gia(i.nome) && !(i.alias && gia(i.alias)) && !entrati.has(chiaveNome(i.nome)))
+          .map((i) => ({ key: i.cf, nome: i.nome, classe: i.classe || null, iscritto: true, giorno: g, ...(i.alias ? { alias: i.alias } : {}) }))
       : [];
     const aggiunti: RigaReg[] = [];
     for (const p of giorni[g] ?? []) {
@@ -79,10 +80,16 @@ export function valuta(righe: readonly RigaReg[], giorni: readonly (readonly Pre
   const indici = Array.from({ length: nGiorni }, (_, g) => g);
   const svolti = indici.map((g) => (giorni[g]?.length ?? 0) > 0 || Object.values(s.ore ?? {}).some((o) => o[g]?.some(Boolean)));
   const esiti = righe.map((r): EsitoRiga => {
-    const omonimi = righe.filter((x) => chiaveNome(x.nome) === chiaveNome(r.nome)).length > 1;
+    const gemelli = righe.filter((x) => chiaveNome(x.nome) === chiaveNome(r.nome));
+    const chiavi = [r.nome, ...(r.alias ? [r.alias] : [])].map(chiaveNome);
+    const classe = chiaveClasse(r.classe ?? "");
+    const classiDiverse = new Set(gemelli.map((x) => chiaveClasse(x.classe ?? ""))).size > 1;
+    // Omonimi: nessuno è presente in automatico finché le registrazioni sono meno delle persone possibili.
+    const quanti = classiDiverse ? gemelli.filter((x) => chiaveClasse(x.classe ?? "") === classe).length : gemelli.length;
     const ore = indici.map((g) => {
-      const presente = (giorni[g] ?? []).some((p) => chiaveNome(p.student_name) === chiaveNome(r.nome)
-        && (!omonimi || chiaveTesto(p.student_class ?? "") === chiaveTesto(r.classe ?? "")));
+      const trovate = (giorni[g] ?? []).filter((p) => chiavi.includes(chiaveNome(p.student_name))
+        && (!classiDiverse || chiaveClasse(p.student_class ?? "") === classe)).length;
+      const presente = trovate >= quanti;
       return Array.from({ length: perGiorno?.[g] ?? oreGiorno(oreCorso, g) }, (_, k) => s.ore?.[r.key]?.[g]?.[k] ?? presente);
     });
     const fatte = ore.map((o) => o.filter(Boolean).length);
@@ -103,5 +110,16 @@ export function valuta(righe: readonly RigaReg[], giorni: readonly (readonly Pre
   });
   const assenti = indici.map((g) => righe.flatMap((r, i) => (svolti[g] && !esiti[i]!.ore[g]!.some(Boolean) ? [`${i + 1}. ${r.nome}`] : [])));
   for (const x of s.sostituzioni ?? []) assenti[0]?.push(`${x.esce.nome} (mai presentato, sostituito da ${x.entra})`);
-  return { esiti, svolti, assenti };
+  // Omonimi ancora da risolvere: meno righe spuntate che registrazioni con quel nome.
+  const omonimiAperti = [...new Set(righe.map((r) => chiaveNome(r.nome)))].flatMap((k) => {
+    const posti = righe.flatMap((r, i) => (chiaveNome(r.nome) === k ? [i] : []));
+    if (posti.length < 2) return [];
+    const aperto = indici.some((g) => {
+      const registrati = (giorni[g] ?? []).filter((p) => chiaveNome(p.student_name) === k).length;
+      const spuntati = posti.filter((i) => esiti[i]!.ore[g]!.some(Boolean)).length;
+      return spuntati < Math.min(registrati, posti.length);
+    });
+    return aperto ? [{ nome: righe[posti[0]!]!.nome, posti }] : [];
+  });
+  return { esiti, svolti, assenti, omonimiAperti };
 }

@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         PaginaRegistro.tsx
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/PaginaRegistro.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Evidenzia le righe degli omonimi da risolvere.
  * ========================================================================== */
 import {
   Tooltip,
@@ -30,7 +30,7 @@ type Props = {
   setRiga: (i: number, p: Partial<Riga>) => void;
   setBlocco: (i: number, p: Partial<Blocco>) => void;
 };
-type PropsElenco = Pick<Props, "dati" | "parte" | "set"> & { spunte: boolean[][][]; onSpunta: (riga: number, giorno: number, ora: number) => void };
+type PropsElenco = Pick<Props, "dati" | "parte" | "set"> & { spunte: boolean[][][]; onSpunta: (riga: number, giorno: number, ora: number) => void; evidenzia?: ReadonlySet<number> };
 type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco">;
 
 const colonne = (n: number) => ({ gridTemplateColumns: `8mm 72mm repeat(${n}, 1fr)` });
@@ -50,7 +50,7 @@ function Titolo({ dati, parte }: { dati: DatiRegistro; parte: number }) {
 }
 
 /** Pagina A4: elenco alunni in ordine alfabetico con le colonne delle ore della parte. */
-export function PaginaElenco({ dati, parte, set, spunte, onSpunta }: PropsElenco) {
+export function PaginaElenco({ dati, parte, set, spunte, onSpunta, evidenzia }: PropsElenco) {
   const primo = dati.oreSedute.slice(0, parte).reduce((a, b) => a + b, 0);
   const blocchi = dati.blocchi.slice(primo, primo + (dati.oreSedute[parte] ?? 0));
   return (
@@ -94,7 +94,7 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta }: PropsElenco
             return (
               <div
                 key={i}
-                className="grid h-[6.2mm] items-center border-t border-gray-500"
+                className={`grid h-[6.2mm] items-center border-t border-gray-500 ${evidenzia?.has(i) ? "bg-warning/30 print:bg-transparent" : ""}`}
                 style={colonne(blocchi.length)}
               >
                 <span className="text-center">{i + 1}</span>

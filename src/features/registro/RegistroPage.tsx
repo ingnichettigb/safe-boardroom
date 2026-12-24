@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Controllo anagrafica prima di Registro e Verbali.
  * ========================================================================== */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
@@ -23,6 +23,9 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import { soloPresenti } from "@/features/presenze/stato/azioni";
 import { useRegistro } from "./use-registro";
+import type { Alunno } from "@/features/alunni/dati";
+import { controlla, riservaClasse } from "./controllo";
+import { ControlloAnagrafica } from "./ControlloAnagrafica";
 import type { Iscritto } from "./ordine";
 import { useOccupants, useRoom } from "@/features/presenze/use-presenze";
 import { RegistroAula } from "./RegistroAula";
@@ -37,8 +40,15 @@ import { statoInizialeVerbali, type DatiVerbali } from "./verbali";
 
 type Vista = "scelta" | "registro" | "verbali" | "aula";
 type ParamsStato = Parameters<typeof statoIniziale>[0];
-/** Registro pronto, in attesa che il formatore confermi la compilazione automatica delle date. */
-type Bozza = { params: ParamsStato; date: string[]; totale: number };
+
+/** Apertura sospesa finché il formatore guarda i nominativi da sistemare. */
+type Attesa = {
+  tipo: "registro" | "verbali";
+  kind: CorsoKind;
+  tutta: boolean;
+  anno: string;
+  p: { cc: { class_name: string; course_code: string }; classi: (string | null)[]; date: string[]; u: ReturnType<typeof unisciPresenze>; roster: Alunno[] };
+};
 
 export function RegistroPage({ code }: { code: string }) {
   const { user, loading } = useAuth();
@@ -64,6 +74,9 @@ export function RegistroPage({ code }: { code: string }) {
   const [iniziale, setIniziale] = useState<DatiRegistro | null>(null);
   const [inizialeVerbali, setInizialeVerbali] = useState<DatiVerbali | null>(null);
   const [riserva, setRiserva] = useState<Iscritto[]>([]);
+  const [anagrafica, setAnagrafica] = useState<Alunno[]>([]);
+  const [classeCorso, setClasseCorso] = useState("");
+  const [attesa, setAttesa] = useState<Attesa | null>(null);
   const corso = CORSI[s?.course_kind as CorsoKind] as (typeof CORSI)[CorsoKind] | undefined;
   const [kindScelto, setKindScelto] = useState<CorsoKind>("base");
   const def = corso ?? CORSI[kindScelto];
@@ -111,18 +124,13 @@ export function RegistroPage({ code }: { code: string }) {
     }
     // Anagrafica caricata da Excel (solo tua): i presenti trovati prendono il nome ufficiale COGNOME NOME.
     const nomiSedute = presenze.map((p) => sortOccupantsByName(p).map((o) => o.student_name));
-    let classeAnagrafica: { class_name: string; last_name: string; first_name: string }[] = [];
-    const roster = await leggiTutti(anno).then((data) => ({ data, error: null })).catch((error: unknown) => ({ data: [], error }));
-    if (roster.error) {
+    const roster: Alunno[] = await leggiTutti(anno).catch(() => {
       toast.error("Anagrafica alunni non disponibile: uso i nomi scritti dagli alunni.");
-    } else {
-      classeAnagrafica = alunniDellaClasse(roster.data, cc.class_name);
-      if (classeAnagrafica.length === 0) toast.info(`Nessun alunno in anagrafica per ${cc.class_name} ${anno}: uso i nomi scritti dagli alunni.`);
-    }
+      return [];
+    });
+    const classeAnagrafica = alunniDellaClasse(roster, cc.class_name);
     const u = unisciPresenze(nomiSedute, classeAnagrafica, tuttaLaClasse);
-    if (u.nonAbbinati.length && classeAnagrafica.length) toast.info(`${u.nonAbbinati.length} presenti non trovati in anagrafica (nome lasciato com'è scritto): ${u.nonAbbinati.join(", ")}`, { duration: 10000 });
     if (collegate.length < seduteDelCorso(s.course_kind)) toast.info("Non tutte le sedute sono state create: nel registro ci sono solo le presenze di quelle esistenti.");
-    const iscritti = classeAnagrafica.length ? classeAnagrafica.length + u.nonAbbinati.length : u.nomi.length;
     // Classe di ogni alunno (quella scritta in Presenze); chi non ne ha una prende la classe del corso.
     const perChiave = new Map<string, string | null>();
     for (const o of presenze.flat()) {
@@ -131,15 +139,32 @@ export function RegistroPage({ code }: { code: string }) {
     }
     const classi = u.nomi.map((n) => perChiave.get(chiaveNome(n)) ?? null);
     const date = collegate.map((x, k) => dataSedutaDocumento(x, prima.planned_dates?.[k], (presenze[k] ?? []).map((o) => o.created_at)));
-    const elencoClasse: Iscritto[] = tuttaLaClasse ? classeAnagrafica.map((a) => ({ cf: chiaveNome(`${a.last_name} ${a.first_name}`), nome: `${a.last_name} ${a.first_name}`.toUpperCase(), classe: a.class_name })) : [];
-    setRiserva(elencoClasse);
-    return { cc, u, classi, iscritti, date, elencoClasse };
+    return { cc, u, classi, date, roster };
+  };
+  const elencoDi = (roster: Alunno[], classe: string, tutta: boolean) => (tutta ? riservaClasse(roster, classe) : []);
+  /** Apre subito Registro o Verbali, oppure mostra prima i nominativi da sistemare. */
+  const conControllo = async (a: Attesa) => {
+    const { roster, cc } = a.p;
+    setAnagrafica(roster);
+    setClasseCorso(cc.class_name);
+    const righe = registro.calcola(elencoDi(roster, cc.class_name, a.tutta), roster, cc.class_name).righe;
+    if (roster.length && controlla(righe, roster, cc.class_name).length) setAttesa(a);
+    else await procedi(a, roster);
+  };
+  const procedi = async (a: Attesa, roster: Alunno[]) => {
+    if (a.tipo === "registro") await mostraRegistro(a.kind, a.p, roster, a.tutta);
+    else mostraVerbali(a.kind, a.p, roster, a.tutta);
   };
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     if (!registro.pronto) { toast.error("Registro non ancora caricato: controlla di aver eseguito registro_presenze.sql e riprova."); return; }
     setKindScelto(kind);
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
+    await conControllo({ tipo: "registro", kind, tutta: tuttaLaClasse, anno, p });
+  };
+  const mostraRegistro = async (kind: CorsoKind, p: Attesa["p"], roster: Alunno[], tuttaLaClasse: boolean) => {
+    setAnagrafica(roster);
+    setRiserva(elencoDi(roster, p.cc.class_name, tuttaLaClasse));
     const extraRows: { id: string; text: string }[] = [];
     for (let offset = 0; ; ) {
       const { data, error } = await supabase.from("course_extra_topics").select("id, text")
@@ -182,7 +207,11 @@ export function RegistroPage({ code }: { code: string }) {
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
     if (!registro.pronto) { toast.error("Registro non ancora caricato: riprova."); return; }
-    const calc = registro.calcola(p.elencoClasse);
+    await conControllo({ tipo: "verbali", kind, tutta: tuttaLaClasse, anno, p });
+  };
+  const mostraVerbali = (kind: CorsoKind, p: Attesa["p"], roster: Alunno[], tuttaLaClasse: boolean) => {
+    const calc = registro.calcola(elencoDi(roster, p.cc.class_name, tuttaLaClasse), roster, p.cc.class_name);
+    if (calc.omonimiAperti.length) { toast.error(`Verbali bloccati: apri il Registro e risolvi gli omonimi (${calc.omonimiAperti.map((o) => o.nome).join(", ")}).`); return; }
     const sospesi = calc.esiti.filter((e) => e.esito === "da_decidere").length;
     if (sospesi) { toast.error(`Verbali bloccati: nel Registro ci sono ${sospesi} alunni da decidere.`); return; }
     const assentiReg = calc.esiti.filter((e) => e.esito === "assente").length;
@@ -202,7 +231,7 @@ export function RegistroPage({ code }: { code: string }) {
   }));
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} registro={registro} riserva={riserva} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
@@ -229,6 +258,17 @@ export function RegistroPage({ code }: { code: string }) {
         </p>
       )}
       <SceltaCorso kindFisso={kindFisso} classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} annoIniziale={s.school_year ?? annoPredefinito()} onAvanti={apri} onVerbali={apriVerbali} onAula={() => setVista("aula")} />
+      {attesa && (
+        <ControlloAnagrafica
+          problemi={controlla(registro.calcola(elencoDi(anagrafica, attesa.p.cc.class_name, attesa.tutta), anagrafica, attesa.p.cc.class_name).righe, anagrafica, attesa.p.cc.class_name)}
+          anno={attesa.anno}
+          classeCorso={attesa.p.cc.class_name}
+          classi={[...new Set(anagrafica.map((a) => a.class_name))]}
+          onSalvato={() => void leggiTutti(attesa.anno).then(setAnagrafica).catch(() => toast.error("Anagrafica non ricaricata: chiudi e riapri."))}
+          onContinua={() => { setAttesa(null); void procedi(attesa, anagrafica); }}
+          onAnnulla={() => setAttesa(null)}
+        />
+      )}
     </main>
   );
 }

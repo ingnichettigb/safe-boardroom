@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Nomi dall'anagrafica, avviso e blocco stampa per omonimi.
  * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileDown } from "lucide-react";
@@ -16,6 +16,7 @@ import { PaginaArgomenti, PaginaCopertina } from "./PaginaCopertina";
 import { PannelloRegistro } from "./PannelloRegistro";
 import type { Registro } from "./use-registro";
 import type { Iscritto } from "./ordine";
+import type { SchedaAnagrafica } from "./controllo";
 import { PaginaAssenti } from "./PaginaAssenti";
 import { usePagineGradimento, type SceltaStampa } from "@/features/gradimento/pagine";
 import { sessionDateLabel } from "./registro";
@@ -49,7 +50,11 @@ export function RegistroEditor({
   onIndietro,
   registro,
   riserva,
+  anagrafica,
+  classeCorso,
 }: {
+  anagrafica: readonly SchedaAnagrafica[];
+  classeCorso: string;
   registro: Registro;
   /** Elenco di classe, usato solo se non ci sono Partecipanti. */
   riserva: Iscritto[];
@@ -96,7 +101,9 @@ export function RegistroEditor({
     });
   };
 
-  const calc = registro.calcola(riserva);
+  const calc = registro.calcola(riserva, anagrafica, classeCorso);
+  const omonimi = calc.omonimiAperti;
+  const evidenziate = new Set(omonimi.flatMap((o) => o.posti));
   // Righe, asterischi e assenti vengono sempre dalle spunte; il resto è quello scritto qui.
   const vista: DatiRegistro = {
     ...dati,
@@ -112,7 +119,7 @@ export function RegistroEditor({
   const attestati = calc.righe.map((r, i) => {
     const e = calc.esiti[i]!;
     const numeri = new Set(dati.blocchi.filter((_, b) => e.giorniRiconosciuti[dati.blocchi[b]!.seduta ?? 0]).flatMap((b) => b.argomenti));
-    return { nome: r.nome, classe: r.classe ?? dati.classe, cf: r.iscritto ? r.key : null, esito: e.esito, ore: e.oreRiconosciute, argomenti: dati.argomenti.filter((a) => numeri.has(a.n)).map((a) => a.testo) };
+    return { nome: r.nome, classe: r.classe ?? dati.classe, cf: r.cf ?? null, esito: e.esito, ore: e.oreRiconosciute, argomenti: dati.argomenti.filter((a) => numeri.has(a.n)).map((a) => a.testo) };
   });
   const daSalvare = JSON.stringify({ blocchi: dati.blocchi, attestati });
   useEffect(() => {
@@ -170,7 +177,7 @@ export function RegistroEditor({
       {
         chiave: `e${k}`,
         nome: fogli > 1 ? `Registro, parte ${k + 1}: elenco alunni` : "Registro: elenco alunni",
-        corpo: <PaginaElenco dati={vista} parte={k} set={set} spunte={calc.esiti.map((e) => e.ore)} onSpunta={spunta} />,
+        corpo: <PaginaElenco dati={vista} parte={k} set={set} spunte={calc.esiti.map((e) => e.ore)} onSpunta={spunta} evidenzia={evidenziate} />,
       },
       {
         chiave: `o${k}`,
@@ -241,7 +248,7 @@ export function RegistroEditor({
             <option value="sintesi">Gradimento: solo sintesi</option>
             <option value="schede">Gradimento: sintesi e schede</option>
           </select>
-          <Button disabled={blocked} onClick={() => window.print()}>
+          <Button disabled={blocked || omonimi.length > 0} onClick={() => window.print()}>
             <FileDown className="h-4 w-4" /> Crea PDF (A4)
           </Button>
         </div>
@@ -256,7 +263,17 @@ export function RegistroEditor({
           , sono stati inseriti i primi {MAX_ALUNNI} in elenco.
         </p>
       )}
-      <div className="px-6 py-6 print:p-0">
+      {omonimi.length > 0 && (
+        <>
+          <div role="alert" className="border-b bg-warning/20 px-6 py-2 text-sm print:hidden">
+            <b>Stampa bloccata, omonimi da risolvere.</b> Spunta le ore di chi era presente:{" "}
+            {omonimi.map((o) => `${o.nome} (righe ${o.posti.map((i) => i + 1).join(", ")})`).join("; ")}.
+            Se per un nome c’è una sola riga, revoca i giorni confermati.
+          </div>
+          <p className="hidden p-8 print:block">Stampa bloccata: ci sono omonimi da risolvere nel Registro.</p>
+        </>
+      )}
+      <div className={`px-6 py-6 print:p-0 ${omonimi.length ? "print:hidden" : ""}`}>
         {pagine.map((p) => (
           <div key={p.chiave} className="mb-6 print:mb-0">
             <p className="mb-1 text-xs text-muted-foreground print:hidden">{p.nome}</p>

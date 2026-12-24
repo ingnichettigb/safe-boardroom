@@ -1,9 +1,11 @@
-/**
- * File:        scheda.ts
- * Percorso:    src/features/alunni/scheda.ts
- * Ultima mod.: 20/12/2026
- * Scopo:       Controllo pure della scheda di un alunno inserita o modificata a mano (stesse regole dell'importazione da Excel).
- */
+/* ==========================================================================
+ * Titolo:         scheda.ts
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/alunni/scheda.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Luogo e data di nascita obbligatori su richiesta.
+ * ========================================================================== */
 import { normalizzaAnno } from "./anagrafica";
 import { normalizzaClasse } from "./qualifiche/qualifiche";
 import { CF_RE, parseData, type AlunnoRiga } from "./importa";
@@ -23,7 +25,8 @@ export type ErroriScheda = Partial<Record<keyof SchedaForm, string>>;
 
 const spazi = (s: string) => s.replace(/\s+/g, " ").trim();
 
-export function validaScheda(f: SchedaForm): { ok: true; anno: string; riga: AlunnoRiga } | { ok: false; errori: ErroriScheda } {
+/** `nascitaObbligatoria`: la scheda a mano richiede luogo e data (attestato); l'importazione Excel no. */
+export function validaScheda(f: SchedaForm, { nascitaObbligatoria = false } = {}): { ok: true; anno: string; riga: AlunnoRiga } | { ok: false; errori: ErroriScheda } {
   const errori: ErroriScheda = {};
   const anno = normalizzaAnno(f.school_year);
   const cognome = spazi(f.last_name);
@@ -40,6 +43,8 @@ export function validaScheda(f: SchedaForm): { ok: true; anno: string; riga: Alu
   else if (classe.length > 30) errori.class_name = "Massimo 30 caratteri";
   if (!CF_RE.test(cf)) errori.fiscal_code = "Servono 16 caratteri (lettere e cifre)";
   if (f.birth_date.trim() && !data) errori.birth_date = "Data non valida";
+  if (nascitaObbligatoria && !spazi(f.birth_place)) errori.birth_place = "Scrivi il luogo di nascita";
+  if (nascitaObbligatoria && !f.birth_date.trim()) errori.birth_date = "Scrivi la data di nascita";
   if (Object.keys(errori).length || !anno) return { ok: false, errori };
   return {
     ok: true,

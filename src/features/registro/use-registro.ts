@@ -1,15 +1,17 @@
 /* ==========================================================================
  * Titolo:         use-registro.ts
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/use-registro.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Righe con i nomi dell'anagrafica e controllo degli omonimi.
  * ========================================================================== */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { chiaveNome } from "@/features/alunni/anagrafica";
 import { supabase } from "@/integrations/supabase/client";
 import { leggiPartecipanti } from "@/features/partecipanti/dati/db";
+import { conAnagrafica, righeUfficiali, schedeDiRiga, type SchedaAnagrafica } from "./controllo";
 import { ordinaRegistro, valuta, type Iscritto, type Presenza, type Salvato } from "./ordine";
 
 /** Dati salvati del registro (uno per corso) e iscritti di tutte le sedute. */
@@ -36,9 +38,17 @@ export function useRegistro(primaId: string | undefined, sedute: readonly string
     },
   });
   const s = salvato.data ?? {};
-  const calcola = (riserva: Iscritto[] = []) => {
-    const { base, righe } = ordinaRegistro(elenco.data?.length ? elenco.data : riserva, giorni, s);
-    return { base, righe, ...valuta(righe, giorni, nGiorni, oreCorso, s, perGiorno) };
+  const calcola = (riserva: Iscritto[] = [], anagrafica: readonly SchedaAnagrafica[] = [], classe = "") => {
+    const dati = conAnagrafica(elenco.data?.length ? elenco.data : riserva, giorni, anagrafica, classe);
+    const ordine = ordinaRegistro(dati.iscritti, dati.presenze, s);
+    const righe = righeUfficiali(ordine.righe, anagrafica, classe);
+    const esito = valuta(righe, giorni, nGiorni, oreCorso, s, perGiorno);
+    // Riga unica salvata per un nome che in anagrafica ha più persone presenti: va rigenerata.
+    const senzaRiga = righe.flatMap((r, i) => {
+      const unica = righe.filter((x) => chiaveNome(x.nome) === chiaveNome(r.nome)).length === 1;
+      return unica && schedeDiRiga(r, anagrafica, classe).length > 1 ? [{ nome: r.nome, posti: [i] }] : [];
+    });
+    return { base: ordine.base, righe, ...esito, omonimiAperti: [...esito.omonimiAperti, ...senzaRiga] };
   };
   const salva = async (patch: Salvato) => {
     qc.setQueryData(chiave, (v: Salvato | undefined) => ({ ...v, ...patch }));
