@@ -1,7 +1,7 @@
 /**
  * File:        PaginaCopertina.tsx
  * Percorso:    src/features/registro/PaginaCopertina.tsx
- * Ultima mod.: 23/12/2026
+ * Ultima mod.: 24/12/2026
  * Scopo:       Due pagine A4 verticali: copertina (prima pagina) e argomenti del corso con la durata (ultima pagina).
  */
 import { Plus, X } from "lucide-react";
@@ -26,41 +26,43 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
 
   return (
     <section
-      className="flex h-full flex-col p-[12mm] text-center text-[11px] leading-snug"
+      className="flex h-full flex-col justify-between px-[14mm] pb-[36mm] pt-[12mm] text-center text-[13px] leading-loose"
       aria-label="Prima pagina: copertina"
     >
-      <img
-        src={intestazione}
-        alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli"
-        className="mx-auto w-[150mm]"
-      />
-      <div className="mx-auto mt-1 flex w-[150mm] items-center justify-between px-6 font-bold">
-        <Campo
-          label="Classe"
-          value={dati.classe}
-          onChange={(v) => set({ classe: v })}
-          className="w-24"
+      <div>
+        <img
+          src={intestazione}
+          alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli"
+          className="mx-auto w-[150mm]"
         />
-        <Campo
-          label="Etichetta corso"
-          value={dati.etichetta}
-          onChange={(v) => set({ etichetta: v })}
-          className="w-28 text-right"
-        />
+        <div className="mx-auto mt-1 flex w-[150mm] items-center justify-between px-6 font-bold">
+          <Campo
+            label="Classe"
+            value={dati.classe}
+            onChange={(v) => set({ classe: v })}
+            className="w-24"
+          />
+          <Campo
+            label="Etichetta corso"
+            value={dati.etichetta}
+            onChange={(v) => set({ etichetta: v })}
+            className="w-28 text-right"
+          />
+        </div>
       </div>
 
-      <div className="mt-10 space-y-1">
+      <div className="space-y-1">
         <Campo
           label="Titolo del corso"
           value={dati.titoloCorso}
           onChange={(v) => set({ titoloCorso: v })}
-          className="w-full text-center text-[12px] font-bold text-red-600"
+          className="w-full text-center text-[14px] font-bold text-red-600"
         />
         <Campo
           label="Sottotitolo"
           value={dati.sottotitolo}
           onChange={(v) => set({ sottotitolo: v })}
-          className="w-full text-center text-[16px] font-bold"
+          className="w-full text-center text-[19px] font-bold"
         />
         <Campo
           label="Accordo"
@@ -70,7 +72,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
         />
       </div>
 
-      <div className="mt-14 space-y-1">
+      <div className="space-y-1">
         <div className="flex items-center justify-center gap-6">
           {def.monteOre !== null && (
             <span className="flex items-center gap-1">
@@ -104,7 +106,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
         </div>
       </div>
 
-      <div className="mt-10 space-y-1 font-bold">
+      <div className="space-y-1 font-bold">
         <p>Soggetto che ha organizzato il corso</p>
         <Campo
           label="Soggetto organizzatore"
@@ -120,7 +122,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
         />
       </div>
 
-      <p className="mt-14 flex items-center justify-center gap-2">
+      <p className="flex items-center justify-center gap-2">
         N° progressivo di registrazione{" "}
         <Campo
           label="Codice"
@@ -130,7 +132,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
         />
       </p>
 
-      <div className="mt-12 space-y-3">
+      <div className="space-y-[6mm]">
         {def.tutor && (
           <p className="flex items-end justify-center gap-2">
             Tutor :{" "}
@@ -152,9 +154,9 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
           />
           <span className={FIRMA} />
         </p>
-        <p className="mt-2 text-left">
+        <p className="text-left">
           Soggetto organizzatore del corso{" "}
-          <span className="text-[9px]">(firma del responsabile)</span>
+          <span className="text-[11px]">(firma del responsabile)</span>
         </p>
         <p className="flex items-end justify-center gap-2 font-bold">
           Datore di Lavoro{" "}
@@ -188,7 +190,14 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
 }
 
 /** Pagina A4 con gli argomenti del corso e la durata: ultima pagina del registro. */
-export function PaginaArgomenti({ dati, set, setArgomento, onAggiungiArgomento, onRimuoviArgomento, busy }: Props) {
+export function PaginaArgomenti({
+  dati,
+  set,
+  setArgomento,
+  onAggiungiArgomento,
+  onRimuoviArgomento,
+  busy,
+}: Props) {
   const sceltaDurata = dati.durataRighe.length > 1;
   const dueColonne = dati.argomenti.length > 15;
   const setDurata = (i: number, v: string) =>
@@ -230,11 +239,29 @@ export function PaginaArgomenti({ dati, set, setArgomento, onAggiungiArgomento, 
                 <span className="px-0.5 text-[10px] italic text-gray-500">non trattato</span>
               )}
             </div>
-            {a.extraId && <button type="button" disabled={busy} aria-label={`Rimuovi argomento ${a.n}`} title="Rimuovi argomento aggiunto" onClick={() => onRimuoviArgomento(a.n)} className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-50 print:hidden"><X className="h-3.5 w-3.5" /></button>}
+            {a.extraId && (
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={`Rimuovi argomento ${a.n}`}
+                title="Rimuovi argomento aggiunto"
+                onClick={() => onRimuoviArgomento(a.n)}
+                className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-50 print:hidden"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
-      <button type="button" disabled={busy} onClick={onAggiungiArgomento} className="inline-flex w-fit items-center gap-1 rounded border border-dashed border-border px-2 py-1 text-[11px] disabled:opacity-50 print:hidden"><Plus className="h-3.5 w-3.5" /> Aggiungi argomento</button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onAggiungiArgomento}
+        className="inline-flex w-fit items-center gap-1 rounded border border-dashed border-border px-2 py-1 text-[11px] disabled:opacity-50 print:hidden"
+      >
+        <Plus className="h-3.5 w-3.5" /> Aggiungi argomento
+      </button>
       <div className="mt-auto">
         <Campo
           label="Titolo durata"
