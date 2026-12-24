@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         controllo-anagrafica.test.ts
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/test/controllo-anagrafica.test.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Prove della scelta tra omonimi.
+ * Modifiche:      Prove per classe completa e omonimi di classi diverse.
  * ========================================================================== */
 import { describe, expect, it } from "vitest";
 import { validaScheda } from "@/features/alunni/scheda";
@@ -72,6 +72,22 @@ describe("controllo anagrafica", () => {
     const righe = righeUfficiali(ordinaRegistro(dati.iscritti, dati.presenze, {}).righe, due, "3A LS");
     const esiti = valuta(righe, [giorno], 1, 4, {}).esiti;
     expect(Object.fromEntries(righe.map((x, i) => [x.cf, esiti[i]!.frequentate]))).toEqual({ [due[0]!.fiscal_code]: 0, [due[1]!.fiscal_code]: 4 });
+  });
+  it("classe intera trovata e completa: nessun avviso", () => {
+    const r = registro([scheda(1, "Rossi", "Mario"), scheda(2, "Neri", "Elio")], [p("ROSSI MARIO", "3A LS")], {}, "3A LS", true);
+    expect(r.righe.map((x) => x.nome)).toEqual(["NERI ELIO", "ROSSI MARIO"]);
+    expect(r.problemi).toEqual([]);
+  });
+  const diverse = [scheda(1, "Rossi", "Mario", "3A LS"), scheda(2, "Rossi", "Mario", "4B LI")];
+  it("omonimi di classi diverse: vale la classe scritta dall'alunno", () => {
+    const r = registro(diverse, [p("ROSSI MARIO", "4B LI")]);
+    expect(r.righe.map((x) => x.cf)).toEqual([diverse[1]!.fiscal_code]);
+  });
+  it("omonimi di classi diverse senza classe: nessuna scelta silenziosa", () => {
+    const r = registro(diverse, [p("ROSSI MARIO")]);
+    expect(r.righe).toHaveLength(2);
+    expect(r.esiti.map((e) => e.frequentate)).toEqual([0, 0]);
+    expect(r.omonimiAperti).toHaveLength(1);
   });
   it("la scheda a mano richiede luogo e data, l'importazione no", () => {
     const f = { school_year: "2026/2027", class_name: "3A LS", last_name: "Rossi", first_name: "Mario", fiscal_code: "ABCDEF00A00A0011", birth_place: "", birth_date: "", sex: "" as const };

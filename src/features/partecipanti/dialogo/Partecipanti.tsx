@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         Partecipanti.tsx
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/features/partecipanti/dialogo/Partecipanti.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Corretto errore di tipo sul campo id facoltativo.
  * ========================================================================== */
 /** Pulsante e finestra "Partecipanti": si prepara l'elenco del corso per tempo (classi, singoli nomi, Excel). */
 import { useRef, useState } from "react";
@@ -22,7 +22,7 @@ import { aggiungiPartecipanti, leggiPartecipanti, togliPartecipante } from "../d
 import { leggiElenco } from "../excel/leggiElenco";
 import { IncollaExcel } from "../incolla/IncollaExcel";
 
-type Persona = { id?: string; last_name: string; first_name: string; class_name: string; fiscal_code: string };
+type Persona = { id?: string | undefined; last_name: string; first_name: string; class_name: string; fiscal_code: string };
 
 export function Partecipanti({ sessionId, anno, size }: { sessionId: string; anno: string | null | undefined; size?: "sm" }) {
   const qc = useQueryClient();
