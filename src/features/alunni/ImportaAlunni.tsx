@@ -1,7 +1,7 @@
 /**
  * File:        ImportaAlunni.tsx
  * Percorso:    src/features/alunni/ImportaAlunni.tsx
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 24/12/2026
  * Scopo:       Finestra "Carica Excel alunni": legge il file (.xls/.xlsx), mostra l'anteprima, chiede l'anno scolastico se manca e importa nel database riservato.
  */
 import { useRef, useState } from "react";
@@ -52,10 +52,13 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
   const [scarti, setScarti] = useState<ErroreRiga[]>([]);
   const [tieni, setTieni] = useState<boolean | null>(null);
 
+  const azzera = () => { setTieni(null); setLetto(null); setErrore(""); setAnno(""); setSostituisci(false); setAlunni([]); setScarti([]); };
+
+  /** Chiusura chiesta dall'utente: se c'è un elenco non ancora importato chiede conferma. */
   const chiudi = (o: boolean) => {
     if (invio) return;
     if (!o && letto && !invio && !window.confirm("Chiudere? L'elenco non ancora importato andrà perso.")) return;
-    if (!o) { setTieni(null); setLetto(null); setErrore(""); setAnno(""); setSostituisci(false); }
+    if (!o) azzera();
     onOpenChange(o);
   };
 
@@ -119,7 +122,9 @@ export function ImportaAlunni({ open, onOpenChange, onImportato }: { open: boole
       toast.success(`Alunni ${annoOk}: ${inseriti} nuovi, ${aggiornati} aggiornati${sostituisci ? `, ${rimossi} eliminati` : ""}.`);
       onImportato?.(annoOk);
       setInvio(false);
-      chiudi(false);
+      // Importazione riuscita: si chiude senza chiedere conferma.
+      azzera();
+      onOpenChange(false);
     } catch (e) {
       setInvio(false);
       const m = e instanceof Error ? e.message : "";
