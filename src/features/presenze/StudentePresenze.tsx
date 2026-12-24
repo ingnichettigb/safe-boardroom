@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         StudentePresenze.tsx
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/features/presenze/StudentePresenze.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
  * ========================================================================== */
 import { useState } from "react";
 import { CheckCircle2, Check, TriangleAlert } from "lucide-react";
@@ -75,6 +75,9 @@ export function StudentePresenze({ code }: { code: string }) {
   if (!room.data.published)
     return <Shell>{heading}<p className="mt-6 text-lg">Il formatore non ha ancora aperto le presenze. Resta su questa pagina: l'aula comparirà da sola.</p></Shell>;
 
+  if (request?.request === "limite")
+    return <Shell>{heading}<p role="alert" className="mt-6 text-2xl font-bold">Chiedi al docente</p><p className="mt-2">Il registro è completo: resta su questa pagina.</p></Shell>;
+
   if (request?.request === "attesa")
     return <Shell>{heading}<p role="status" className="mt-6 text-lg">Hai chiesto {seatLabel(request.seat_id)}, già occupato. Attendi la risposta del formatore.</p></Shell>;
 
@@ -89,7 +92,7 @@ export function StudentePresenze({ code }: { code: string }) {
     if (!err && confirmUnlisted) segnaNonInElenco(s.id);
     await status.refetch();
     setBusy(false);
-    if (!err) { setUnlisted(null); if (esito === "REQUEST") setPicked(null); return; }
+    if (!err) { setUnlisted(null); if (esito === "REQUEST" || esito === "LIMIT") setPicked(null); return; }
     // Not on the class list: the desk stays chosen, the student fixes the name or confirms.
     if (err.message.includes("NOT_IN_ROSTER")) { setUnlisted(fullName); return; }
     setPicked(null); setError(claimErrorMessage(err.message));
@@ -120,7 +123,7 @@ export function StudentePresenze({ code }: { code: string }) {
           }} />
           <p className="mt-3 text-sm text-muted-foreground">{selected ? <>Banco scelto: <b className="text-foreground">{seatLabel(selected)}</b></> : "I banchi con la ✕ sono occupati: se ne scegli uno, decide il formatore."}</p>
         </div>
-        {request?.request === "rifiutata" && <p role="alert" className="text-sm font-semibold text-warning">Il formatore non ha confermato il cambio: scegli un altro banco.</p>}
+        {request?.request === "rifiutata" && <p role="alert" className="text-sm font-semibold text-warning">Richiesta non accettata: chiedi al docente.</p>}
         {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
         {unlisted
           ? <div role="alert" className="space-y-3 rounded-md border-2 border-destructive bg-destructive/10 p-4">

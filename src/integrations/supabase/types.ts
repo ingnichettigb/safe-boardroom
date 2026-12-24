@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         types.ts
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/integrations/supabase/types.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
  * ========================================================================== */
 export type Json =
   | string
@@ -52,8 +52,14 @@ export type Database = {
           },
         ]
       }
+      course_registers: {
+        Row: { first_session_id: string; data: Json; updated_at: string }
+        Insert: { first_session_id: string; data?: Json; updated_at?: string }
+        Update: { data?: Json }
+        Relationships: []
+      }
       seat_requests: {
-        Row: { id: string; session_id: string; participant_token: string; student_name: string; seat_id: string; status: string; created_at: string }
+        Row: { id: string; session_id: string; participant_token: string; student_name: string; seat_id: string; status: string; kind: string; created_at: string }
         Insert: { id?: string; session_id: string; participant_token: string; student_name: string; seat_id: string; status?: string; created_at?: string }
         Update: { status?: string }
         Relationships: []
@@ -811,6 +817,9 @@ export type Database = {
         Returns: undefined
       }
       attendance_name_key: { Args: { _s: string }; Returns: string }
+      save_register: { Args: { _first_session_id: string; _patch: Json }; Returns: undefined }
+      subentro_candidati: { Args: { _session_id: string }; Returns: { cf: string; nome: string }[] }
+      resolve_limit_request: { Args: { _id: string; _esce_cf: string }; Returns: undefined }
       attendance_seat_info: {
         Args: { _session_id: string; _participant_token: string }
         Returns: { seat_id: string; mine: boolean; origin: string; state: string; request: string }[]

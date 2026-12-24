@@ -1,9 +1,11 @@
-/**
- * File:        PaginaRegistro.tsx
- * Percorso:    src/features/registro/PaginaRegistro.tsx
- * Ultima mod.: 23/12/2026
- * Scopo:       Due pagine A4 verticali del registro del giorno: elenco alunni (max 35, ordine alfabetico per cognome) e 4 ore di lezione con anteprima degli argomenti al passaggio del mouse.
- */
+/* ==========================================================================
+ * Titolo:         PaginaRegistro.tsx
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/registro/PaginaRegistro.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * ========================================================================== */
 import {
   Tooltip,
   TooltipContent,
@@ -30,7 +32,7 @@ type Props = {
   setRiga: (i: number, p: Partial<Riga>) => void;
   setBlocco: (i: number, p: Partial<Blocco>) => void;
 };
-type PropsElenco = Pick<Props, "dati" | "parte" | "set" | "setRiga">;
+type PropsElenco = Pick<Props, "dati" | "parte" | "set"> & { spunte: boolean[][][]; onSpunta: (riga: number, giorno: number, ora: number) => void };
 type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco">;
 
 const COLONNE = { gridTemplateColumns: "8mm 72mm repeat(4, 1fr)" } as const;
@@ -50,7 +52,7 @@ function Titolo({ dati, parte }: { dati: DatiRegistro; parte: number }) {
 }
 
 /** Pagina A4: elenco alunni in ordine alfabetico con le colonne delle 4 ore della parte. */
-export function PaginaElenco({ dati, parte, set, setRiga }: PropsElenco) {
+export function PaginaElenco({ dati, parte, set, spunte, onSpunta }: PropsElenco) {
   const primo = parte * BLOCCHI_PER_FOGLIO;
   const blocchi = dati.blocchi.slice(primo, primo + BLOCCHI_PER_FOGLIO);
   return (
@@ -99,34 +101,19 @@ export function PaginaElenco({ dati, parte, set, setRiga }: PropsElenco) {
               >
                 <span className="text-center">{i + 1}</span>
                 <span className="flex items-center gap-1 border-l border-black px-1">
-                  <Campo
-                    label={`Alunno ${i + 1}`}
-                    value={r?.nome ?? ""}
-                    onChange={(v) => setRiga(i, { nome: v })}
-                    className="flex-1"
-                  />
-                  {r && r.nome && (dati.nSedute > 1 || r.asterisco) && (
-                    <button
-                      type="button"
-                      aria-label={`Asterisco alunno ${i + 1}`}
-                      aria-pressed={!!r.asterisco}
-                      title="Non presente a tutte le sedute"
-                      onClick={() => setRiga(i, { asterisco: !r.asterisco })}
-                      className={r.asterisco ? "font-bold" : "text-gray-300 hover:text-black print:invisible"}
-                    >
-                      *
-                    </button>
-                  )}
-                  <Campo
-                    label={`Classe alunno ${i + 1}`}
-                    value={r ? (r.classe ?? dati.classe) : ""}
-                    onChange={(v) => setRiga(i, { classe: v === dati.classe ? null : v })}
-                    className="w-14"
-                  />
+                  <span className="flex-1 truncate">{r?.nome}{r?.asterisco ? " *" : ""}</span>
+                  <span className="w-14">{r ? (r.classe ?? dati.classe) : ""}</span>
                 </span>
-                {blocchi.map((_, k) => (
-                  <span key={k} className="h-full border-l border-black" />
-                ))}
+                {blocchi.map((_, k) => {
+                  const ora = spunte[i]?.[parte]?.[k];
+                  if (ora === undefined) return <span key={k} className="h-full border-l border-black" />;
+                  return (
+                    <button key={k} type="button" aria-pressed={ora} aria-label={`${r?.nome}, giorno ${parte + 1}, ora ${k + 1}`} onClick={() => onSpunta(i, parte, k)}
+                      className="h-full border-l border-black text-center text-[14px] font-bold leading-none text-green-600" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+                      {ora ? "✓" : ""}
+                    </button>
+                  );
+                })}
               </div>
             );
           })}

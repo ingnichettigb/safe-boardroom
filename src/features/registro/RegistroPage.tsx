@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
  * ========================================================================== */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
@@ -20,15 +20,16 @@ import { stessaClasse } from "@/features/presenze/aula";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Logo } from "@/components/Logo";
 import { soloPresenti } from "@/features/presenze/stato/azioni";
+import { useRegistro } from "./use-registro";
+import type { Iscritto } from "./ordine";
 import { useOccupants, useRoom } from "@/features/presenze/use-presenze";
 import { RegistroAula } from "./RegistroAula";
 import { RegistroEditor, type DatiAula } from "./RegistroEditor";
 import { VerbaliEditor } from "./VerbaliEditor";
 import { SceltaCorso } from "./SceltaCorso";
-import { CORSI, statoIniziale, type CorsoKind, type DatiRegistro } from "./corsi";
+import { CORSI, statoIniziale, sincronizzaArgomenti, type CorsoKind, type DatiRegistro } from "./corsi";
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
 import { righeAssenti, unisciPresenze } from "./sedute";
 import { ORDINALI, seduteDelCorso, useSeduteCollegate } from "./use-sedute";
@@ -61,9 +62,12 @@ export function RegistroPage({ code }: { code: string }) {
   const occ3 = useOccupants(id3);
   const [vista, setVista] = useState<Vista>("scelta");
   const [iniziale, setIniziale] = useState<DatiRegistro | null>(null);
-  const [totale, setTotale] = useState(0);
-  const [bozza, setBozza] = useState<Bozza | null>(null);
   const [inizialeVerbali, setInizialeVerbali] = useState<DatiVerbali | null>(null);
+  const [riserva, setRiserva] = useState<Iscritto[]>([]);
+  const corso = CORSI[s?.course_kind as CorsoKind] as (typeof CORSI)[CorsoKind] | undefined;
+  const [kindScelto, setKindScelto] = useState<CorsoKind>("base");
+  const def = corso ?? CORSI[kindScelto];
+  const registro = useRegistro(owner ? prima?.id : undefined, collegate.map((x) => x.id), [occ1.data, occ2.data, occ3.data].slice(0, collegate.length).map((o) => soloPresenti(o ?? [])), def.sedute, def.ore);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!user || !s || s.owner_id !== user.id)
@@ -127,9 +131,13 @@ export function RegistroPage({ code }: { code: string }) {
     }
     const classi = u.nomi.map((n) => perChiave.get(chiaveNome(n)) ?? null);
     const date = collegate.map((x, k) => dataSedutaDocumento(x, prima.planned_dates?.[k], (presenze[k] ?? []).map((o) => o.created_at)));
-    return { cc, u, classi, iscritti, date };
+    const elencoClasse: Iscritto[] = tuttaLaClasse ? classeAnagrafica.map((a) => ({ cf: chiaveNome(`${a.last_name} ${a.first_name}`), nome: `${a.last_name} ${a.first_name}`.toUpperCase(), classe: a.class_name })) : [];
+    setRiserva(elencoClasse);
+    return { cc, u, classi, iscritti, date, elencoClasse };
   };
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
+    if (!registro.pronto) { toast.error("Registro non ancora caricato: controlla di aver eseguito registro_presenze.sql e riprova."); return; }
+    setKindScelto(kind);
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
     const extraRows: { id: string; text: string }[] = [];
@@ -155,21 +163,27 @@ export function RegistroPage({ code }: { code: string }) {
       // Solo gli orari ufficiali della sessione, mai gli arrivi degli alunni.
       orariSedute: prima.planned_times ?? [],
     };
-    // Le date delle lezioni si compilano da sole solo dopo la conferma del formatore.
-    setBozza({ params, date: p.date, totale: p.u.nomi.length });
-  };
-  const finalizza = (conDate: boolean) => {
-    if (!bozza) return;
-    setIniziale(statoIniziale({ ...bozza.params, ...(conDate ? { dateSedute: bozza.date } : {}) }));
-    setTotale(bozza.totale);
-    setBozza(null);
+    const nuovo = statoIniziale({ ...params, dateSedute: p.date });
+    const salvati = registro.s.blocchi as typeof nuovo.blocchi | undefined;
+    // Quello salvato prevale; data e ore ancora vuote prendono i valori della seduta.
+    const blocchi = salvati?.length === nuovo.blocchi.length
+      ? salvati.map((b, i) => ({ ...b, data: b.data || nuovo.blocchi[i]!.data, dalle: b.dalle || nuovo.blocchi[i]!.dalle, alle: b.alle || nuovo.blocchi[i]!.alle }))
+      : nuovo.blocchi;
+    setIniziale({ ...nuovo, blocchi, argomenti: sincronizzaArgomenti(nuovo.argomenti, blocchi) });
     setVista("registro");
   };
   const apriVerbali = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     if (verbaliDallaSedutaSbagliata && !window.confirm(`${avvisoVerbali}\n\nVuoi aprirli lo stesso da questa seduta?`)) return;
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
-    setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: p.date[questa] ?? sessionDateLabel(s.created_at), iscritti: p.iscritti, presenti: people.filter((o) => !o.student_class || stessaClasse(o.student_class, p.cc.class_name)).length }));
+    if (!registro.pronto) { toast.error("Registro non ancora caricato: riprova."); return; }
+    const calc = registro.calcola(p.elencoClasse);
+    const sospesi = calc.esiti.filter((e) => e.esito === "da_decidere").length;
+    if (sospesi) { toast.error(`Verbali bloccati: nel Registro ci sono ${sospesi} alunni da decidere.`); return; }
+    const assentiReg = calc.esiti.filter((e) => e.esito === "assente").length;
+    const idonei = calc.esiti.filter((e) => e.esito === "presente").length;
+    setInizialeVerbali(statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: p.date[questa] ?? sessionDateLabel(s.created_at), iscritti: calc.righe.length, presenti: idonei }));
+    setInizialeVerbali((v) => v && { ...v, assenti: String(assentiReg) });
     setVista("verbali");
   };
 
@@ -183,13 +197,12 @@ export function RegistroPage({ code }: { code: string }) {
   }));
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} alunniTotali={totale} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor iniziale={iniziale} registro={registro} riserva={riserva} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
     return <RegistroAula s={s} hidden={hidden} people={people} onIndietro={() => setVista("scelta")} />;
 
-  const date = bozza?.date ?? [];
   return (
     <main className="min-h-screen bg-background">
       <header className="flex flex-wrap items-center gap-4 border-b px-6 py-4">
@@ -211,23 +224,6 @@ export function RegistroPage({ code }: { code: string }) {
         </p>
       )}
       <SceltaCorso kindFisso={kindFisso} classeIniziale={s.class_name ?? ""} codiceIniziale={s.course_code ?? ""} annoIniziale={s.school_year ?? annoPredefinito()} onAvanti={apri} onVerbali={apriVerbali} onAula={() => setVista("aula")} />
-      <Dialog open={!!bozza} onOpenChange={(o) => { if (!o) finalizza(false); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Compilare le date delle lezioni?</DialogTitle>
-            <DialogDescription>
-              {date.length > 1
-                ? `${date.map((d, k) => `Seduta ${k + 1} (ore ${k * 4 + 1}–${k * 4 + 4}): ${d}`).join(" · ")}.`
-                : `Data delle lezioni (ore 1–4): ${date[0] ?? ""}.`}{" "}
-              È il giorno del primo arrivo registrato in Presenze. {bozza?.params.orariSedute?.some(Boolean) ? "Gli orari ufficiali sono compilati" : "Gli orari restano vuoti"}; potrai correggere tutto nell'anteprima.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => finalizza(false)}>No, lascia vuote</Button>
-            <Button onClick={() => finalizza(true)}>Sì, compila le date</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </main>
   );
 }

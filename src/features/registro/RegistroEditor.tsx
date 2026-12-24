@@ -1,9 +1,11 @@
-/**
- * File:        RegistroEditor.tsx
- * Percorso:    src/features/registro/RegistroEditor.tsx
- * Ultima mod.: 23/12/2026
- * Scopo:       Anteprima modificabile delle pagine A4 verticali (copertina, registro, argomenti, mappa aula) e PDF con la stampa del browser.
- */
+/* ==========================================================================
+ * Titolo:         RegistroEditor.tsx
+ * Revisione:      02
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/registro/RegistroEditor.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +13,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import type { Occupant } from "@/features/presenze/aula";
 import { PaginaArgomenti, PaginaCopertina } from "./PaginaCopertina";
+import { PannelloRegistro } from "./PannelloRegistro";
+import type { Registro } from "./use-registro";
+import type { Iscritto } from "./ordine";
 import { PaginaAssenti } from "./PaginaAssenti";
 import { usePagineGradimento, type SceltaStampa } from "@/features/gradimento/pagine";
 import { sessionDateLabel } from "./registro";
@@ -24,7 +29,6 @@ import {
   nFogli,
   type Blocco,
   type DatiRegistro,
-  type Riga,
 } from "./corsi";
 import { REGISTRO_PRINT_A4_CSS } from "./registro";
 
@@ -41,13 +45,16 @@ export type DatiAula = {
 
 export function RegistroEditor({
   iniziale,
-  alunniTotali,
   aule,
   gradimentoId,
   onIndietro,
+  registro,
+  riserva,
 }: {
+  registro: Registro;
+  /** Elenco di classe, usato solo se non ci sono Partecipanti. */
+  riserva: Iscritto[];
   iniziale: DatiRegistro;
-  alunniTotali: number;
   /** Una mappa aula per seduta (1 per il Base, 2 per lo Specifico). */
   aule: readonly DatiAula[];
   /** Seduta di cui allegare il gradimento (la seconda per lo Specifico). */
@@ -90,14 +97,31 @@ export function RegistroEditor({
     });
   };
 
+  const calc = registro.calcola(riserva);
+  // Righe, asterischi e assenti vengono sempre dalle spunte; il resto è quello scritto qui.
+  const vista: DatiRegistro = {
+    ...dati,
+    righe: calc.righe.slice(0, MAX_ALUNNI).map((r, i) => ({ nome: r.nome, classe: r.classe && r.classe !== dati.classe ? r.classe : null, asterisco: calc.esiti[i]!.asterisco })),
+    assenti: calc.assenti.map((a) => a.join("\n")),
+  };
+  const spunta = (i: number, g: number, k: number) => {
+    const key = calc.righe[i]!.key;
+    const ore = calc.esiti[i]!.ore[g]!.map((v, n) => (n === k ? !v : v));
+    void registro.salva({ ore: { ...registro.s.ore, [key]: { ...registro.s.ore?.[key], [g]: ore } } });
+  };
+  // Ore, argomenti ed esiti restano salvati: serviranno per gli attestati.
+  const attestati = calc.righe.map((r, i) => {
+    const e = calc.esiti[i]!;
+    const numeri = new Set(dati.blocchi.filter((_, b) => e.giorniRiconosciuti[Math.floor(b / 4)]).flatMap((b) => b.argomenti));
+    return { nome: r.nome, classe: r.classe ?? dati.classe, cf: r.iscritto ? r.key : null, esito: e.esito, ore: e.oreRiconosciute, argomenti: dati.argomenti.filter((a) => numeri.has(a.n)).map((a) => a.testo) };
+  });
+  const daSalvare = JSON.stringify({ blocchi: dati.blocchi, attestati });
+  useEffect(() => {
+    const t = setTimeout(() => void registro.salva(JSON.parse(daSalvare)), 800);
+    return () => clearTimeout(t);
+  }, [daSalvare]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const set = (p: Partial<DatiRegistro>) => setDati((d) => ({ ...d, ...p }));
-  const setRiga = (i: number, p: Partial<Riga>) =>
-    setDati((d) => {
-      const righe = [...d.righe];
-      while (righe.length <= i) righe.push({ nome: "", classe: null });
-      righe[i] = { ...(righe[i] as Riga), ...p };
-      return { ...d, righe };
-    });
   const setBlocco = (i: number, p: Partial<Blocco>) =>
     setDati((d) => {
       const blocchi = d.blocchi.map((b, k) => (k === i ? { ...b, ...p } : b));
@@ -141,24 +165,24 @@ export function RegistroEditor({
     {
       chiave: "cop",
       nome: "Copertina (pagina 1)",
-      corpo: <PaginaCopertina dati={dati} set={set} />,
+      corpo: <PaginaCopertina dati={vista} set={set} />,
     },
     ...parti.flatMap((k) => [
       {
         chiave: `e${k}`,
         nome: fogli > 1 ? `Registro, parte ${k + 1}: elenco alunni` : "Registro: elenco alunni",
-        corpo: <PaginaElenco dati={dati} parte={k} set={set} setRiga={setRiga} />,
+        corpo: <PaginaElenco dati={vista} parte={k} set={set} spunte={calc.esiti.map((e) => e.ore)} onSpunta={spunta} />,
       },
       {
         chiave: `o${k}`,
         nome: fogli > 1 ? `Registro, parte ${k + 1}: ore di lezione` : "Registro: ore di lezione",
-        corpo: <PaginaOre dati={dati} parte={k} set={set} setBlocco={setBlocco} />,
+        corpo: <PaginaOre dati={vista} parte={k} set={set} setBlocco={setBlocco} />,
       },
     ]),
     {
       chiave: "arg",
       nome: "Argomenti del corso (ultima pagina del registro)",
-      corpo: <PaginaArgomenti dati={dati} set={set} setArgomento={setArgomento} onAggiungiArgomento={() => void aggiungiArgomento()} onRimuoviArgomento={(n) => void rimuoviArgomento(n)} busy={blocked} />,
+      corpo: <PaginaArgomenti dati={vista} set={set} setArgomento={setArgomento} onAggiungiArgomento={() => void aggiungiArgomento()} onRimuoviArgomento={(n) => void rimuoviArgomento(n)} busy={blocked} />,
     },
     ...aule.map((aula, k) => ({
       chiave: `aula${k}`,
@@ -177,8 +201,8 @@ export function RegistroEditor({
         />
       ),
     })),
-    ...(dati.nSedute === 2 || dati.assenti.some((a) => a.trim())
-      ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={dati} set={set} /> }]
+    ...(vista.nSedute > 1 || vista.assenti.some((a) => a.trim())
+      ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={vista} set={set} /> }]
       : []),
     ...pagineGradimento,
   ];
@@ -223,10 +247,14 @@ export function RegistroEditor({
           </Button>
         </div>
       </header>
-      {alunniTotali > MAX_ALUNNI && (
+      <PannelloRegistro righe={calc.righe} esiti={calc.esiti} svolti={calc.svolti} s={registro.s}
+        onConferma={() => void registro.salva({ confermati: (registro.s.confermati ?? 0) + 1, righe: calc.base })}
+        onRevoca={() => void registro.salva({ confermati: (registro.s.confermati ?? 1) - 1 })}
+        onEsito={(esiti) => void registro.salva({ esiti })} />
+      {calc.righe.length > MAX_ALUNNI && (
         <p role="alert" className="border-b bg-warning/20 px-6 py-2 text-sm print:hidden">
-          Gli alunni registrati sono {alunniTotali}: il registro ne contiene al massimo {MAX_ALUNNI}
-          , sono stati inseriti i primi {MAX_ALUNNI} in ordine alfabetico.
+          Gli alunni registrati sono {calc.righe.length}: il registro ne contiene al massimo {MAX_ALUNNI}
+          , sono stati inseriti i primi {MAX_ALUNNI} in elenco.
         </p>
       )}
       <div className="px-6 py-6 print:p-0">

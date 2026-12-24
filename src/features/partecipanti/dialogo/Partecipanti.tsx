@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         Partecipanti.tsx
+ * Revisione:      01
+ * Data revisione: 24/12/2026
+ * Percorso:       src/features/partecipanti/dialogo/Partecipanti.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * ========================================================================== */
 /** Pulsante e finestra "Partecipanti": si prepara l'elenco del corso per tempo (classi, singoli nomi, Excel). */
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +50,7 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
   const esegui = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try { await fn(); }
-    catch { toast.error("Operazione non riuscita: controlla di aver eseguito partecipanti.sql e riprova."); }
+    catch (e) { toast.error(JSON.stringify(e)?.includes("LIMITE_35") ? "Massimo 35 alunni per corso." : "Operazione non riuscita: controlla di aver eseguito partecipanti.sql e riprova."); }
     await qc.invalidateQueries({ queryKey: ["partecipanti", sessionId] });
     setBusy(false);
   };

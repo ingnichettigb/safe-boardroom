@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         aula.ts
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 24/12/2026
  * Percorso:       src/features/presenze/aula.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
  * ========================================================================== */
 /** Classroom map rules for the Presenze module. Pure functions only: no React, no network. */
 import { alunniDellaClasse, chiaveNome, type AlunnoClasse } from "@/features/alunni/anagrafica";
@@ -97,6 +97,7 @@ export function trainerAddErrorMessage(message: string): string {
   if (message.includes("NAME_REQUIRED")) return "Manca cognome e nome.";
   if (message.includes("INVALID_NAME")) return "Cognome e nome sono troppo lunghi.";
   if (message.includes("INVALID_CLASS")) return "La classe è troppo lunga.";
+  if (message.includes("LIMITE_35")) return "Il registro ha già 35 alunni.";
   if (message.includes("SEAT_TAKEN")) return "Questo banco è già occupato.";
   if (message.includes("INVALID_SEAT")) return "Questo banco non è disponibile.";
   if (message.includes("NOT_OWNER")) return "Solo chi ha creato la sessione può aggiungere alunni.";
