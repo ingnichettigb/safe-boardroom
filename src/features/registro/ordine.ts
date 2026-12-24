@@ -1,17 +1,17 @@
 /* ==========================================================================
  * Titolo:         ordine.ts
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/ordine.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Omonimi: nessuna presenza automatica se ambigua; nome precedente alla correzione.
+ * Modifiche:      La presenza collegata a un codice fiscale vale solo per quella riga.
  * ========================================================================== */
 /** Registro presenze: ordine delle righe, ore spuntate ed esiti. Funzioni pure. */
 import { chiaveClasse, chiaveNome } from "@/features/alunni/anagrafica";
 
 /** `alias`: nome usato prima della correzione in anagrafica, serve ancora a riconoscere le presenze. */
 export type Iscritto = { cf: string; nome: string; classe: string; alias?: string };
-export type Presenza = { student_name: string; student_class?: string | null };
+export type Presenza = { student_name: string; student_class?: string | null; /** Codice fiscale scelto dal formatore (omonimi). */ cf?: string | null };
 export type RigaReg = { key: string; nome: string; classe: string | null; iscritto: boolean; giorno: number; alias?: string; cf?: string | null };
 export type Scelta = "presente" | "assente" | "parziale";
 export type Salvato = {
@@ -87,9 +87,15 @@ export function valuta(righe: readonly RigaReg[], giorni: readonly (readonly Pre
     // Omonimi: nessuno è presente in automatico finché le registrazioni sono meno delle persone possibili.
     const quanti = classiDiverse ? gemelli.filter((x) => chiaveClasse(x.classe ?? "") === classe).length : gemelli.length;
     const ore = indici.map((g) => {
-      const trovate = (giorni[g] ?? []).filter((p) => chiavi.includes(chiaveNome(p.student_name))
+      const trovate = (giorni[g] ?? []).filter((p) => chiavi.includes(chiaveNome(p.student_name)));
+      const mio = r.cf ?? r.key;
+      const assegnate = new Set(gemelli.map((x) => x.cf ?? x.key));
+      // Chi è stato scelto in Regia vale solo per la sua riga; le altre presenze restano da attribuire.
+      const libere = trovate.filter((p) => !(p.cf && assegnate.has(p.cf))
         && (!classiDiverse || chiaveClasse(p.student_class ?? "") === classe)).length;
-      const presente = trovate >= quanti;
+      const occupati = gemelli.filter((x) => (!classiDiverse || chiaveClasse(x.classe ?? "") === classe)
+        && trovate.some((p) => p.cf === (x.cf ?? x.key))).length;
+      const presente = trovate.some((p) => p.cf === mio) || (libere > 0 && libere >= quanti - occupati);
       return Array.from({ length: perGiorno?.[g] ?? oreGiorno(oreCorso, g) }, (_, k) => s.ore?.[r.key]?.[g]?.[k] ?? presente);
     });
     const fatte = ore.map((o) => o.filter(Boolean).length);

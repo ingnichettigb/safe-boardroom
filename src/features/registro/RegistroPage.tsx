@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      05
+ * Revisione:      06
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Apertura di Registro e Verbali insieme per il PDF unico.
+ * Modifiche:      Il Registro usa la scelta degli omonimi fatta in Regia.
  * ========================================================================== */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
@@ -26,6 +26,7 @@ import { useRegistro } from "./use-registro";
 import type { Alunno } from "@/features/alunni/dati";
 import { controlla, riservaClasse } from "./controllo";
 import { ControlloAnagrafica } from "./ControlloAnagrafica";
+import { useCollegamenti } from "@/features/presenze/identita/collegamenti";
 import type { Iscritto } from "./ordine";
 import { useOccupants, useRoom } from "@/features/presenze/use-presenze";
 import { RegistroAula } from "./RegistroAula";
@@ -70,6 +71,7 @@ export function RegistroPage({ code }: { code: string }) {
   const occ2 = useOccupants(id2);
   const room3 = useRoom(id3);
   const occ3 = useOccupants(id3);
+  const collegamenti = useCollegamenti([id1, id2, id3].filter((x): x is string => !!x));
   const [vista, setVista] = useState<Vista>("scelta");
   const [iniziale, setIniziale] = useState<DatiRegistro | null>(null);
   const [inizialeVerbali, setInizialeVerbali] = useState<DatiVerbali | null>(null);
@@ -81,7 +83,7 @@ export function RegistroPage({ code }: { code: string }) {
   const corso = CORSI[s?.course_kind as CorsoKind] as (typeof CORSI)[CorsoKind] | undefined;
   const [kindScelto, setKindScelto] = useState<CorsoKind>("base");
   const def = corso ?? CORSI[kindScelto];
-  const registro = useRegistro(owner ? prima?.id : undefined, collegate.map((x) => x.id), [occ1.data, occ2.data, occ3.data].slice(0, collegate.length).map((o) => soloPresenti(o ?? [])), def.sedute, def.ore, oreSedute(def.kind, prima?.planned_times ?? []));
+  const registro = useRegistro(owner ? prima?.id : undefined, collegate.map((x) => x.id), [occ1.data, occ2.data, occ3.data].slice(0, collegate.length).map((o) => soloPresenti(o ?? []).map((p) => ({ ...p, cf: collegamenti.mappa.get(p.id) ?? null }))), def.sedute, def.ore, oreSedute(def.kind, prima?.planned_times ?? []));
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!user || !s || s.owner_id !== user.id)

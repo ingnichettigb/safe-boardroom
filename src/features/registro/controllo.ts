@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         controllo.ts
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/controllo.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Nuovo: controllo anagrafica per Registro e Verbali.
+ * Modifiche:      Usa la persona scelta in Regia tra gli omonimi.
  * ========================================================================== */
 import { alunniDellaClasse, chiaveClasse, chiaveNome, nomeCompleto } from "@/features/alunni/anagrafica";
 import type { Iscritto, Presenza, RigaReg } from "./ordine";
@@ -50,17 +50,23 @@ export function conAnagrafica(iscritti: readonly Iscritto[], giorni: readonly (r
   });
   const noti = new Set(ufficiali.flatMap((i) => [i.nome, ...(i.alias ? [i.alias] : [])].map(chiaveNome)));
   const possibili = new Map<string, Map<string, SchedaAnagrafica>>();
+  const collegati = new Map<string, SchedaAnagrafica>();
   const presenze = giorni.map((giorno) => giorno.map((p) => {
-    const trovati = candidati(anagrafica, p.student_name, p.student_class, classeCorso);
     const k = chiaveNome(p.student_name);
-    if (trovati.length && !noti.has(k)) {
+    const scelta = p.cf ? anagrafica.find((a) => a.fiscal_code === p.cf) : undefined;
+    const trovati = scelta ? [scelta] : candidati(anagrafica, p.student_name, p.student_class, classeCorso);
+    // La persona scelta in Regia ha sempre la sua riga, anche se l'omonimo è già nei Partecipanti.
+    if (scelta && anagrafica.filter((a) => chiaveDi(a) === chiaveDi(scelta)).length > 1) {
+      if (!ufficiali.some((i) => i.cf === scelta.fiscal_code)) collegati.set(scelta.fiscal_code, scelta);
+    } else if (trovati.length && !noti.has(k)) {
       const schede = possibili.get(k) ?? new Map<string, SchedaAnagrafica>();
       trovati.forEach((a) => schede.set(a.fiscal_code, a));
       possibili.set(k, schede);
     }
     return trovati.length ? { ...p, student_name: nomeCompleto(trovati[0]!) } : p;
   }));
-  const omonimi = [...possibili.values()].filter((m) => m.size > 1).flatMap((m) => [...m.values()])
+  const incerti = [...possibili.values()].filter((m) => m.size > 1).flatMap((m) => [...m.values()]);
+  const omonimi = [...new Map([...incerti, ...collegati.values()].map((a) => [a.fiscal_code, a])).values()]
     .map((a) => ({ cf: a.fiscal_code, nome: nomeCompleto(a), classe: a.class_name }));
   return { iscritti: [...ufficiali, ...omonimi], presenze };
 }

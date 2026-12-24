@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         controllo-anagrafica.test.ts
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/test/controllo-anagrafica.test.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Nuovo: prove del controllo anagrafica e degli omonimi.
+ * Modifiche:      Prove della scelta tra omonimi.
  * ========================================================================== */
 import { describe, expect, it } from "vitest";
 import { validaScheda } from "@/features/alunni/scheda";
@@ -59,6 +59,19 @@ describe("controllo anagrafica", () => {
     const { righe } = ordinaRegistro(dati.iscritti, dati.presenze, {});
     expect(righe.map((x) => x.nome)).toEqual(["ROSSI MARIO"]);
     expect(valuta(righe, [giorno], 1, 4, {}).esiti[0]!.esito).toBe("presente");
+  });
+  it("omonimo scelto in Regia: presente solo lui", () => {
+    const scelto: Presenza = { student_name: "ROSSI MARIO", student_class: "3A LS", cf: due[1]!.fiscal_code };
+    const r = registro(due, [scelto], {}, "3A LS");
+    expect(r.righe.map((x, i) => [x.cf, r.esiti[i]!.frequentate])).toEqual([[due[1]!.fiscal_code, 4]]);
+    expect(r.omonimiAperti).toEqual([]);
+  });
+  it("omonimo scelto diverso da quello nei Partecipanti: non passa all'altro", () => {
+    const giorno: Presenza[] = [{ student_name: "ROSSI MARIO", cf: due[1]!.fiscal_code }];
+    const dati = conAnagrafica([{ cf: due[0]!.fiscal_code, nome: "ROSSI MARIO", classe: "3A LS" }], [giorno], due, "3A LS");
+    const righe = righeUfficiali(ordinaRegistro(dati.iscritti, dati.presenze, {}).righe, due, "3A LS");
+    const esiti = valuta(righe, [giorno], 1, 4, {}).esiti;
+    expect(Object.fromEntries(righe.map((x, i) => [x.cf, esiti[i]!.frequentate]))).toEqual({ [due[0]!.fiscal_code]: 0, [due[1]!.fiscal_code]: 4 });
   });
   it("la scheda a mano richiede luogo e data, l'importazione no", () => {
     const f = { school_year: "2026/2027", class_name: "3A LS", last_name: "Rossi", first_name: "Mario", fiscal_code: "ABCDEF00A00A0011", birth_place: "", birth_date: "", sex: "" as const };

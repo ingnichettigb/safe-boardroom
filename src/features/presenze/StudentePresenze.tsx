@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         StudentePresenze.tsx
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/features/presenze/StudentePresenze.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Nome in elenco e pulsante Segnala errore.
  * ========================================================================== */
 import { useState } from "react";
 import { CheckCircle2, Check, TriangleAlert } from "lucide-react";
@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
 import { AulaMap } from "./AulaMap";
 import { CompletaDati } from "./identita/CompletaDati";
+import { SegnalaErrore } from "./identita/SegnalaErrore";
 import { segnaNonInElenco } from "./identita/nonInElenco";
 import { canPickSeat, claimErrorMessage, cleanStudentName, NAME_MAX, seatLabel } from "./aula";
 import { useAttendanceToken, useRoom, useSeatInfo } from "./use-presenze";
@@ -64,6 +65,7 @@ export function StudentePresenze({ code }: { code: string }) {
           <h2 className="mt-3 text-2xl font-bold">Presenza registrata</h2>
           <p className="mt-1 text-muted-foreground">Il tuo banco: <b className="text-foreground">{seatLabel(mine)}</b></p>
         </div>
+        <SegnalaErrore sessionId={s.id} token={token} />
         <CompletaDati sessionId={s.id} token={token} />
         <AulaMap className="mt-6" renderSeat={(seat) =>
           hidden.includes(seat) ? <div className="h-11" /> :

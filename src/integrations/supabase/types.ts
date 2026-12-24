@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         types.ts
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 24/12/2026
  * Percorso:       src/integrations/supabase/types.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ * Modifiche:      Tabelle e funzioni di identita_correzioni.sql.
  * ========================================================================== */
 export type Json =
   | string
@@ -22,6 +22,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      name_corrections: {
+        Row: {
+          created_at: string
+          id: string
+          new_first: string
+          new_last: string
+          old_first: string
+          old_last: string
+          participant_token: string
+          session_id: string
+          status: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          new_first: string
+          new_last: string
+          old_first: string
+          old_last: string
+          participant_token: string
+          session_id: string
+          status?: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          new_first?: string
+          new_last?: string
+          old_first?: string
+          old_last?: string
+          participant_token?: string
+          session_id?: string
+          status?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
+      presence_links: {
+        Row: {
+          fiscal_code: string
+          seat_row_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          fiscal_code: string
+          seat_row_id: string
+          session_id: string
+        }
+        Update: {
+          fiscal_code?: string
+          seat_row_id?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
       attendance_rooms: {
         Row: {
           hidden_seats: string[]
@@ -803,6 +862,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      my_presence_name: {
+        Args: { _participant_token: string; _session_id: string }
+        Returns: Json
+      }
+      request_name_correction: {
+        Args: { _first: string; _last: string; _participant_token: string; _session_id: string }
+        Returns: undefined
+      }
+      resolve_name_correction: {
+        Args: { _accept: boolean; _id: string }
+        Returns: undefined
+      }
       accept_identity: {
         Args: {
           _cf: string

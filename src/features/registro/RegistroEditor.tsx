@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      04
+ * Revisione:      05
  * Data revisione: 24/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      PDF unico: Registro e Verbali nella stessa schermata.
+ * Modifiche:      Avviso omonimi aggiornato.
  * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileDown } from "lucide-react";
@@ -284,7 +284,7 @@ export function RegistroEditor({
       {omonimi.length > 0 && (
         <>
           <div role="alert" className="border-b bg-warning/20 px-6 py-2 text-sm print:hidden">
-            <b>Stampa bloccata, omonimi da risolvere.</b> Spunta le ore di chi era presente:{" "}
+            <b>Stampa bloccata, omonimi da risolvere.</b> Scegli la persona in Regia o spunta le ore di chi era presente:{" "}
             {omonimi.map((o) => `${o.nome} (righe ${o.posti.map((i) => i + 1).join(", ")})`).join("; ")}.
             Se per un nome c’è una sola riga, revoca i giorni confermati.
           </div>

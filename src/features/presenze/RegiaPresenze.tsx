@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegiaPresenze.tsx
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 24/12/2026
  * Percorso:       src/features/presenze/RegiaPresenze.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * Modifiche:      Scelta degli omonimi e correzioni del nome in Regia.
  * ========================================================================== */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -34,6 +34,7 @@ import { BarraStato } from "./stato/BarraStato";
 import { Richieste } from "./stato/Richieste";
 import { Triangoli } from "./stato/Triangoli";
 import { impostaStato, impostaTutti } from "./stato/azioni";
+import { IdentitaRegia } from "./identita/IdentitaRegia";
 import { DaControllare } from "@/features/test/identita/DaControllare";
 import {
   arrivalLabel,
@@ -165,6 +166,7 @@ export function RegiaPresenze({ code }: { code: string }) {
       <section className="mx-auto max-w-6xl px-6 py-6">
         <div className="mb-4"><DaControllare sessionId={s.id} /></div>
         <Richieste sessionId={s.id} persone={people} />
+        <IdentitaRegia sessionId={s.id} anno={s.school_year ?? null} classe={s.class_name ?? null} persone={people} />
         {!prep && <BarraStato onScelta={async (st) => { await impostaTutti(s.id, st, people, piano.previsti, piano.senzaBanco); await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] }); refresh(); }} />}
         <p className="mb-6 text-sm text-muted-foreground">
           {prep
