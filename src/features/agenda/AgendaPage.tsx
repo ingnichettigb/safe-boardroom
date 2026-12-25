@@ -1,15 +1,16 @@
 /* ==========================================================================
  * Titolo:         AgendaPage.tsx
- * Revisione:      01
- * Data revisione: 24/12/2026
+ * Revisione:      02
+ * Data revisione: 25/12/2026
  * Percorso:       src/features/agenda/AgendaPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 2): elenco degli incontri con avvisi e azioni.
+ *                 02: calendario mensile, esportazione .ics, Google Calendar e stampa.
  * ========================================================================== */
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, Download, Printer, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +36,8 @@ import {
   nomeIncontro,
   type Incontro,
 } from "./agenda";
+import { CalendarioMensile } from "./CalendarioMensile";
+import { esportabile, linkGoogle, nomeMese, scaricaIcs, settimaneDelMese } from "./calendario";
 import { useAgenda } from "./use-agenda";
 
 export function AgendaPage() {
@@ -69,61 +72,196 @@ function Elenco({ userId }: { userId: string }) {
     [lettura.data, oggi],
   );
   const [daSegnare, setDaSegnare] = useState<Incontro | null>(null);
+  const [vista, setVista] = useState<"elenco" | "calendario">("elenco");
+  const [mese, setMese] = useState(() => oggi.slice(0, 7));
+  const [giorno, setGiorno] = useState(oggi);
+  const prossimi = incontri.filter((i) => i.gruppo === "prossimi" && esportabile(i));
+  const delGiorno = incontri.filter((i) => i.data === giorno);
+  const cambiaMese = (m: string) => {
+    setMese(m);
+    setGiorno(m === oggi.slice(0, 7) ? oggi : `${m}-01`);
+  };
 
   return (
-    <main className="min-h-screen bg-background">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b px-6 py-4 sm:flex sm:justify-between">
-        <Logo />
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/">
-            <ArrowLeft className="h-4 w-4" /> Sessioni
-          </Link>
-        </Button>
-      </header>
-      <div className="mx-auto max-w-3xl px-6 py-10">
-        <h1 className="text-3xl font-bold">Agenda</h1>
-        {lettura.isPending && <p className="mt-6 text-muted-foreground">Carico gli incontri…</p>}
-        {lettura.isError && (
-          <div role="alert" className="mt-6 space-y-3">
-            <p className="text-destructive">Agenda non caricata: controlla la connessione.</p>
-            <Button variant="outline" onClick={() => void lettura.refetch()}>
-              Riprova
-            </Button>
-          </div>
-        )}
-        {lettura.data && incontri.length === 0 && (
-          <p className="mt-6 text-muted-foreground">
-            Nessun incontro: crea una sessione dalla pagina principale.
-          </p>
-        )}
-        {GRUPPI.map((g) => {
-          const righe = incontri.filter((i) => i.gruppo === g.id);
-          if (!righe.length) return null;
-          return (
-            <section key={g.id} className="mt-10" aria-labelledby={`gruppo-${g.id}`}>
-              <h2 id={`gruppo-${g.id}`} className="text-xl font-bold">
-                {g.titolo} <span className="text-muted-foreground">({righe.length})</span>
-              </h2>
-              <ul className="mt-4 space-y-3">
-                {righe.map((i) => (
-                  <Scheda key={i.chiave} i={i} onSvolto={() => setDaSegnare(i)} />
+    <>
+      <main className="min-h-screen bg-background print:hidden">
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b px-6 py-4 sm:flex sm:justify-between">
+          <Logo />
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/">
+              <ArrowLeft className="h-4 w-4" /> Sessioni
+            </Link>
+          </Button>
+        </header>
+        <div className="mx-auto max-w-3xl px-6 py-10">
+          <h1 className="text-3xl font-bold">Agenda</h1>
+          {lettura.isPending && <p className="mt-6 text-muted-foreground">Carico gli incontri…</p>}
+          {lettura.isError && (
+            <div role="alert" className="mt-6 space-y-3">
+              <p className="text-destructive">Agenda non caricata: controlla la connessione.</p>
+              <Button variant="outline" onClick={() => void lettura.refetch()}>
+                Riprova
+              </Button>
+            </div>
+          )}
+          {lettura.data && incontri.length === 0 && (
+            <p className="mt-6 text-muted-foreground">
+              Nessun incontro: crea una sessione dalla pagina principale.
+            </p>
+          )}
+          {lettura.data && incontri.length > 0 && (
+            <>
+              <div className="mt-6 flex flex-wrap items-center gap-2">
+                {(["elenco", "calendario"] as const).map((v) => (
+                  <Button
+                    key={v}
+                    size="sm"
+                    variant={vista === v ? "default" : "outline"}
+                    aria-pressed={vista === v}
+                    onClick={() => setVista(v)}
+                  >
+                    {v === "elenco" ? "Elenco" : "Calendario"}
+                  </Button>
                 ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-      {daSegnare && (
-        <SegnaSvolto
-          i={daSegnare}
-          userId={userId}
-          oggi={oggi}
-          onChiudi={() => setDaSegnare(null)}
-        />
-      )}
-    </main>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="sm:ml-auto"
+                  disabled={!prossimi.length}
+                  onClick={() => scaricaIcs(prossimi, "safeboard-prossimi")}
+                >
+                  <Download className="h-4 w-4" /> Esporta prossimi (.ics)
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => window.print()}>
+                  <Printer className="h-4 w-4" /> Stampa
+                </Button>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Copia: se cambi la data, il calendario esterno non si aggiorna da solo.
+              </p>
+            </>
+          )}
+          {vista === "calendario" && lettura.data && incontri.length > 0 ? (
+            <div className="mt-8">
+              <CalendarioMensile
+                mese={mese}
+                incontri={incontri}
+                oggi={oggi}
+                scelto={giorno}
+                onMese={cambiaMese}
+                onScelto={setGiorno}
+              />
+              <section className="mt-8" aria-live="polite">
+                <h3 className="text-lg font-bold">Il {dataIt(giorno)}</h3>
+                {delGiorno.length === 0 && (
+                  <p className="mt-2 text-muted-foreground">Nessun incontro in questo giorno.</p>
+                )}
+                <ul className="mt-4 space-y-3">
+                  {delGiorno.map((i) => (
+                    <Scheda key={i.chiave} i={i} onSvolto={() => setDaSegnare(i)} />
+                  ))}
+                </ul>
+              </section>
+            </div>
+          ) : (
+            <>
+              {GRUPPI.map((g) => {
+                const righe = incontri.filter((i) => i.gruppo === g.id);
+                if (!righe.length) return null;
+                return (
+                  <section key={g.id} className="mt-10" aria-labelledby={`gruppo-${g.id}`}>
+                    <h2 id={`gruppo-${g.id}`} className="text-xl font-bold">
+                      {g.titolo} <span className="text-muted-foreground">({righe.length})</span>
+                    </h2>
+                    <ul className="mt-4 space-y-3">
+                      {righe.map((i) => (
+                        <Scheda key={i.chiave} i={i} onSvolto={() => setDaSegnare(i)} />
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </>
+          )}
+        </div>
+        {daSegnare && (
+          <SegnaSvolto
+            i={daSegnare}
+            userId={userId}
+            oggi={oggi}
+            onChiudi={() => setDaSegnare(null)}
+          />
+        )}
+      </main>
+      <Stampa incontri={incontri} mese={vista === "calendario" ? mese : null} />
+    </>
   );
 }
+
+/** Foglio di stampa: l'elenco per gruppi, oppure il mese scelto. Senza pulsanti né navigazione. */
+function Stampa({ incontri, mese }: { incontri: readonly Incontro[]; mese: string | null }) {
+  const delMese = mese ? incontri.filter((i) => i.data.startsWith(mese)) : [];
+  const blocchi = mese
+    ? [{ id: "mese", titolo: "Incontri del mese", righe: [...delMese].sort(perData) }]
+    : GRUPPI.map((g) => ({ ...g, righe: incontri.filter((i) => i.gruppo === g.id) })).filter(
+        (g) => g.righe.length,
+      );
+  return (
+    <section className="hidden min-h-screen bg-paper p-6 text-sm text-note-ink print:block">
+      <h1 className="text-2xl font-bold capitalize">Agenda{mese ? ` · ${nomeMese(mese)}` : ""}</h1>
+      {mese && (
+        <table className="mt-4 w-full table-fixed border-collapse">
+          <tbody>
+            {settimaneDelMese(mese).map((settimana, k) => (
+              <tr key={k} className="break-inside-avoid">
+                {settimana.map((g, n) => (
+                  <td key={n} className="h-16 border border-note-ink p-1 align-top text-xs">
+                    {g && <strong>{Number(g.slice(8))}</strong>}
+                    {delMese
+                      .filter((i) => i.data === g)
+                      .map((i) => (
+                        <div key={i.chiave} className="break-words">
+                          {i.dalle} {nomeIncontro(i)}
+                        </div>
+                      ))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {blocchi.map((b) => (
+        <div key={b.id} className="mt-5">
+          <h2 className="text-lg font-bold">{b.titolo}</h2>
+          {b.righe.length === 0 && <p>Nessun incontro.</p>}
+          <ul>
+            {b.righe.map((i) => (
+              <li key={i.chiave} className="break-inside-avoid border-b border-note-ink py-1">
+                <strong>{dataIt(i.data) || "Data da decidere"}</strong>
+                {[
+                  i.dalle && i.alle ? `${i.dalle}–${i.alle}` : "",
+                  nomeIncontro(i),
+                  etichettaCorso({
+                    course_kind: i.riferimento.course_kind ?? null,
+                    sitting: i.seduta,
+                  }),
+                  i.aula,
+                  i.stato === "cestino" ? "seduta nel cestino" : "",
+                ]
+                  .filter(Boolean)
+                  .map((x) => ` · ${x}`)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const perData = (a: Incontro, b: Incontro) =>
+  `${a.data} ${a.dalle}`.localeCompare(`${b.data} ${b.dalle}`);
 
 function Scheda({ i, onSvolto }: { i: Incontro; onSvolto: () => void }) {
   const s = i.sessione;
@@ -131,6 +269,7 @@ function Scheda({ i, onSvolto }: { i: Incontro; onSvolto: () => void }) {
   const corso =
     etichettaCorso({ course_kind: i.riferimento.course_kind ?? null, sitting: i.seduta }) ||
     (i.sedute > 1 ? `Seduta ${i.seduta}` : "");
+  const google = linkGoogle(i);
   const quando = [
     dataIt(i.data) || "Data da decidere",
     i.dalle && i.alle ? `${i.dalle}–${i.alle}` : "",
@@ -183,6 +322,22 @@ function Scheda({ i, onSvolto }: { i: Incontro; onSvolto: () => void }) {
               <Link to="/registro/$code" params={{ code: s.code }}>
                 Apri Registro
               </Link>
+            </Button>
+          )}
+          {esportabile(i) && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => scaricaIcs([i], `safeboard-${i.data}`)}
+            >
+              <Download className="h-4 w-4" /> .ics
+            </Button>
+          )}
+          {google && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={google} target="_blank" rel="noopener noreferrer">
+                <CalendarPlus className="h-4 w-4" /> Aggiungi a Google Calendar
+              </a>
             </Button>
           )}
         </div>
