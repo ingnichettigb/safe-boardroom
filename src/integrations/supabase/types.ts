@@ -1,11 +1,3 @@
-/* ==========================================================================
- * Titolo:         types.ts
- * Revisione:      01
- * Data revisione: 24/12/2026
- * Percorso:       src/integrations/supabase/types.ts
- * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Aggiunta la colonna sessions.planned_rooms (Lovable può rigenerare il file).
- * ========================================================================== */
 export type Json =
   | string
   | number
@@ -910,7 +902,6 @@ export type Database = {
           locked: boolean
           owner_id: string
           planned_dates: string[] | null
-          planned_rooms: string[] | null
           planned_times: string[] | null
           projector_speech_visible: boolean
           require_signature: boolean
@@ -946,7 +937,6 @@ export type Database = {
           locked?: boolean
           owner_id: string
           planned_dates?: string[] | null
-          planned_rooms?: string[] | null
           planned_times?: string[] | null
           projector_speech_visible?: boolean
           require_signature?: boolean
@@ -981,7 +971,6 @@ export type Database = {
           locked?: boolean
           owner_id?: string
           planned_dates?: string[] | null
-          planned_rooms?: string[] | null
           planned_times?: string[] | null
           projector_speech_visible?: boolean
           require_signature?: boolean
