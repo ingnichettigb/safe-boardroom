@@ -1,10 +1,12 @@
 /**
  * File:        $code.tsx
  * Percorso:    src/routes/regia/$code.tsx
- * Ultima mod.: 22/12/2026
+ * Ultima mod.: 25/12/2026
+ * Modifica:    Aula prevista della seduta aperta sotto il codice e pulsante condiviso "Date e aula".
  * Scopo:       Regia formatore: moderazione, timer, LIM, presenze, registro e gradimento.
  */
 import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
+import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -129,11 +131,13 @@ function Regia() {
         <Logo />
         <div className="min-w-0">
           <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
+          {s.planned_rooms?.[(s.sitting ?? 1) - 1]?.trim() && <p className="text-sm text-muted-foreground">Aula: {s.planned_rooms[(s.sitting ?? 1) - 1]}</p>}
           {classCourseLabel(s) && <p className="truncate text-sm font-semibold">{[classCourseLabel(s), etichettaCorso(s)].filter(Boolean).join(" · ")}</p>}
           <DataCorsoStato s={s} />
           {s.title && <p className="truncate text-sm text-muted-foreground">{s.title}</p>}
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-4">
+          <DatePreviste s={s} />
           <RegiaTimer session={s} onChange={refresh} />
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={s.locked} onCheckedChange={toggleLock} aria-label="Blocca nuovi invii" /> Blocca nuovi invii

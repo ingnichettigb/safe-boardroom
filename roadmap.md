@@ -1,4 +1,8 @@
+<!-- File: roadmap.md | Percorso: /roadmap.md | Data: 25/12/2026 | Modifica: verifica Date e aula. -->
 # Attività
+- [x] Date e aula in Regia e nella scelta del Registro; aula della seduta aperta sotto il codice.
+- [x] Pulsante rinominato ovunque; inviti email, documenti stampati e database invariati.
+- [x] Test e verifica a schermo dei nuovi controlli in Home, Regia e Registro, con aule simulate e nessuna scrittura reale.
 - [x] Voce Sawyer scelta dal proprietario come alternativa disponibile a Brian; generazione solo al clic e cache distinta per voce.
 - [x] Preferenza per voci italiane naturali con ritorno automatico alla voce standard; test selezione ed errori.
 - [x] Limite a un contributo anonimo per browser e sessione, con sblocco invii multipli dalla Regia.

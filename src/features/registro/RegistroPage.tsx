@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      07
- * Data revisione: 24/12/2026
+ * Revisione:      08
+ * Data revisione: 25/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Verbali con le ore del corso scelto; controllo anche con anagrafica vuota.
+ * Modifiche:      Aula della seduta aperta e pulsante "Date e aula" nella scelta; documenti stampati invariati.
  * ========================================================================== */
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
+import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -258,8 +259,10 @@ export function RegistroPage({ code }: { code: string }) {
         <Logo />
         <div className="min-w-0">
           <p className="font-display text-2xl font-bold tracking-[0.2em]">{s.code}</p>
+          {s.planned_rooms?.[(s.sitting ?? 1) - 1]?.trim() && <p className="text-sm text-muted-foreground">Aula: {s.planned_rooms[(s.sitting ?? 1) - 1]}</p>}
           <p className="truncate text-sm text-muted-foreground">Registro{classCourseLabel(s) ? ` · ${classCourseLabel(s)}` : ""}{s.title ? ` · ${s.title}` : ""}</p>
         </div>
+        <DatePreviste s={s} />
         <p className="ml-auto text-sm font-semibold">
           {collegate.length > 1 ? `Registrati: ${presenze.map((p, k) => `seduta ${k + 1} → ${p.length}`).join(", ")}` : `Alunni registrati: ${people.length}`}
         </p>

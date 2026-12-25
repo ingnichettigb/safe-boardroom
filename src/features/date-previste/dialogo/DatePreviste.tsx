@@ -1,8 +1,9 @@
 /**
  * File:        DatePreviste.tsx
  * Percorso:    src/features/date-previste/dialogo/DatePreviste.tsx
- * Ultima mod.: 24/12/2026
- * Scopo:       Pulsante "Date": date, orari ufficiali previsti e aule, uguali per tutte le sedute del corso.
+ * Ultima mod.: 25/12/2026
+ * Modifica:    Pulsante "Date e aula" condiviso da Home, Agenda, Regia e Registro; nessuna operazione sugli inviti.
+ * Scopo:       Date, orari ufficiali previsti e aule per tutte le sedute del corso.
  */
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -40,7 +41,7 @@ export function DatePreviste({ s }: { s: Session }) {
   };
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => { setDate(s.planned_dates ?? []); setOrari(s.planned_times ?? []); setAule(s.planned_rooms ?? []); setAperto(true); }}><CalendarDays className="h-4 w-4" /> Date</Button>
+      <Button variant="outline" size="sm" onClick={() => { setDate(s.planned_dates ?? []); setOrari(s.planned_times ?? []); setAule(s.planned_rooms ?? []); setAperto(true); }}><CalendarDays className="h-4 w-4" /> Date e aula</Button>
       <Dialog open={aperto} onOpenChange={setAperto}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
