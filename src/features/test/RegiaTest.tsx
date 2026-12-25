@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegiaTest.tsx
- * Revisione:      04
+ * Revisione:      05
  * Data revisione: 25/12/2026
  * Percorso:       src/features/test/RegiaTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore per il test.
- * Modifiche:      Aggiornamento preposti nel selettore (25/12/2026).
+ * Modifiche:      Gestione test apre il tipo di test attualmente proposto nel corso.
+ *                 Precedente: Aggiornamento preposti nel selettore (25/12/2026).
  *                 Precedente: Pulsante e riquadro del QR di emergenza.
  * ========================================================================== */
 /** Pagina del formatore: corso, apertura, mescola, timer, consegne, punteggi, stampa. */
@@ -124,7 +125,7 @@ export function RegiaTest({ code }: { code: string }) {
           </select>
           <Button disabled={!TEST[kind].length} onClick={apri}>{aperto ? "Chiudi test" : "Apri test"}</Button>
           <Button variant="outline" asChild>
-            <a href="/gestione-test" target="_blank" rel="noopener">Gestione test</a>
+            <Link to="/gestione-test" search={{ kind }} target="_blank" rel="noopener">Gestione test</Link>
           </Button>
           <Button variant="outline" onClick={qr}>
             <MonitorUp className="h-4 w-4" /> Proietta QR

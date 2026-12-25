@@ -1,16 +1,17 @@
 /* ==========================================================================
  * Titolo:         GestioneTest.tsx
- * Revisione:      04
- * Data revisione: 23/12/2026 21:49
+ * Revisione:      05
+ * Data revisione: 25/12/2026
  * Percorso:       src/features/test/gestione/GestioneTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore: test e accesso al gradimento.
- * Modifiche:      Chiudi diventa Indietro, con lo stesso comportamento delle altre pagine.
+ * Modifiche:      Corso iniziale ricevuto dalla Regia test e selezione mantenuta nell'indirizzo.
+ *                 Precedente: Chiudi diventa Indietro.
  *                 Precedente: Voce Gradimento nel menu.
  *                 Precedente: Pulsante Chiudi (avvisa se la bozza non è salvata).
  * ========================================================================== */
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,14 +24,17 @@ import { esporta, importa, type Voce } from "./excel";
 import { GestioneGradimento } from "./GestioneGradimento";
 
 const CORSI = Object.keys(NOME_CORSO) as Kind[];
+const gestioneRoute = getRouteApi("/gestione-test");
 
 export function GestioneTest() {
   const { user, loading } = useAuth();
-  const [kind, setKind] = useState<Kind>("base");
+  const search = gestioneRoute.useSearch();
+  const navigate = gestioneRoute.useNavigate();
+  const kind = CORSI.find((k) => k === search.kind) ?? "base";
   const [voci, setVoci] = useState<Voce[] | null>(null);
   const [quante, setQuante] = useState("");
   const [modificato, setModificato] = useState(false);
-  const [gradimento, setGradimento] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("g"));
+  const [gradimento, setGradimento] = useState(() => search.g !== undefined);
 
   useEffect(() => {
     if (!user) return;
@@ -96,7 +100,7 @@ export function GestioneTest() {
           onChange={(e) => {
             if (modificato && !window.confirm("Lasciare senza salvare?")) return;
             if (e.target.value === "gradimento") { setModificato(false); setGradimento(true); }
-            else setKind(e.target.value as Kind);
+            else void navigate({ search: (prev) => ({ ...prev, kind: e.target.value }) });
           }}>
           {CORSI.map((k) => <option key={k} value={k}>{NOME_CORSO[k]}</option>)}
           <option value="gradimento">Gradimento</option>
