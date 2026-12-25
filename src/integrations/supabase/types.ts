@@ -348,6 +348,68 @@ export type Database = {
         }
         Relationships: []
       }
+      invite_contacts: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          owner_id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      invite_log: {
+        Row: {
+          course_id: string
+          email: string
+          owner_id: string
+          planned_date: string
+          planned_time: string
+          room: string
+          sent_at: string
+          sequence: number
+          sitting: number
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          email: string
+          owner_id?: string
+          planned_date: string
+          planned_time?: string
+          room?: string
+          sent_at?: string
+          sequence?: number
+          sitting: number
+        }
+        Update: {
+          course_id?: string
+          email?: string
+          owner_id?: string
+          planned_date?: string
+          planned_time?: string
+          room?: string
+          sent_at?: string
+          sequence?: number
+          sitting?: number
+        }
+        Relationships: []
+      }
       name_corrections: {
         Row: {
           created_at: string

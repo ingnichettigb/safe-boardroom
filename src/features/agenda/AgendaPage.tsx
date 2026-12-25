@@ -1,16 +1,25 @@
 /* ==========================================================================
  * Titolo:         AgendaPage.tsx
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 25/12/2026
  * Percorso:       src/features/agenda/AgendaPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 2): elenco degli incontri con avvisi e azioni.
  *                 02: calendario mensile, esportazione .ics, Google Calendar e stampa.
+ *                 03: «Invita il corso» per email.
  * ========================================================================== */
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarPlus, Check, Download, Printer, TriangleAlert } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarPlus,
+  Check,
+  Download,
+  Mail,
+  Printer,
+  TriangleAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +47,7 @@ import {
 } from "./agenda";
 import { CalendarioMensile } from "./CalendarioMensile";
 import { esportabile, linkGoogle, nomeMese, scaricaIcs, settimaneDelMese } from "./calendario";
+import { InvitaCorso } from "./inviti/InvitaCorso";
 import { useAgenda } from "./use-agenda";
 
 export function AgendaPage() {
@@ -72,6 +82,7 @@ function Elenco({ userId }: { userId: string }) {
     [lettura.data, oggi],
   );
   const [daSegnare, setDaSegnare] = useState<Incontro | null>(null);
+  const [daInvitare, setDaInvitare] = useState<string | null>(null);
   const [vista, setVista] = useState<"elenco" | "calendario">("elenco");
   const [mese, setMese] = useState(() => oggi.slice(0, 7));
   const [giorno, setGiorno] = useState(oggi);
@@ -158,7 +169,12 @@ function Elenco({ userId }: { userId: string }) {
                 )}
                 <ul className="mt-4 space-y-3">
                   {delGiorno.map((i) => (
-                    <Scheda key={i.chiave} i={i} onSvolto={() => setDaSegnare(i)} />
+                    <Scheda
+                      key={i.chiave}
+                      i={i}
+                      onSvolto={() => setDaSegnare(i)}
+                      onInvita={() => setDaInvitare(i.corsoId)}
+                    />
                   ))}
                 </ul>
               </section>
@@ -175,7 +191,12 @@ function Elenco({ userId }: { userId: string }) {
                     </h2>
                     <ul className="mt-4 space-y-3">
                       {righe.map((i) => (
-                        <Scheda key={i.chiave} i={i} onSvolto={() => setDaSegnare(i)} />
+                        <Scheda
+                          key={i.chiave}
+                          i={i}
+                          onSvolto={() => setDaSegnare(i)}
+                          onInvita={() => setDaInvitare(i.corsoId)}
+                        />
                       ))}
                     </ul>
                   </section>
@@ -184,6 +205,12 @@ function Elenco({ userId }: { userId: string }) {
             </>
           )}
         </div>
+        {daInvitare && (
+          <InvitaCorso
+            incontri={incontri.filter((i) => i.corsoId === daInvitare)}
+            onChiudi={() => setDaInvitare(null)}
+          />
+        )}
         {daSegnare && (
           <SegnaSvolto
             i={daSegnare}
@@ -263,7 +290,15 @@ function Stampa({ incontri, mese }: { incontri: readonly Incontro[]; mese: strin
 const perData = (a: Incontro, b: Incontro) =>
   `${a.data} ${a.dalle}`.localeCompare(`${b.data} ${b.dalle}`);
 
-function Scheda({ i, onSvolto }: { i: Incontro; onSvolto: () => void }) {
+function Scheda({
+  i,
+  onSvolto,
+  onInvita,
+}: {
+  i: Incontro;
+  onSvolto: () => void;
+  onInvita: () => void;
+}) {
   const s = i.sessione;
   const perDate = s ?? i.prima;
   const corso =
@@ -322,6 +357,11 @@ function Scheda({ i, onSvolto }: { i: Incontro; onSvolto: () => void }) {
               <Link to="/registro/$code" params={{ code: s.code }}>
                 Apri Registro
               </Link>
+            </Button>
+          )}
+          {i.gruppo === "prossimi" && (
+            <Button variant="outline" size="sm" onClick={onInvita}>
+              <Mail className="h-4 w-4" /> Invita il corso
             </Button>
           )}
           {esportabile(i) && (

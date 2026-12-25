@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         calendario.ts
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 25/12/2026
  * Percorso:       src/features/agenda/calendario.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 3): file .ics, link Google Calendar e griglia del mese.
+ *                 02: invito con «Accetta» (METHOD:REQUEST).
  * ========================================================================== */
 import { etichettaCorso } from "@/features/registro/sedute";
 import type { Incontro } from "./agenda";
@@ -90,36 +91,81 @@ function spezza(riga: string): string {
   return righe.join("\r\n");
 }
 
-export function creaIcs(incontri: readonly Incontro[], adesso = new Date()): string {
-  const eventi = incontri.filter(esportabile).flatMap((i) => {
-    const quando = haOrario(i)
-      ? [`DTSTART:${utcDaRoma(i.data, i.dalle)}`, `DTEND:${utcDaRoma(i.data, i.alle)}`]
-      : [
-          `DTSTART;VALUE=DATE:${i.data.replace(/-/g, "")}`,
-          `DTEND;VALUE=DATE:${giornoDopo(i.data).replace(/-/g, "")}`,
-        ];
-    return [
-      "BEGIN:VEVENT",
-      `UID:${uidIncontro(i)}`,
-      `DTSTAMP:${compatta(adesso)}`,
-      ...quando,
-      `SUMMARY:${escapeIcs(titoloEvento(i))}`,
-      ...(i.aula ? [`LOCATION:${escapeIcs(i.aula)}`] : []),
-      `DESCRIPTION:${escapeIcs(descrizione(i))}`,
-      "END:VEVENT",
-    ];
-  });
-  return [
+/** Data e orario dell'evento; senza orario, giorno intero. */
+function quandoIcs(i: Incontro): string[] {
+  return haOrario(i)
+    ? [`DTSTART:${utcDaRoma(i.data, i.dalle)}`, `DTEND:${utcDaRoma(i.data, i.alle)}`]
+    : [
+        `DTSTART;VALUE=DATE:${i.data.replace(/-/g, "")}`,
+        `DTEND;VALUE=DATE:${giornoDopo(i.data).replace(/-/g, "")}`,
+      ];
+}
+
+const calendario = (righe: string[], metodo?: "REQUEST") =>
+  [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//SafeBoard//Agenda//IT",
     "CALSCALE:GREGORIAN",
-    ...eventi,
+    ...(metodo ? [`METHOD:${metodo}`] : []),
+    ...righe,
     "END:VCALENDAR",
   ]
     .map(spezza)
     .join("\r\n")
     .concat("\r\n");
+
+export function creaIcs(incontri: readonly Incontro[], adesso = new Date()): string {
+  const eventi = incontri
+    .filter(esportabile)
+    .flatMap((i) => [
+      "BEGIN:VEVENT",
+      `UID:${uidIncontro(i)}`,
+      `DTSTAMP:${compatta(adesso)}`,
+      ...quandoIcs(i),
+      `SUMMARY:${escapeIcs(titoloEvento(i))}`,
+      ...(i.aula ? [`LOCATION:${escapeIcs(i.aula)}`] : []),
+      `DESCRIPTION:${escapeIcs(descrizione(i))}`,
+      "END:VEVENT",
+    ]);
+  return calendario(eventi);
+}
+
+export type DatiInvito = {
+  organizzatore: string;
+  destinatario: { nome: string; email: string };
+  /** Cresce a ogni nuovo invio dello stesso incontro: il calendario aggiorna invece di duplicare. */
+  sequenza: number;
+};
+
+/** Il nome tra virgolette di un parametro non può contenere virgolette o a capo. */
+const nomeParametro = (n: string) => `"${n.replace(/["\r\n]/g, " ")}"`;
+
+/** Invito con «Accetta»: un solo evento, promemoria un giorno prima, nessun codice di sessione. */
+export function creaInvito(i: Incontro, x: DatiInvito, adesso = new Date()): string {
+  const codice = i.riferimento.course_code;
+  return calendario(
+    [
+      "BEGIN:VEVENT",
+      `UID:${uidIncontro(i)}`,
+      `SEQUENCE:${x.sequenza}`,
+      `DTSTAMP:${compatta(adesso)}`,
+      ...quandoIcs(i),
+      `SUMMARY:${escapeIcs(titoloEvento(i))}`,
+      ...(i.aula ? [`LOCATION:${escapeIcs(i.aula)}`] : []),
+      ...(codice ? [`DESCRIPTION:${escapeIcs(`Codice corso: ${codice}`)}`] : []),
+      `ORGANIZER:mailto:${x.organizzatore}`,
+      `ATTENDEE;CN=${nomeParametro(x.destinatario.nome)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${x.destinatario.email}`,
+      "STATUS:CONFIRMED",
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:Promemoria",
+      "TRIGGER:-P1D",
+      "END:VALARM",
+      "END:VEVENT",
+    ],
+    "REQUEST",
+  );
 }
 
 /** Solo per incontri con data e orario. */

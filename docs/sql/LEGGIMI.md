@@ -3,7 +3,7 @@
 # Script SQL di SafeBoard
 
 Questi script servono a ricostruire il database partendo da zero. Il database in uso li contiene già: **non vanno rieseguiti lì**.
-Eccezioni: `identify_test_revoca.sql` e `aule_previste.sql`, da eseguire una volta anche sul database in uso.
+Eccezioni: `identify_test_revoca.sql`, `aule_previste.sql` e `inviti.sql`, da eseguire una volta anche sul database in uso.
 
 Nessuno script contiene chiavi o segreti.
 
@@ -67,6 +67,7 @@ per questo non è in tabella: basta eseguire quello dei moduli.
 | 21 | `chiave_nome_accenti.sql` | confronto dei nomi senza accenti (`attendance_text_key`) | `identita_correzioni.sql` |
 | 22 | `identify_test_revoca.sql` | toglie ai telefoni l'esecuzione di `identify_test` (vecchio flusso) | `test_identita.sql` |
 | 23 | `aule_previste.sql` | colonna `sessions.planned_rooms` (aula di ogni seduta); **da eseguire anche sul database in uso** | base |
+| 24 | `inviti.sql` | rubrica e registro degli inviti: `invite_contacts`, `invite_log`; **da eseguire anche sul database in uso** | base |
 
 **Note sull'ordine.** `test_accesso.sql` va prima di `test_gestione.sql`: il foglio del test (`test_paper`) usa gli stati
 creati dal primo. `test_gestione.sql` e `gradimento_gestione.sql` sostituiscono due funzioni di script precedenti
@@ -89,7 +90,7 @@ Test e gradimento usano le domande di serie del programma finché il formatore n
 
 ## Come sono stati verificati
 
-`identify_test_revoca.sql` e `aule_previste.sql` sono successivi alla prova di ricostruzione descritta sotto e non ne fanno parte.
+`identify_test_revoca.sql`, `aule_previste.sql` e `inviti.sql` sono successivi alla prova di ricostruzione descritta sotto e non ne fanno parte.
 
 Gli script del 23/12/2026 (`partecipanti*.sql`, `date_previste.sql`, `data_svolta.sql`, `presenze_identita.sql`
 e la revisione di `test_identita.sql`) sono ricavati dalle definizioni reali del database: colonne, vincoli,
