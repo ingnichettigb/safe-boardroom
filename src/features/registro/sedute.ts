@@ -1,7 +1,7 @@
 /**
  * File:        sedute.ts
  * Percorso:    src/features/registro/sedute.ts
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 25/12/2026
  * Scopo:       Corsi a due sedute (Specifico): unione dei presenti delle due sedute, asterisco per chi è presente a una sola, assenti, data della seduta.
  */
 import { chiaveNome, nomeCompleto, type AlunnoClasse } from "@/features/alunni/anagrafica";
@@ -89,6 +89,7 @@ export function etichettaCorso(s: { course_kind?: string | null; sitting?: numbe
   if (s.course_kind === "evacuazione") return "Evacuazione";
   if (s.course_kind === "specifico") return `Specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
   if (s.course_kind === "aggiornamento_specifico") return `Aggiornamento specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
+  if (s.course_kind === "aggiornamento_preposti") return `Aggiornamento preposti · seduta ${s.sitting === 2 ? 2 : 1}`;
   if (s.course_kind === "preposti") return `Preposti · seduta ${s.sitting ?? 1}`;
   return "";
 }

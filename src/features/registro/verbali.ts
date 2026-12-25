@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         verbali.ts
- * Revisione:      02
- * Data revisione: 24/12/2026
+ * Revisione:      03
+ * Data revisione: 25/12/2026
  * Percorso:       src/features/registro/verbali.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Nome file, conteggi e stile di stampa del PDF unico.
+ * Modifiche:      Monte ore dell'Aggiornamento preposti.
  * ========================================================================== */
 import { CORSI, type CorsoKind } from "./corsi";
 
@@ -22,7 +22,7 @@ export const ANNO_ACCORDO = "2025";
 
 const TITOLO_CORSO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
 const ACCORDO_VERIFICA = "(come da Accordo “Stato-Regioni” del 17/04/2025 con verifica di apprendimento )";
-const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02", preposti: "12/12", aggiornamento_specifico: "06/06" };
+const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02", preposti: "12/12", aggiornamento_specifico: "06/06", aggiornamento_preposti: "06/06" };
 
 export type DatiVerbali = {
   kind: CorsoKind;

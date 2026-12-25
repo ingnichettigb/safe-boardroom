@@ -1,7 +1,12 @@
-/** Tipi e regole pure del test (nessuna dipendenza dal gradimento). */
+/**
+ * File:        tipi.ts
+ * Percorso:    src/features/test/tipi.ts
+ * Ultima mod.: 25/12/2026
+ * Scopo:       Tipi e regole pure del test (nessuna dipendenza dal gradimento).
+ */
 export type Domanda = { testo: string; opzioni: string[] };
-export type Kind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico";
-export const NOME_CORSO: Record<Kind, string> = { base: "Corso Base", specifico: "Corso Specifico", evacuazione: "Evacuazione", preposti: "Preposti", aggiornamento_specifico: "Aggiornamento specifico" };
+export type Kind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico" | "aggiornamento_preposti";
+export const NOME_CORSO: Record<Kind, string> = { base: "Corso Base", specifico: "Corso Specifico", evacuazione: "Evacuazione", preposti: "Preposti", aggiornamento_specifico: "Aggiornamento specifico", aggiornamento_preposti: "Aggiornamento preposti" };
 
 /** Ordine mescolato ma stabile: lo stesso telefono rivede sempre la stessa sequenza. */
 export function ordine(n: number, seme: string, mescola: boolean): number[] {

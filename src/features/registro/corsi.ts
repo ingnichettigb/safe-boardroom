@@ -1,13 +1,15 @@
 /**
  * File:        corsi.ts
  * Percorso:    src/features/registro/corsi.ts
- * Ultima mod.: 24/12/2026
- * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione, Preposti, Aggiornamento), stato iniziale modificabile del registro, regole pure.
+ * Ultima mod.: 25/12/2026
+ * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione, Preposti, Aggiornamenti), stato iniziale modificabile del registro, regole pure.
  */
+import { AGGIORNAMENTO_PREPOSTI } from "@/features/aggiornamento_preposti/corso";
+
 export const MAX_ALUNNI = 35;
 export const BLOCCHI_PER_FOGLIO = 4;
 
-export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico";
+export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico" | "aggiornamento_preposti";
 export type Lezione = "presenza" | "video" | "gruppo" | "pratica";
 
 export const LEZIONI: readonly { id: Lezione; label: string }[] = [
@@ -222,6 +224,7 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     tutor: true,
     dataFirma: true,
   },
+  aggiornamento_preposti: AGGIORNAMENTO_PREPOSTI,
   aggiornamento_specifico: {
     kind: "aggiornamento_specifico",
     scelta: "Aggiornamento specifico",
@@ -275,10 +278,13 @@ export function oreDaIntervallo(intervallo: string): { dalle: string; alle: stri
 /** Scritto ma inutilizzabile (lasciarlo vuoto è permesso). */
 export const orarioNonValido = (intervallo: string) => intervallo !== "" && oreDaIntervallo(intervallo).length === 0;
 
-/** Ore di ogni seduta. Aggiornamento specifico: dagli orari ufficiali se sono ore intere che sommano 6, altrimenti 3 + 3. */
+/** Corsi di aggiornamento da 6 ore in 2 sedute: le ore seguono gli orari ufficiali. */
+const isAggiornamento = (kind: CorsoKind) => kind === "aggiornamento_specifico" || kind === "aggiornamento_preposti";
+
+/** Ore di ogni seduta. Aggiornamenti: dagli orari ufficiali se sono ore intere che sommano 6, altrimenti 3 + 3. */
 export function oreSedute(kind: CorsoKind, orari: readonly string[] = []): number[] {
   const { ore, sedute } = CORSI[kind];
-  if (kind !== "aggiornamento_specifico")
+  if (!isAggiornamento(kind))
     return Array.from({ length: sedute }, (_, g) => Math.min(BLOCCHI_PER_FOGLIO, ore - g * BLOCCHI_PER_FOGLIO));
   const durate = [0, 1].map((g) => {
     const slot = oreDaIntervallo(orari[g] ?? "");
@@ -315,7 +321,7 @@ export function statoIniziale(p: {
   const blocchi: Blocco[] = perSeduta.flatMap((n, seduta) =>
     Array.from({ length: n }, (_, k) => {
       // Gli orari si usano solo se coincidono con le ore assegnate alla seduta (Aggiornamento).
-      const slot = p.kind !== "aggiornamento_specifico" || ore[seduta]?.length === n ? ore[seduta]?.[k] : undefined;
+      const slot = !isAggiornamento(p.kind) || ore[seduta]?.length === n ? ore[seduta]?.[k] : undefined;
       return { data: p.dateSedute?.[seduta] ?? "", dalle: slot?.dalle ?? "", alle: slot?.alle ?? "", lezioni: ["presenza" as const], argomenti: [], test: false, seduta };
     }),
   );

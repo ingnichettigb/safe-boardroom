@@ -1,7 +1,7 @@
 /**
  * File: registro.test.ts
  * Percorso: src/test/registro.test.ts
- * Ultima mod.: 23/12/2026
+ * Ultima mod.: 25/12/2026
  * Scopo: regole del Registro e numerazione delle aggiunte.
  */
 
@@ -91,7 +91,7 @@ describe("registro", () => {
 
 // Argomenti aggiuntivi: progressivi e spunte coerenti su tutte le ore.
 describe("argomenti aggiuntivi del registro", () => {
-  for (const kind of ["base", "specifico", "evacuazione", "preposti"] as const) {
+  for (const kind of ["base", "specifico", "evacuazione", "preposti", "aggiornamento_preposti"] as const) {
     it(`accoda gli argomenti salvati nel corso ${kind}`, () => {
       const d = statoIniziale({ kind, classe: "4C", codice: "ABC123", data: "", nomi: [], argomentiExtra: [{ id: "extra1", text: "Argomento personalizzato" }] });
       const a = d.argomenti.at(-1);

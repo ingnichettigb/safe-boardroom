@@ -1,3 +1,4 @@
+-- File: corso_aggiornamento.sql | Percorso: docs/sql/ | Ultima mod.: 25/12/2026 (vincoli estesi ad aggiornamento_preposti)
 -- Aggiunge il corso "Aggiornamento specifico" (FAL006). Eseguire UNA volta nell'editor SQL, prima di pubblicare il codice.
 BEGIN;
 
@@ -16,11 +17,11 @@ BEGIN
   END LOOP;
 END $$;
 
-ALTER TABLE public.sessions ADD CONSTRAINT sessions_course_kind_check CHECK (course_kind IS NULL OR course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico'));
-ALTER TABLE public.course_types ADD CONSTRAINT course_types_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico'));
-ALTER TABLE public.course_extra_topics ADD CONSTRAINT course_extra_topics_kind_check CHECK (course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico'));
-ALTER TABLE public.course_tests ADD CONSTRAINT course_tests_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico'));
-ALTER TABLE public.course_test_keys ADD CONSTRAINT course_test_keys_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico'));
+ALTER TABLE public.sessions ADD CONSTRAINT sessions_course_kind_check CHECK (course_kind IS NULL OR course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti'));
+ALTER TABLE public.course_types ADD CONSTRAINT course_types_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti'));
+ALTER TABLE public.course_extra_topics ADD CONSTRAINT course_extra_topics_kind_check CHECK (course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti'));
+ALTER TABLE public.course_tests ADD CONSTRAINT course_tests_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti'));
+ALTER TABLE public.course_test_keys ADD CONSTRAINT course_test_keys_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti'));
 
 -- FAL006 passa al nuovo corso; il contatore delle edizioni resta
 UPDATE public.course_types SET kind = 'aggiornamento_specifico' WHERE code = 'FAL006';
