@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         AgendaPage.tsx
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 25/12/2026
  * Percorso:       src/features/agenda/AgendaPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 2): elenco degli incontri con avvisi e azioni.
  *                 02: calendario mensile, esportazione .ics, Google Calendar e stampa.
  *                 03: «Invita il corso» per email.
+ *                 04: inviti da aggiornare o annullare.
  * ========================================================================== */
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -17,6 +18,7 @@ import {
   Check,
   Download,
   Mail,
+  MailX,
   Printer,
   TriangleAlert,
 } from "lucide-react";
@@ -47,7 +49,10 @@ import {
 } from "./agenda";
 import { CalendarioMensile } from "./CalendarioMensile";
 import { esportabile, linkGoogle, nomeMese, scaricaIcs, settimaneDelMese } from "./calendario";
+import { CambiaInvito } from "./inviti/CambiaInvito";
+import { useRegistroInviti } from "./inviti/db";
 import { InvitaCorso } from "./inviti/InvitaCorso";
+import { invitiSpediti, nomeInvito, type InvitoSpedito } from "./inviti/stato";
 import { useAgenda } from "./use-agenda";
 
 export function AgendaPage() {
@@ -83,6 +88,17 @@ function Elenco({ userId }: { userId: string }) {
   );
   const [daSegnare, setDaSegnare] = useState<Incontro | null>(null);
   const [daInvitare, setDaInvitare] = useState<string | null>(null);
+  const registro = useRegistroInviti();
+  const inviti = lettura.data ? invitiSpediti(registro.data ?? [], incontri, oggi) : [];
+  const daSistemare = inviti.filter((v) => v.stato !== "ok");
+  const [cambio, setCambio] = useState<{
+    invito: InvitoSpedito;
+    azione: "aggiorna" | "annulla";
+  } | null>(null);
+  const invitoDi = (i: Incontro) =>
+    i.stato === "cestino"
+      ? undefined
+      : inviti.find((v) => v.corsoId === i.corsoId && v.seduta === i.seduta);
   const [vista, setVista] = useState<"elenco" | "calendario">("elenco");
   const [mese, setMese] = useState(() => oggi.slice(0, 7));
   const [giorno, setGiorno] = useState(oggi);
@@ -119,6 +135,36 @@ function Elenco({ userId }: { userId: string }) {
             <p className="mt-6 text-muted-foreground">
               Nessun incontro: crea una sessione dalla pagina principale.
             </p>
+          )}
+          {daSistemare.length > 0 && (
+            <section
+              className="mt-6 rounded-xl border-2 border-warning p-4"
+              aria-labelledby="inviti"
+            >
+              <h2 id="inviti" className="font-bold text-warning">
+                Inviti da sistemare ({daSistemare.length})
+              </h2>
+              <ul className="mt-3 space-y-3 text-sm">
+                {daSistemare.map((v) => (
+                  <li key={v.chiave} className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1">
+                      {nomeInvito(v)}: da {v.stato === "aggiornare" ? "aggiornare" : "annullare"}
+                    </span>
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        setCambio({
+                          invito: v,
+                          azione: v.stato === "aggiornare" ? "aggiorna" : "annulla",
+                        })
+                      }
+                    >
+                      {v.stato === "aggiornare" ? "Aggiorna invito" : "Annulla invito"}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {lettura.data && incontri.length > 0 && (
             <>
@@ -174,6 +220,8 @@ function Elenco({ userId }: { userId: string }) {
                       i={i}
                       onSvolto={() => setDaSegnare(i)}
                       onInvita={() => setDaInvitare(i.corsoId)}
+                      invito={invitoDi(i)}
+                      onCambia={(invito, azione) => setCambio({ invito, azione })}
                     />
                   ))}
                 </ul>
@@ -196,6 +244,8 @@ function Elenco({ userId }: { userId: string }) {
                           i={i}
                           onSvolto={() => setDaSegnare(i)}
                           onInvita={() => setDaInvitare(i.corsoId)}
+                          invito={invitoDi(i)}
+                          onCambia={(invito, azione) => setCambio({ invito, azione })}
                         />
                       ))}
                     </ul>
@@ -209,6 +259,13 @@ function Elenco({ userId }: { userId: string }) {
           <InvitaCorso
             incontri={incontri.filter((i) => i.corsoId === daInvitare)}
             onChiudi={() => setDaInvitare(null)}
+          />
+        )}
+        {cambio && (
+          <CambiaInvito
+            invito={cambio.invito}
+            azione={cambio.azione}
+            onChiudi={() => setCambio(null)}
           />
         )}
         {daSegnare && (
@@ -294,10 +351,14 @@ function Scheda({
   i,
   onSvolto,
   onInvita,
+  invito,
+  onCambia,
 }: {
   i: Incontro;
   onSvolto: () => void;
   onInvita: () => void;
+  invito: InvitoSpedito | undefined;
+  onCambia: (invito: InvitoSpedito, azione: "aggiorna" | "annulla") => void;
 }) {
   const s = i.sessione;
   const perDate = s ?? i.prima;
@@ -325,6 +386,8 @@ function Scheda({
         <p className="mt-2 text-sm font-semibold text-muted-foreground">Seduta nel cestino</p>
       )}
       <ul className="mt-2 space-y-1 text-sm">
+        {invito?.stato === "aggiornare" && <Avviso>Invito da aggiornare</Avviso>}
+        {invito?.stato === "annullare" && <Avviso>Invito da annullare</Avviso>}
         {i.stato === "non-creata" && <Avviso>Seduta non ancora creata</Avviso>}
         {i.daVerificare && (
           <Avviso>Da verificare: ci sono presenze ma la data prevista è futura</Avviso>
@@ -362,6 +425,16 @@ function Scheda({
           {i.gruppo === "prossimi" && (
             <Button variant="outline" size="sm" onClick={onInvita}>
               <Mail className="h-4 w-4" /> Invita il corso
+            </Button>
+          )}
+          {invito?.stato === "aggiornare" && (
+            <Button size="sm" onClick={() => onCambia(invito, "aggiorna")}>
+              <Mail className="h-4 w-4" /> Aggiorna invito
+            </Button>
+          )}
+          {invito && (
+            <Button variant="outline" size="sm" onClick={() => onCambia(invito, "annulla")}>
+              <MailX className="h-4 w-4" /> Annulla invito
             </Button>
           )}
           {esportabile(i) && (

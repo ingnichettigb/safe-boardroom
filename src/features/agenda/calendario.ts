@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         calendario.ts
- * Revisione:      02
+ * Revisione:      03
  * Data revisione: 25/12/2026
  * Percorso:       src/features/agenda/calendario.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 3): file .ics, link Google Calendar e griglia del mese.
  *                 02: invito con «Accetta» (METHOD:REQUEST).
+ *                 03: annullamento dell'invito (METHOD:CANCEL).
  * ========================================================================== */
 import { etichettaCorso } from "@/features/registro/sedute";
 import type { Incontro } from "./agenda";
@@ -101,7 +102,7 @@ function quandoIcs(i: Incontro): string[] {
       ];
 }
 
-const calendario = (righe: string[], metodo?: "REQUEST") =>
+const calendario = (righe: string[], metodo?: "REQUEST" | "CANCEL") =>
   [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -136,12 +137,16 @@ export type DatiInvito = {
   destinatario: { nome: string; email: string };
   /** Cresce a ogni nuovo invio dello stesso incontro: il calendario aggiorna invece di duplicare. */
   sequenza: number;
+  annulla?: boolean;
 };
 
 /** Il nome tra virgolette di un parametro non può contenere virgolette o a capo. */
 const nomeParametro = (n: string) => `"${n.replace(/["\r\n]/g, " ")}"`;
 
-/** Invito con «Accetta»: un solo evento, promemoria un giorno prima, nessun codice di sessione. */
+/**
+ * Invito con «Accetta» oppure annullamento: un solo evento, nessun codice di sessione.
+ * L'invito ha il promemoria un giorno prima.
+ */
 export function creaInvito(i: Incontro, x: DatiInvito, adesso = new Date()): string {
   const codice = i.riferimento.course_code;
   return calendario(
@@ -156,15 +161,19 @@ export function creaInvito(i: Incontro, x: DatiInvito, adesso = new Date()): str
       ...(codice ? [`DESCRIPTION:${escapeIcs(`Codice corso: ${codice}`)}`] : []),
       `ORGANIZER:mailto:${x.organizzatore}`,
       `ATTENDEE;CN=${nomeParametro(x.destinatario.nome)};ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${x.destinatario.email}`,
-      "STATUS:CONFIRMED",
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      "DESCRIPTION:Promemoria",
-      "TRIGGER:-P1D",
-      "END:VALARM",
+      x.annulla ? "STATUS:CANCELLED" : "STATUS:CONFIRMED",
+      ...(x.annulla
+        ? []
+        : [
+            "BEGIN:VALARM",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:Promemoria",
+            "TRIGGER:-P1D",
+            "END:VALARM",
+          ]),
       "END:VEVENT",
     ],
-    "REQUEST",
+    x.annulla ? "CANCEL" : "REQUEST",
   );
 }
 

@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         InvitaCorso.tsx
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 25/12/2026
  * Percorso:       src/features/agenda/inviti/InvitaCorso.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Inviti (fase 1): anteprima, rubrica e conferma dell'invio.
+ *                 02: aggiorna il registro dopo l'invio.
  * ========================================================================== */
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ import { dataIt } from "@/features/date-previste/testo/testo";
 import { MAX_DESTINATARI, nuovoContatto, type EsitoInviti } from "@/lib/email-inviti";
 import { nomeIncontro, type Incontro } from "../agenda";
 import { titoloEvento } from "../calendario";
-import { CHIAVE_RUBRICA, spedisciInviti, useRubrica } from "./db";
+import { CHIAVE_REGISTRO, CHIAVE_RUBRICA, spedisciInviti, useRubrica } from "./db";
 
 /** incontri = tutte le sedute dello stesso corso. */
 export function InvitaCorso({
@@ -77,12 +78,17 @@ export function InvitaCorso({
   const invia = async () => {
     setAttesa(true);
     try {
-      const r = await spedisciInviti(incontri[0]!.corsoId, selezionati);
+      const r = await spedisciInviti({
+        azione: "invita",
+        corsoId: incontri[0]!.corsoId,
+        contattiIds: selezionati,
+      });
       setEsito(r);
       if (!r.errori.length) toast.success(`Inviti spediti: ${r.inviati}.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Invio non riuscito.");
     } finally {
+      await qc.invalidateQueries({ queryKey: CHIAVE_REGISTRO });
       setAttesa(false);
     }
   };
