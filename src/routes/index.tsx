@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         index.tsx
- * Revisione:      03
- * Data revisione: 24/12/2026
+ * Revisione:      04
+ * Data revisione: 25/12/2026
  * Percorso:       src/routes/index.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
  *                 03: aula facoltativa per seduta nel modulo di nuova sessione.
+ *                 04: pulsante «Agenda».
  * ========================================================================== */
 import { SceltaSigla } from "@/features/codici/SceltaSigla";
 import { seduteDelCorso } from "@/features/registro/use-sedute";
@@ -18,7 +19,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, LogOut, ArrowRight, Download, Trash2, RotateCcw, FileSpreadsheet, FileText } from "lucide-react";
+import { Plus, CalendarDays, LogOut, ArrowRight, Download, Trash2, RotateCcw, FileSpreadsheet, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { Logo } from "@/components/Logo";
@@ -178,6 +179,7 @@ function Sessions({ userId }: { userId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold">Le tue sessioni</h1>
           <Button variant="outline" asChild><a href="/pubblica-pdf" target="_blank" rel="noopener"><FileText className="h-4 w-4" /> Pubblica PDF</a></Button>
+          <Button variant="outline" asChild><Link to="/agenda"><CalendarDays className="h-4 w-4" /> Agenda</Link></Button>
           <Button variant="outline" asChild><Link to="/alunni"><FileSpreadsheet className="h-4 w-4" /> Alunni e classi</Link></Button>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="mt-6 grid gap-3 rounded-2xl border bg-card p-5 sm:grid-cols-2">
