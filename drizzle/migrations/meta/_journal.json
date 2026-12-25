@@ -120,6 +120,20 @@
       "when": 1798032716061,
       "tag": "0016_registro_extra_topics",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798195388222,
+      "tag": "0017_aule_previste",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798195397425,
+      "tag": "0018_identify_test_revoca",
+      "breakpoints": true
     }
   ]
 }

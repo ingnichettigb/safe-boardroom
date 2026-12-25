@@ -902,6 +902,7 @@ export type Database = {
           locked: boolean
           owner_id: string
           planned_dates: string[] | null
+          planned_rooms: string[] | null
           planned_times: string[] | null
           projector_speech_visible: boolean
           require_signature: boolean
@@ -937,6 +938,7 @@ export type Database = {
           locked?: boolean
           owner_id: string
           planned_dates?: string[] | null
+          planned_rooms?: string[] | null
           planned_times?: string[] | null
           projector_speech_visible?: boolean
           require_signature?: boolean
@@ -971,6 +973,7 @@ export type Database = {
           locked?: boolean
           owner_id?: string
           planned_dates?: string[] | null
+          planned_rooms?: string[] | null
           planned_times?: string[] | null
           projector_speech_visible?: boolean
           require_signature?: boolean
