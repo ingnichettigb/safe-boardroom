@@ -1,4 +1,4 @@
--- File: docs/sql/ingresso.sql | Versione 2 | Data: 26/12/2026
+-- File: docs/sql/ingresso.sql | Versione 3 | Data: 26/12/2026
 -- Da eseguire tutto in una volta nell'editor SQL di Lovable Cloud (anche se avevi già eseguito la versione 1).
 -- Scopo: associazione fra due sessioni e QR unico. Rimuovere l'associazione NON tocca presenze, test e gradimenti.
 BEGIN;
@@ -55,6 +55,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
     'trovato', public.test_norm(_last) <> '' AND public.test_norm(_first) <> '' AND EXISTS (
       SELECT 1 FROM public.session_participants p WHERE p.session_id = s.id
         AND public.test_norm(p.last_name || p.first_name) IN (public.test_norm(_last || _first), public.test_norm(_first || _last))),
+    -- banco già assegnato dalla Regia a questo nome
+    'banco', (SELECT a.seat_id FROM public.attendance_seats a WHERE a.session_id = s.id AND a.origin = 'regia'
+      AND public.attendance_name_key(a.student_name) IN (public.attendance_name_key(_last || ' ' || _first), public.attendance_name_key(_first || ' ' || _last)) LIMIT 1),
     'fase', CASE
       WHEN EXISTS (SELECT 1 FROM public.satisfaction_surveys g WHERE g.session_id = s.id AND g.is_open) THEN 'gradimento'
       WHEN EXISTS (SELECT 1 FROM public.course_tests t WHERE t.session_id = s.id AND t.is_open) THEN 'test'

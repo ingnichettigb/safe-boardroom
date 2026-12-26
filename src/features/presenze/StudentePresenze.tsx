@@ -6,7 +6,7 @@
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Nome in elenco e pulsante Segnala errore.
  * ========================================================================== */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, Check, TriangleAlert } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionByCode } from "@/hooks/use-session-data";
@@ -20,7 +20,7 @@ import { CompletaDati } from "./identita/CompletaDati";
 import { SegnalaErrore } from "./identita/SegnalaErrore";
 import { segnaNonInElenco } from "./identita/nonInElenco";
 import { canPickSeat, claimErrorMessage, cleanStudentName, NAME_MAX, seatLabel } from "./aula";
-import { useAttendanceToken, useRoom, useSeatInfo } from "./use-presenze";
+import { useAttendanceToken, useRoom, useSeatInfo, useSeatStatus } from "./use-presenze";
 
 const MISSING_NAME = "Manca cognome e nome";
 
@@ -31,7 +31,15 @@ export function StudentePresenze({ code }: { code: string }) {
   const { token, storageError } = useAttendanceToken(s?.id);
   const status = useSeatInfo(s?.id, token);
   const [name, setName] = useState(() => `${leggi("safeboard-cognome")} ${leggi("safeboard-nome")}`.trim());
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(() => leggi(`safeboard-banco-${code}`) || null);
+  // QR comuni: banchi occupati dall'altro corso (stessa aula) e pagina da aprire dopo il banco
+  const altro = useSessionByCode(leggi(`safeboard-altro-${code}`));
+  const occupatiAltro = useSeatStatus(altro.data?.id);
+  const seduto = status.data?.mine?.state === "presente";
+  useEffect(() => {
+    const poi = leggi(`safeboard-poi-${code}`);
+    if (seduto && poi) window.location.replace(`/${poi}/${code}`);
+  }, [seduto, code]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   /** The name the class list did not recognise: the student corrects it or confirms. */
@@ -49,7 +57,7 @@ export function StudentePresenze({ code }: { code: string }) {
   const mine = own?.state === "presente" ? own.seat_id : null;
   // Da chiedere alla regia: i banchi presi da un altro telefono. Quelli assegnati dalla regia si scambiano subito.
   const daChiedere = new Set(seats.filter((x) => !x.mine && x.origin === "qr").map((x) => x.seat_id));
-  const taken: string[] = [];
+  const taken: string[] = occupatiAltro.data?.taken ?? [];
   const heading = (
     <div>
       <p className="text-sm font-semibold tracking-widest text-primary">SESSIONE {code}</p>
@@ -124,7 +132,7 @@ export function StudentePresenze({ code }: { code: string }) {
               </button>
             );
           }} />
-          <p className="mt-3 text-sm text-muted-foreground">{selected ? <>Banco scelto: <b className="text-foreground">{seatLabel(selected)}</b></> : "I banchi con la ✕ sono occupati: se ne scegli uno, decide il formatore."}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{selected ? <>Banco scelto: <b className="text-foreground">{seatLabel(selected)}</b></> : "I banchi grigi o con la ✕ sono occupati."}</p>
         </div>
         {request?.request === "rifiutata" && <p role="alert" className="text-sm font-semibold text-warning">Richiesta non accettata: chiedi al docente.</p>}
         {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}

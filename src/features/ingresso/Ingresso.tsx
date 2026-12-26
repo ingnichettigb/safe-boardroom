@@ -8,11 +8,13 @@ import { Logo } from "@/components/Logo";
 import { NOME_CORSO, type Kind } from "@/features/test/tipi";
 import { leggi, scrivi } from "./memoria";
 
-type Corso = { code: string; corso: Kind | null; trovato: boolean; fase: "presenze" | "test" | "gradimento" };
+type Corso = { code: string; corso: Kind | null; trovato: boolean; banco: string | null };
+const PAGINA = { p: "", t: "test", g: "gradimento" } as const;
 
 export function Ingresso({ codes }: { codes: string }) {
-  const [a = "", b = ""] = codes.toUpperCase().split("-");
-  const chiave = `safeboard-ingresso-${codes}`;
+  const [a = "", b = "", tipo = "t"] = codes.split("-");
+  const poi = PAGINA[tipo as keyof typeof PAGINA] ?? "test";
+  const chiave = `safeboard-ingresso-${a}-${b}`;
   const [last, setLast] = useState(() => leggi("safeboard-cognome"));
   const [first, setFirst] = useState(() => leggi("safeboard-nome"));
   const [salvato, setSalvato] = useState(() => leggi(chiave));
@@ -34,7 +36,11 @@ export function Ingresso({ codes }: { codes: string }) {
   };
   const vai = (c: Corso) => {
     scrivi(chiave, c.code);
-    window.location.assign(`/${c.fase}/${c.code}`);
+    // il banco si sceglie (o si conferma) nella pagina presenze, poi si prosegue
+    scrivi(`safeboard-poi-${c.code}`, poi);
+    scrivi(`safeboard-altro-${c.code}`, c.code === a ? b : a);
+    scrivi(`safeboard-banco-${c.code}`, c.banco ?? "");
+    window.location.assign(`/presenze/${c.code}`);
   };
   const avanti = async (e: React.FormEvent) => {
     e.preventDefault();

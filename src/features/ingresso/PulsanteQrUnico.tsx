@@ -42,8 +42,8 @@ export function PulsanteQrUnico({ code }: { code: string }) {
     if (error) toast.error("Rimozione non riuscita");
     await q.refetch();
   };
-  const proietta = () => {
-    if (!apriSuSecondoSchermo(`/ingresso-qr/${code}-${altro!.code}`, `safeboard-qr-unico-${code}`))
+  const proietta = (tipo: string) => {
+    if (!apriSuSecondoSchermo(`/ingresso-qr/${code}-${altro!.code}-${tipo}`, `safeboard-qr-unico-${code}`))
       toast.error("Consenti i popup per questo sito.");
   };
 
@@ -61,9 +61,11 @@ export function PulsanteQrUnico({ code }: { code: string }) {
       <span className="text-sm font-semibold">
         Associato con {altro.corso ? NOME_CORSO[altro.corso] : "sessione"} · {altro.code}
       </span>
-      <Button variant="outline" onClick={proietta}>
-        <QrCode className="h-4 w-4" /> Proietta QR unico
-      </Button>
+      {([["p", "QR presenze"], ["t", "QR test"], ["g", "QR gradimento"]] as const).map(([tipo, nome]) => (
+        <Button key={tipo} variant="outline" onClick={() => proietta(tipo)}>
+          <QrCode className="h-4 w-4" /> {nome} comune
+        </Button>
+      ))}
       <Button variant="ghost" onClick={() => void rimuovi()}>
         <Unlink className="h-4 w-4" /> Rimuovi
       </Button>
