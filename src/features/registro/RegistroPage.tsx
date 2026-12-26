@@ -6,6 +6,8 @@
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Aula della seduta aperta e pulsante "Date e aula" nella scelta; documenti stampati invariati.
  * ========================================================================== */
+import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
+import { useVersioni } from "@/features/scuola/db";
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
@@ -74,6 +76,7 @@ export function RegistroPage({ code }: { code: string }) {
   const occ3 = useOccupants(id3);
   const collegamenti = useCollegamenti([id1, id2, id3].filter((x): x is string => !!x));
   const [vista, setVista] = useState<Vista>("scelta");
+  const versioni = useVersioni();
   const [iniziale, setIniziale] = useState<DatiRegistro | null>(null);
   const [inizialeVerbali, setInizialeVerbali] = useState<DatiVerbali | null>(null);
   const [riserva, setRiserva] = useState<Iscritto[]>([]);
@@ -162,7 +165,7 @@ export function RegistroPage({ code }: { code: string }) {
     else mostraVerbali(a.kind, a.p, roster, a.tutta);
   };
   const apri = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
-    if (!registro.pronto) { toast.error("Registro non ancora caricato: controlla di aver eseguito registro_presenze.sql e riprova."); return; }
+    if (!registro.pronto || versioni.isPending) { toast.error("Registro non ancora caricato: controlla di aver eseguito registro_presenze.sql e riprova."); return; }
     setKindScelto(kind);
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
@@ -205,16 +208,18 @@ export function RegistroPage({ code }: { code: string }) {
           return { ...b, seduta: n.seduta!, data: (!spostata && b.data) || n.data, dalle: (!spostata && b.dalle) || n.dalle, alle: (!spostata && b.alle) || n.alle };
         })
       : nuovo.blocchi;
-    setIniziale({ ...nuovo, blocchi, argomenti: sincronizzaArgomenti(nuovo.argomenti, blocchi) });
-    setVerbaliAllegati(conVerbali ? datiVerbali(kind, p) : null);
+    setIniziale({ ...nuovo, ...campiRegistro(scuolaDelCorso()), blocchi, argomenti: sincronizzaArgomenti(nuovo.argomenti, blocchi) });
+    setVerbaliAllegati(conVerbali ? { ...datiVerbali(kind, p), ...campiVerbali(scuolaDelCorso()) } : null);
     setVista("registro");
   };
+  // i documenti usano i dati scuola in vigore alla prima seduta
+  const scuolaDelCorso = () => valida(versioni.data ?? [], prima.held_date ?? prima.planned_dates?.[0] ?? prima.created_at.slice(0, 10));
   const apriVerbali = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     if (verbaliDallaSedutaSbagliata && !window.confirm(`${avvisoVerbali}\n\nVuoi aprirli lo stesso da questa seduta?`)) return;
     setKindScelto(kind);
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (!p) return;
-    if (!registro.pronto) { toast.error("Registro non ancora caricato: riprova."); return; }
+    if (!registro.pronto || versioni.isPending) { toast.error("Registro non ancora caricato: riprova."); return; }
     await conControllo({ tipo: "verbali", kind, tutta: tuttaLaClasse, anno, p });
   };
   const mostraVerbali = (kind: CorsoKind, p: Attesa["p"], roster: Alunno[], tuttaLaClasse: boolean) => {
@@ -222,13 +227,13 @@ export function RegistroPage({ code }: { code: string }) {
     if (calc.omonimiAperti.length) { toast.error(`Verbali bloccati: apri il Registro e risolvi gli omonimi (${calc.omonimiAperti.map((o) => o.nome).join(", ")}).`); return; }
     const sospesi = calc.esiti.filter((e) => e.esito === "da_decidere").length;
     if (sospesi) { toast.error(`Verbali bloccati: nel Registro ci sono ${sospesi} alunni da decidere.`); return; }
-    setInizialeVerbali({ ...datiVerbali(kind, p), ...conteggiVerbali(calc.esiti) });
+    setInizialeVerbali({ ...datiVerbali(kind, p), ...campiVerbali(scuolaDelCorso()), ...conteggiVerbali(calc.esiti) });
     setVista("verbali");
   };
 
   const apriFascicolo = async (kind: CorsoKind, classeIn: string, codiceIn: string, anno: string, tuttaLaClasse: boolean) => {
     if (verbaliDallaSedutaSbagliata && !window.confirm(`${avvisoVerbali}\n\nVuoi aprirli lo stesso da questa seduta?`)) return;
-    if (!registro.pronto) { toast.error("Registro non ancora caricato: riprova."); return; }
+    if (!registro.pronto || versioni.isPending) { toast.error("Registro non ancora caricato: riprova."); return; }
     setKindScelto(kind);
     const p = await prepara(classeIn, codiceIn, anno, tuttaLaClasse);
     if (p) await conControllo({ tipo: "fascicolo", kind, tutta: tuttaLaClasse, anno, p });

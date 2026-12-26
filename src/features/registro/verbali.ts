@@ -39,6 +39,8 @@ export type DatiVerbali = {
   firmaDocente: string;
   figura: string;
   datore: string;
+  /** Immagine di intestazione da "Dati scuola". */
+  intestazione?: string;
   firmaDigitale: string;
   luogo: string;
   modalita: string;

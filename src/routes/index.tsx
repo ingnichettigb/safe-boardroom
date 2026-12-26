@@ -181,6 +181,7 @@ function Sessions({ userId }: { userId: string }) {
           <Button variant="outline" asChild><a href="/pubblica-pdf" target="_blank" rel="noopener"><FileText className="h-4 w-4" /> Pubblica PDF</a></Button>
           <Button variant="outline" asChild><Link to="/agenda"><CalendarDays className="h-4 w-4" /> Agenda</Link></Button>
           <Button variant="outline" asChild><Link to="/alunni"><FileSpreadsheet className="h-4 w-4" /> Alunni e classi</Link></Button>
+          <Button variant="outline" asChild><Link to="/dati-scuola">Dati scuola</Link></Button>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="mt-6 grid gap-3 rounded-2xl border bg-card p-5 sm:grid-cols-2">
           <Input aria-label="Classe" placeholder="Classe (es. 4C LI)" value={classe} onChange={(e) => setClasse(e.target.value)} maxLength={CLASS_MAX} required />

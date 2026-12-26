@@ -31,7 +31,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
     >
       <div>
         <img
-          src={intestazione}
+          src={dati.intestazione || intestazione}
           alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli"
           className="mx-auto w-[150mm]"
         />

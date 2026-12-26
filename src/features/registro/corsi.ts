@@ -47,6 +47,8 @@ export type DatiRegistro = {
   tutor: string;
   docente: string;
   datore: string;
+  /** Immagine di intestazione da "Dati scuola". */
+  intestazione?: string;
   luogo: string;
   righe: Riga[];
   blocchi: Blocco[];

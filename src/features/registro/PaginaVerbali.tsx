@@ -39,7 +39,7 @@ function Foglio({ n, dati, set, titolo, riga = false, larga = false, blocco = tr
   return (
     <section className={`flex h-full flex-col ${larga ? "p-[8mm]" : "p-[12mm]"} text-[12px] leading-snug`} aria-label={`Pagina ${n}: ${titolo}`}>
       <p className="text-[20px] font-bold leading-none text-red-600">{n}</p>
-      <img src={intestazione} alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli" className={`mx-auto mt-1 ${larga ? "w-[120mm]" : "w-[170mm]"}`} />
+      <img src={dati.intestazione || intestazione} alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli" className={`mx-auto mt-1 ${larga ? "w-[120mm]" : "w-[170mm]"}`} />
       {riga && (
         <div className="flex items-center justify-between text-[11px]">
           <Campo label="Classe" value={dati.classe} onChange={(v) => set({ classe: v })} className="w-24" />
@@ -147,7 +147,7 @@ export function PaginaProgetto({ dati, set }: P) {
     <Foglio n={4} dati={dati} set={set} titolo="PROGETTO FORMATIVO E PIANO DEL CORSO">
       <p className="mt-14 text-[13px]">Il progetto formativo e piano del corso è contenuto nel documento :</p>
       <p className="mt-3 text-center text-[14px] font-bold">PIANI E PROGETTO FORMATIVO PLAN</p>
-      <p className="mt-3 text-[13px]">del Liceo Scientifico "G. Aselli" di Cremona</p>
+      <p className="mt-3 text-[13px]">del {dati.organizzatore}</p>
       <div className="mt-6 space-y-4">
         {righe.map((r) => (
           <div key={r.k} className="flex items-center gap-4">
