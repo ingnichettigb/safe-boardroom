@@ -7,6 +7,7 @@
  * Descrizione:    Regia del gradimento.
  * Modifiche:      Testi della versione pubblicata e pulsante Modifica domande.
  * ========================================================================== */
+import { CORSI, type CorsoKind } from "@/features/registro/corsi";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -72,6 +73,7 @@ export function RegiaGradimento({ code }: { code: string }) {
   const mancano = presenti.filter((p) => !fatte.has(p.participant_token));
   const r = riepilogo(schede, foglio);
   const info = {
+    kind: s.course_kind && s.course_kind in CORSI ? (s.course_kind as CorsoKind) : undefined,
     code: s.code,
     classe: classCourseLabel(s),
     data: new Date(s.created_at).toLocaleDateString("it-IT"),

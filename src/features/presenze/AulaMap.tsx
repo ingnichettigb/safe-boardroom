@@ -8,7 +8,7 @@ import { BLOCKS, COLS, ROWS, seatId } from "./aula";
  */
 export function AulaMap({ renderSeat, className = "", paper = false }: { renderSeat: (seat: string) => ReactNode; className?: string; paper?: boolean }) {
   const cattedra = paper
-    ? "border-black bg-white text-black"
+    ? "border-cornice bg-white text-black"
     : "border-foreground/70 bg-card";
   return (
     <div className={className}>

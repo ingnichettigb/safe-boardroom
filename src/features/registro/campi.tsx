@@ -27,7 +27,7 @@ export function Testo({ value, onChange, label, className = "", fisso = false }:
 export function Spunta({ checked, onChange, children, disabled = false, className = "" }: { checked: boolean; onChange: (v: boolean) => void; children?: ReactNode; disabled?: boolean; className?: string }) {
   return (
     <label className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-3.5 w-3.5 accent-black" />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-3.5 w-3.5 accent-cornice" />
       {children}
     </label>
   );

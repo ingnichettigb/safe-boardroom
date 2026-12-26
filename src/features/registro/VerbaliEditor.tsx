@@ -39,7 +39,7 @@ export function VerbaliEditor({ iniziale, onIndietro }: { iniziale: DatiVerbali;
         <div className="min-w-0">
           <p className="font-semibold">Verbali · {CORSI[dati.kind].scelta} · {dati.classe}</p>
           <p className="text-xs text-muted-foreground">
-            Clicca sui testi per modificarli. Per il PDF: “Salva come PDF”, carta A4, margini nessuno, grafica di sfondo attiva. La pagina 5 esce in orizzontale da sola.
+            Clicca sui testi per modificarli. Per il PDF: “Salva come PDF”, carta A4, margini nessuno, grafica di sfondo attiva.
           </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">

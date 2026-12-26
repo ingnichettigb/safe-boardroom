@@ -11,10 +11,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Logo } from "@/components/Logo";
 import { visibleSeats, type Occupant } from "@/features/presenze/aula";
 import { classCourseLabel } from "@/lib/safeboard";
+import { CORSI, type CorsoKind } from "./corsi";
 import { RegistroDocumento } from "./RegistroDocumento";
 import { REGISTRO_PRINT_CSS } from "./registro";
 
-type Sessione = { code: string; title: string | null; class_name?: string | null; course_code?: string | null; created_at: string };
+type Sessione = { code: string; title: string | null; class_name?: string | null; course_code?: string | null; created_at: string; course_kind?: string | null };
 
 export function RegistroAula({ s, hidden, people, onIndietro }: { s: Sessione; hidden: readonly string[]; people: readonly Occupant[]; onIndietro: () => void }) {
   const [choiceOpen, setChoiceOpen] = useState(false);
@@ -44,7 +45,7 @@ export function RegistroAula({ s, hidden, people, onIndietro }: { s: Sessione; h
       </header>
 
       <div className="px-6 py-6 print:p-0">
-        <RegistroDocumento code={s.code} title={s.title} classeCorso={classCourseLabel(s)} createdAt={s.created_at} hidden={hidden} people={people} withNotes={withNotes} />
+        <RegistroDocumento code={s.code} title={s.title} classeCorso={classCourseLabel(s)} createdAt={s.created_at} hidden={hidden} people={people} withNotes={withNotes} corso={s.course_kind && s.course_kind in CORSI ? { kind: s.course_kind as CorsoKind } : undefined} />
       </div>
 
       <Dialog open={choiceOpen} onOpenChange={setChoiceOpen}>

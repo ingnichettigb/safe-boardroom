@@ -30,6 +30,8 @@
  */
 
 @theme inline {
+  /* Blu elettrico per cornici e righe dei documenti stampati. */
+  --color-cornice: #0047ff;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

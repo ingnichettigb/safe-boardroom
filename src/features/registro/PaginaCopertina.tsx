@@ -7,6 +7,7 @@
 import { Plus, X } from "lucide-react";
 import { Campo, Testo } from "./campi";
 import { CORSI, type DatiRegistro } from "./corsi";
+import { TitoloCorso } from "./TitoloCorso";
 import intestazione from "./assets/intestazione-aselli.png";
 
 type Props = {
@@ -18,7 +19,7 @@ type Props = {
   busy: boolean;
 };
 
-const FIRMA = "inline-block h-4 w-52 border-b border-black align-bottom";
+const FIRMA = "inline-block h-4 w-52 border-b border-cornice align-bottom";
 
 /** Pagina A4 di copertina: prima pagina del registro. */
 export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
@@ -40,7 +41,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
             label="Classe"
             value={dati.classe}
             onChange={(v) => set({ classe: v })}
-            className="w-24"
+            className="w-64"
           />
           <Campo
             label="Etichetta corso"
@@ -171,7 +172,7 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
         <p className="flex items-end justify-center gap-6">
           {def.dataFirma && (
             <span className="flex items-end gap-1 font-bold">
-              Data <span className="inline-block h-4 w-32 border-b border-black" />
+              Data <span className="inline-block h-4 w-32 border-b border-cornice" />
             </span>
           )}
           <span className="flex items-end gap-1">
@@ -208,6 +209,7 @@ export function PaginaArgomenti({
       className="flex h-full flex-col gap-3 p-[12mm] text-[11px] leading-snug"
       aria-label="Ultima pagina: argomenti del corso"
     >
+      <TitoloCorso kind={dati.kind} titolo={dati.titoloCorso} sottotitolo={dati.sottotitolo} accordo={dati.accordo} />
       <Campo
         label="Titolo laterale"
         value={dati.titoloLato}
@@ -225,7 +227,7 @@ export function PaginaArgomenti({
               checked={a.trattato}
               onChange={() => {}}
               tabIndex={-1}
-              className="pointer-events-none mt-0.5 h-3.5 w-3.5 shrink-0 accent-black"
+              className="pointer-events-none mt-0.5 h-3.5 w-3.5 shrink-0 accent-cornice"
             />
             <span className="shrink-0">{a.n})</span>
             <div className="min-w-0 flex-1">
@@ -277,7 +279,7 @@ export function PaginaArgomenti({
                 aria-label={`Durata: ${r}`}
                 checked={dati.durataSel === i}
                 onChange={() => set({ durataSel: dati.durataSel === i ? -1 : i })}
-                className="h-3.5 w-3.5 accent-black"
+                className="h-3.5 w-3.5 accent-cornice"
               />
             )}
             <Campo

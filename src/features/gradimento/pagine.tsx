@@ -16,6 +16,8 @@ import {
   SCALA,
   type Scheda,
 } from "./domande";
+import type { CorsoKind } from "@/features/registro/corsi";
+import { TitoloCorso } from "@/features/registro/TitoloCorso";
 import { useGradimento } from "./use-gradimento";
 import { useFoglio } from "./use-foglio";
 
@@ -26,11 +28,13 @@ export type Intestazione = {
   data: string;
   presenti: number;
   foglio?: Foglio | undefined;
+  kind?: CorsoKind | undefined;
 };
 
 function Testata({ i, titolo }: { i: Intestazione; titolo: string }) {
   return (
-    <header className="mb-4 border-b-2 border-black pb-2">
+    <header className="mb-4 border-b-2 border-cornice pb-2">
+      {i.kind && <TitoloCorso kind={i.kind} className="mb-3" />}
       <h1 className="text-lg font-bold">{titolo}</h1>
       <p className="text-xs">{[i.code, i.classe, i.data].filter(Boolean).join(" · ")}</p>
     </header>
@@ -49,7 +53,7 @@ export function Sintesi({ i, schede }: { i: Intestazione; schede: readonly Sched
       <table className="w-full border-collapse">
         <tbody>
           {r.domande.map((d) => (
-            <tr key={d.n} className="border-b border-black/30">
+            <tr key={d.n} className="border-b border-cornice">
               <td className="py-1 pr-2">
                 {d.n}. {d.titolo}
               </td>
@@ -96,7 +100,7 @@ export function Schede({ i, schede }: { i: Intestazione; schede: readonly Scheda
     <section className="bg-white p-[10mm] text-[11px] text-black">
       <Testata i={i} titolo="Test di gradimento: schede" />
       {ordinaSchede(schede).map((s, k) => (
-        <div key={s.id} className="mb-2 break-inside-avoid border-b border-black/30 pb-2">
+        <div key={s.id} className="mb-2 break-inside-avoid border-b border-cornice pb-2">
           <p className="font-bold">Scheda {k + 1}</p>
           <p>
             {s.answers.map((v, q) => `${q + 1}: ${v} ${SCALA[v - 1]?.faccina ?? ""}`).join(" · ")}

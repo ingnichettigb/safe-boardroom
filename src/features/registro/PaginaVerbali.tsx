@@ -6,19 +6,11 @@
  */
 import type { ReactNode } from "react";
 import { Campo } from "./campi";
+import { TitoloCorso } from "./TitoloCorso";
 import { ANNO_ACCORDO, type DatiVerbali } from "./verbali";
 import intestazione from "./assets/intestazione-aselli.png";
 
 type P = { dati: DatiVerbali; set: (p: Partial<DatiVerbali>) => void };
-
-function TitoloRosso({ dati }: Pick<P, "dati">) {
-  return (
-    <div className="mt-4 text-center text-[12px] font-bold leading-snug text-red-600">
-      <p>{dati.titoloCorso}</p>
-      <p>{dati.titoloLato}</p>
-    </div>
-  );
-}
 
 function PeriodoCodice({ dati, set }: P) {
   return (
@@ -35,21 +27,21 @@ function PeriodoCodice({ dati, set }: P) {
   );
 }
 
-function Foglio({ n, dati, set, titolo, riga = false, larga = false, blocco = true, children }: P & { n: number; titolo: string; riga?: boolean; larga?: boolean; blocco?: boolean; children?: ReactNode }) {
+function Foglio({ n, dati, set, titolo, riga = false, blocco = true, children }: P & { n: number; titolo: string; riga?: boolean; blocco?: boolean; children?: ReactNode }) {
   return (
-    <section className={`flex h-full flex-col ${larga ? "p-[8mm]" : "p-[12mm]"} text-[12px] leading-snug`} aria-label={`Pagina ${n}: ${titolo}`}>
+    <section className={`flex h-full flex-col p-[12mm] text-[12px] leading-snug`} aria-label={`Pagina ${n}: ${titolo}`}>
       <p className="text-[20px] font-bold leading-none text-red-600">{n}</p>
-      <img src={dati.intestazione || intestazione} alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli" className={`mx-auto mt-1 ${larga ? "w-[120mm]" : "w-[170mm]"}`} />
+      <img src={dati.intestazione || intestazione} alt="Intestazione del Liceo Scientifico Statale Gaspare Aselli" className={`mx-auto mt-1 w-[170mm]`} />
       {riga && (
         <div className="flex items-center justify-between text-[11px]">
-          <Campo label="Classe" value={dati.classe} onChange={(v) => set({ classe: v })} className="w-24" />
+          <Campo label="Classe" value={dati.classe} onChange={(v) => set({ classe: v })} className="w-64" />
           <Campo label="Codice del corso" value={dati.codiceCorso} onChange={(v) => set({ codiceCorso: v })} className="w-44 text-right" />
         </div>
       )}
-      <h1 className={`${larga ? "mt-2" : "mt-6"} text-center text-[16px] font-bold`}>{titolo}</h1>
+      <h1 className={`mt-6 text-center text-[16px] font-bold`}>{titolo}</h1>
       {blocco && (
         <>
-          <TitoloRosso dati={dati} />
+          <TitoloCorso kind={dati.kind} titolo={dati.titoloCorso} sottotitolo={dati.sottotitolo} accordo={dati.accordo} className="mt-4" />
           <PeriodoCodice dati={dati} set={set} />
         </>
       )}
@@ -129,7 +121,7 @@ export function PaginaDocenti({ dati, set }: P) {
         </div>
         <div>
           <p>Firma</p>
-          <Campo label="Firma" value={dati.firmaDocente} onChange={(v) => set({ firmaDocente: v })} className="mt-2 w-52 border-b-2 border-dashed border-black text-center font-serif text-[14px] italic" />
+          <Campo label="Firma" value={dati.firmaDocente} onChange={(v) => set({ firmaDocente: v })} className="mt-2 w-52 border-b-2 border-dashed border-cornice text-center font-serif text-[14px] italic" />
         </div>
       </div>
     </Foglio>
@@ -163,60 +155,56 @@ export function PaginaProgetto({ dati, set }: P) {
   );
 }
 
-/** Pagina 5 (orizzontale): verbale della verifica finale. */
-export function PaginaVerbale({ dati, set }: P) {
-  const riga = "mt-2 flex items-end justify-between gap-6 text-[12px]";
+function Voce({ nome, forte = false, children }: { nome: string; forte?: boolean; children: ReactNode }) {
   return (
-    <Foglio n={5} dati={dati} set={set} titolo="Verbale della verifica finale" riga larga blocco={false}>
-      <p className="text-center text-[9px] font-bold">(ai sensi Dell' accordo Stato Regioni {ANNO_ACCORDO} )</p>
-      <div className="mt-2 border border-black px-2 py-2 text-center text-[12px] font-bold text-red-600">
-        <p>{dati.titoloCorso}</p>
-        <p>{dati.titoloLato}</p>
+    <div className="flex items-center border-b border-cornice/40 py-[5px]">
+      <span className={`w-[74mm] shrink-0 ${forte ? "font-bold" : ""}`}>{nome}</span>
+      <div className="flex-1">{children}</div>
+    </div>
+  );
+}
+
+/** Pagina 5 (verticale): verbale della verifica finale. */
+export function PaginaVerbale({ dati, set }: P) {
+  const campo = (k: "ateco" | "monteOre" | "periodo" | "codiceCorso" | "iscritti" | "assenti" | "superati" | "organizzatore" | "sede" | "modalita", label: string) => (
+    <Campo label={label} value={dati[k]} onChange={(v) => set({ [k]: v } as Partial<DatiVerbali>)} className="w-full" />
+  );
+  return (
+    <Foglio n={5} dati={dati} set={set} titolo="Verbale della verifica finale" riga blocco={false}>
+      <p className="text-center text-[9px] font-bold">(ai sensi dell’accordo Stato-Regioni {ANNO_ACCORDO})</p>
+      <div className="mt-3 border border-cornice p-2">
+        <TitoloCorso kind={dati.kind} titolo={dati.titoloCorso} sottotitolo={dati.sottotitolo} accordo={dati.accordo} />
       </div>
-      <div className="mt-1">
-        <div className={riga}>
-          <span>Settore di riferimento <Campo label="ATECO" value={dati.ateco} onChange={(v) => set({ ateco: v })} className="ml-4 w-56" /></span>
-          <span>Monte ore <Campo label="Monte ore" value={dati.monteOre} onChange={(v) => set({ monteOre: v })} className="ml-3 w-16" /></span>
-        </div>
-        <div className={riga}>
-          <span>Periodo di svolgimento del corso <Campo label="Periodo" value={dati.periodo} onChange={(v) => set({ periodo: v })} className="ml-4 w-32 font-bold" /></span>
-          <span>codice del corso <Campo label="Codice del corso" value={dati.codiceCorso} onChange={(v) => set({ codiceCorso: v })} className="ml-2 w-40 font-bold" /></span>
-        </div>
-        <div className={riga}>
-          <span>elenco ammessi al test : vedi registro <span className="ml-6">Nr iscritti:</span> <Campo label="Numero iscritti" value={dati.iscritti} onChange={(v) => set({ iscritti: v })} className="w-10 text-center" /></span>
-          <span>Nr assenti : <Campo label="Numero assenti" value={dati.assenti} onChange={(v) => set({ assenti: v })} className="w-10 text-center" /></span>
-        </div>
-        <div className={riga}>
-          <span>Hanno superato la prova di test: <Campo label="Hanno superato il test" value={dati.superati} onChange={(v) => set({ superati: v })} className="w-10 text-center" /></span>
-        </div>
-        <div className={riga}>
-          <span><b>Soggetto che ha organizzato il corso</b> <Campo label="Organizzatore" value={dati.organizzatore} onChange={(v) => set({ organizzatore: v })} className="ml-3 w-72" /></span>
-          <span>data test {dati.periodo}</span>
-        </div>
-        <div className={riga}>
-          <span><b>Sede del test</b> <Campo label="Sede del test" value={dati.sede} onChange={(v) => set({ sede: v })} className="ml-3 w-80" /></span>
-        </div>
-        <div className={riga}>
-          <span>Allegati : TEST di ogni singolo partecipante</span>
-          <span>modalità di erogazione del corso: <Campo label="Modalità" value={dati.modalita} onChange={(v) => set({ modalita: v })} className="w-28" /></span>
-        </div>
+      <div className="mt-3 text-[12px]">
+        <Voce nome="Settore di riferimento">{campo("ateco", "ATECO")}</Voce>
+        <Voce nome="Monte ore">{campo("monteOre", "Monte ore")}</Voce>
+        <Voce nome="Periodo di svolgimento del corso">{campo("periodo", "Periodo")}</Voce>
+        <Voce nome="Codice del corso">{campo("codiceCorso", "Codice del corso")}</Voce>
+        <Voce nome="Elenco ammessi al test">vedi registro</Voce>
+        <Voce nome="Nr iscritti">{campo("iscritti", "Numero iscritti")}</Voce>
+        <Voce nome="Nr assenti">{campo("assenti", "Numero assenti")}</Voce>
+        <Voce nome="Hanno superato la prova di test">{campo("superati", "Hanno superato il test")}</Voce>
+        <Voce nome="Soggetto che ha organizzato il corso" forte>{campo("organizzatore", "Organizzatore")}</Voce>
+        <Voce nome="Sede del test" forte>{campo("sede", "Sede del test")}</Voce>
+        <Voce nome="Data del test">{dati.periodo}</Voce>
+        <Voce nome="Modalità di erogazione del corso">{campo("modalita", "Modalità")}</Voce>
+        <Voce nome="Allegati">TEST di ogni singolo partecipante</Voce>
       </div>
-      <div className="mt-3 border border-black text-[11px]">
-        <div className="grid grid-cols-2">
-          <div className="border-r border-black p-2">
-            <p>Docente che ha erogato il corso RSPP</p>
-            <p>{dati.docente}</p>
-            <Campo label="Firma digitale docente" value={dati.firmaDigitale} onChange={(v) => set({ firmaDigitale: v })} className="w-40" />
-          </div>
-          <div className="p-2 text-center">
-            <p>(Datore di Lavoro {dati.datore} )</p>
-            <p className="italic">f.to Digitalmente</p>
-            <p className="text-[8px] italic">“Firma autografa omessa ai sensi dell’art. 3 del D. Lgs. n. 39/1993”.</p>
-          </div>
+      <div className="mt-4 border border-cornice text-[11px]">
+        <div className="border-b border-cornice p-2">
+          <p>Docente che ha erogato il corso (RSPP)</p>
+          <p className="font-bold">{dati.docente}</p>
+          <Campo label="Firma digitale docente" value={dati.firmaDigitale} onChange={(v) => set({ firmaDigitale: v })} className="w-40" />
         </div>
-        <div className="grid grid-cols-2 border-t border-black">
-          <p className="border-r border-black p-2"><b>data</b> <span className="ml-6">{dati.periodo}</span></p>
-          <p className="p-2"><b>luogo</b> <Campo label="Luogo" value={dati.luogo} onChange={(v) => set({ luogo: v })} className="ml-2 w-32" /></p>
+        <div className="border-b border-cornice p-2">
+          <p>Datore di Lavoro</p>
+          <p className="font-bold">{dati.datore}</p>
+          <p className="italic">f.to digitalmente</p>
+          <p className="text-[9px] italic">“Firma autografa omessa ai sensi dell’art. 3 del D. Lgs. n. 39/1993”.</p>
+        </div>
+        <div className="flex justify-between p-2">
+          <p><b>Data</b> <span className="ml-4">{dati.periodo}</span></p>
+          <p><b>Luogo</b> <Campo label="Luogo" value={dati.luogo} onChange={(v) => set({ luogo: v })} className="ml-2 w-32" /></p>
         </div>
       </div>
     </Foglio>

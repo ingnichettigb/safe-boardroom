@@ -8,6 +8,7 @@
  * Modifiche:      Stampa le domande della versione di ciascuna consegna.
  * ========================================================================== */
 /** Stampa A4: riepilogo della classe e scheda firmabile di ogni alunno. */
+import { TitoloCorso } from "@/features/registro/TitoloCorso";
 import { useQuery } from "@tanstack/react-query";
 import type { Scheda } from "./db";
 import { dbAccesso } from "./identita/db";
@@ -21,6 +22,7 @@ export function Riepilogo({ kind, info, schede }: P) {
   const media = schede.reduce((a, s) => a + s.score, 0) / (schede.length || 1);
   return (
     <section className={pagina}>
+      <TitoloCorso kind={kind} className="mb-3" />
       <h1 className="text-lg font-bold">Test {NOME_CORSO[kind]}: riepilogo</h1>
       <p className="mb-3">
         {info} · consegnati {schede.length} · media {media.toFixed(1)} su {schede[0]?.correct.length ?? TEST[kind].length}
@@ -28,7 +30,7 @@ export function Riepilogo({ kind, info, schede }: P) {
       <table className="w-full border-collapse">
         <tbody>
           {schede.map((s, i) => (
-            <tr key={s.id} className="border-b border-black/40">
+            <tr key={s.id} className="border-b border-cornice">
               <td className="py-1">{i + 1}. {s.student_name}</td>
               <td className="text-right font-bold">{s.score} / {s.correct.length}</td>
             </tr>
@@ -60,6 +62,7 @@ export function SchedeAlunni({ kind, info, schede }: P) {
     <>
       {schede.map((s) => (
         <section key={s.id} className={`${pagina} break-before-page`}>
+          <TitoloCorso kind={kind} className="mb-3" />
           <h1 className="text-lg font-bold">Test {NOME_CORSO[kind]}: {s.student_name}</h1>
           <p className="mb-2">
             {info} · consegnato il {new Date(s.submitted_at).toLocaleString("it-IT")} ·{" "}

@@ -72,7 +72,7 @@ export function RegistroEditor({
 }) {
   const [gradimento, setGradimento] = useState<SceltaStampa>("no");
   const ultima = aule.at(-1);
-  const pagineGradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, data: ultima ? sessionDateLabel(ultima.createdAt) : "" }, gradimento);
+  const pagineGradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, kind: iniziale.kind, data: ultima ? sessionDateLabel(ultima.createdAt) : "" }, gradimento);
   const [dati, setDati] = useState<DatiRegistro>(iniziale);
   const [zoom, setZoom] = useState<number>(0.75);
   const def = CORSI[dati.kind];
@@ -214,6 +214,7 @@ export function RegistroEditor({
       corpo: (
         <RegistroDocumento
           a4
+          corso={{ kind: dati.kind, titolo: dati.titoloCorso, sottotitolo: dati.sottotitolo, accordo: dati.accordo }}
           code={aula.code}
           title={aula.title}
           classeCorso={aula.classeCorso}
@@ -309,7 +310,6 @@ export function RegistroEditor({
                   p.libera
                     ? "pagina-libera w-[210mm] bg-white text-black"
                     : `registro-pagina overflow-hidden bg-white text-black ${p.orizzontale ? "orizzontale h-[210mm] w-[297mm]" : "h-[297mm] w-[210mm]"}`,
-                  p.chiave === "verbali-0" ? "pagina-nuova" : "",
                   verbali && i === pagine.length - 1 ? "ultima-stampa" : "",
                 ].join(" ")}
               >

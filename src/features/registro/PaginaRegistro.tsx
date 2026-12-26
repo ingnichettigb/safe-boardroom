@@ -35,6 +35,8 @@ type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco">;
 
 const colonne = (n: number) => ({ gridTemplateColumns: `8mm 72mm repeat(${n}, 1fr)` });
 
+import { TitoloCorso } from "./TitoloCorso";
+
 function testoArgomentoPulito(testo: string) {
   return testo.trim() || "Testo da inserire nell’ultima pagina";
 }
@@ -42,8 +44,7 @@ function testoArgomentoPulito(testo: string) {
 function Titolo({ dati, parte }: { dati: DatiRegistro; parte: number }) {
   return (
     <div className="mb-2 text-center text-[11px] font-bold leading-tight">
-      <p>{dati.titoloCorso}</p>
-      <p>{dati.sottotitolo}</p>
+      <TitoloCorso kind={dati.kind} titolo={dati.titoloCorso} sottotitolo={dati.sottotitolo} accordo={dati.accordo} />
       {dati.oreSedute.length > 1 && <p>PARTE {parte + 1}</p>}
     </div>
   );
@@ -66,22 +67,22 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta, evidenzia }: 
             {dati.codice}_1-{dati.righe.length}
           </span>
         </div>
-        <div className="border border-black">
+        <div className="border border-cornice">
           <div className="grid h-[9mm] items-center" style={colonne(blocchi.length)}>
             <span className="text-center">n°</span>
-            <span className="flex items-center gap-1 border-l border-black px-1 font-bold">
+            <span className="flex items-center gap-1 border-l border-cornice px-1 font-bold">
               <Campo
                 label="Classe nell'intestazione"
                 value={dati.classe}
                 onChange={(v) => set({ classe: v })}
-                className="w-16 font-bold"
+                className="w-[39mm] shrink-0 font-bold"
               />{" "}
-              cognome e nome
+              <span className="whitespace-nowrap">cognome e nome</span>
             </span>
             {blocchi.map((b, k) => (
               <span
                 key={k}
-                className="border-l border-black px-1 text-center text-[9px] leading-tight"
+                className="border-l border-cornice px-1 text-center text-[9px] leading-tight"
               >
                 {b.data}
                 <br />
@@ -94,20 +95,20 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta, evidenzia }: 
             return (
               <div
                 key={i}
-                className={`grid h-[6.2mm] items-center border-t border-gray-500 ${evidenzia?.has(i) ? "bg-warning/30 print:bg-transparent" : ""}`}
+                className={`grid h-[6.2mm] items-center border-t border-cornice ${evidenzia?.has(i) ? "bg-warning/30 print:bg-transparent" : ""}`}
                 style={colonne(blocchi.length)}
               >
                 <span className="text-center">{i + 1}</span>
-                <span className="flex items-center gap-1 border-l border-black px-1">
+                <span className="flex items-center gap-1 border-l border-cornice px-1">
                   <span className="flex-1 truncate">{r?.nome}{r?.asterisco ? " *" : ""}</span>
-                  <span className="w-14">{r ? (r.classe ?? dati.classe) : ""}</span>
+                  <span className="shrink-0 whitespace-nowrap text-[10px]">{r ? (r.classe ?? dati.classe) : ""}</span>
                 </span>
                 {blocchi.map((_, k) => {
                   const ora = spunte[i]?.[parte]?.[k];
-                  if (ora === undefined) return <span key={k} className="h-full border-l border-black" />;
+                  if (ora === undefined) return <span key={k} className="h-full border-l border-cornice" />;
                   return (
                     <button key={k} type="button" aria-pressed={ora} aria-label={`${r?.nome}, giorno ${parte + 1}, ora ${k + 1}`} onClick={() => onSpunta(i, parte, k)}
-                      className="h-full border-l border-black text-center text-[14px] font-bold leading-none text-green-600" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+                      className="h-full border-l border-cornice text-center text-[14px] font-bold leading-none text-green-600" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
                       {ora ? "✓" : ""}
                     </button>
                   );
@@ -144,10 +145,10 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
           {blocchi.map((b, k) => {
             const i = primo + k;
             return (
-              <div key={i} className="border border-black">
-                <div className="grid grid-cols-4 border-b border-black">
+              <div key={i} className="border border-cornice">
+                <div className="grid grid-cols-4 border-b border-cornice">
                   {LEZIONI.map((l) => (
-                    <div key={l.id} className="border-r border-black px-1 py-0.5 last:border-r-0">
+                    <div key={l.id} className="border-r border-cornice px-1 py-0.5 last:border-r-0">
                       <Spunta
                         checked={b.lezioni.includes(l.id)}
                         onChange={(v) => toggleLezione(i, b, l.id, v)}
@@ -157,7 +158,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                     </div>
                   ))}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-black px-1 py-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-cornice px-1 py-1">
                   <span className="mr-2">Argomento</span>
                   {dati.argomenti.map((a) => {
                     const giaSelezionato = argomentiSelezionati.has(a.n);
@@ -191,8 +192,8 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                     );
                   })}
                 </div>
-                <div className="grid grid-cols-[30mm_1fr] border-b border-black">
-                  <div className="border-r border-black px-1 py-0.5">
+                <div className="grid grid-cols-[30mm_1fr] border-b border-cornice">
+                  <div className="border-r border-cornice px-1 py-0.5">
                     <Spunta checked={b.test} onChange={(v) => setBlocco(i, { test: v })}>
                       TEST
                     </Spunta>
@@ -222,7 +223,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                   </div>
                 </div>
                 <div className="grid h-[9mm] grid-cols-2">
-                  <div className="border-r border-black px-1 py-0.5">
+                  <div className="border-r border-cornice px-1 py-0.5">
                     Firme: <span className="text-[9px]">(docente)</span>
                   </div>
                   <div className="px-1 py-0.5 text-[9px]">(Tutor)</div>
@@ -230,8 +231,8 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
               </div>
             );
           })}
-          <div className="mt-auto border border-black">
-            <div className="flex items-center gap-4 border-b border-black px-1 py-0.5">
+          <div className="mt-auto border border-cornice">
+            <div className="flex items-center gap-4 border-b border-cornice px-1 py-0.5">
               <span>Note</span>
               <Spunta
                 checked={dati.esito === "tutti"}
@@ -240,7 +241,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                 {chi === "alunni" ? "Tutti gli alunni" : "Tutti i partecipanti"} hanno superato il test e frequentato le ore minime richieste
               </Spunta>
             </div>
-            <div className="border-b border-black px-1 py-0.5">
+            <div className="border-b border-cornice px-1 py-0.5">
               <Spunta
                 checked={dati.esito === "alcuni"}
                 onChange={(v) => set({ esito: v ? "alcuni" : "" })}
@@ -249,7 +250,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                 richiesta:
               </Spunta>
             </div>
-            <div className="h-[9mm] border-b border-black">
+            <div className="h-[9mm] border-b border-cornice">
               <Testo
                 fisso
                 label="Alunni non idonei"

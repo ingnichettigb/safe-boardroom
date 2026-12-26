@@ -7,6 +7,7 @@
  * Modifiche:      Monte ore dell'Aggiornamento preposti.
  * ========================================================================== */
 import { CORSI, type CorsoKind } from "./corsi";
+import { ACCORDO_CORSO } from "./TitoloCorso";
 
 /**
  * DA ADEGUARE OGNI ANNO SCOLASTICO: progetto formativo e piano del corso (uguale per tutte le classi dell'anno).
@@ -21,7 +22,6 @@ export const PROGETTO_FORMATIVO = {
 export const ANNO_ACCORDO = "2025";
 
 const TITOLO_CORSO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
-const ACCORDO_VERIFICA = "(come da Accordo “Stato-Regioni” del 17/04/2025 con verifica di apprendimento )";
 const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02", preposti: "12/12", aggiornamento_specifico: "06/06", aggiornamento_preposti: "06/06" };
 
 export type DatiVerbali = {
@@ -30,7 +30,8 @@ export type DatiVerbali = {
   codiceCorso: string;
   periodo: string;
   titoloCorso: string;
-  titoloLato: string;
+  sottotitolo: string;
+  accordo: string;
   monteOre: string;
   ateco: string;
   organizzatore: string;
@@ -60,7 +61,8 @@ export function statoInizialeVerbali(p: { kind: CorsoKind; classe: string; codic
     codiceCorso: p.codiceCorso.trim(),
     periodo: p.data,
     titoloCorso: TITOLO_CORSO,
-    titoloLato: `${def.sottotitolo.toUpperCase()} ${ACCORDO_VERIFICA}`,
+    sottotitolo: def.sottotitolo,
+    accordo: ACCORDO_CORSO,
     monteOre: MONTE_ORE[p.kind],
     ateco: "ATECO P 85 Istruzione",
     organizzatore: "Liceo Scientifico Statale “Gaspare Aselli”",
@@ -87,9 +89,9 @@ export function nomeFileVerbali(d: Pick<DatiVerbali, "codiceCorso" | "classe">):
   return `${d.codiceCorso}_${d.classe}_verbali`.replace(/[^A-Za-z0-9_-]+/g, "-");
 }
 
-/** Stampa: tutte le pagine A4 verticali, tranne il verbale (pagina 5) in orizzontale. */
+/** Stampa: tutte le pagine A4 verticali. */
 export const VERBALI_PRINT_CSS =
-  "@media print { @page { size: A4 portrait; margin: 0; } @page orizz { size: A4 landscape; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } .registro-pagina.ultima { break-after: auto; } .registro-pagina.orizzontale { page: orizz; } }";
+  "@media print { @page { size: A4 portrait; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } .registro-pagina.ultima { break-after: auto; } }";
 
 /** Nome del PDF unico, per esempio 26_FGLB04_S13_3C-LI_registro-verbali. */
 export const nomeFileFascicolo = (d: Pick<DatiVerbali, "codiceCorso" | "classe">) => nomeFileVerbali(d).replace(/_verbali$/, "_registro-verbali");
@@ -100,6 +102,6 @@ export function conteggiVerbali(esiti: readonly { esito: string }[]): Pick<DatiV
   return { iscritti: String(esiti.length), assenti: quanti("assente"), superati: quanti("presente") };
 }
 
-/** Registro e Verbali in un solo PDF: A4 verticale, il verbale in orizzontale, senza pagine bianche. */
+/** Registro e Verbali in un solo PDF: tutto A4 verticale, senza pagine bianche. */
 export const FASCICOLO_PRINT_CSS =
-  "@media print { @page { size: A4 portrait; margin: 0; } @page orizz { size: A4 landscape; margin: 0; } html, body, main { background: #fff !important; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina, .pagina-libera { break-after: page; } .pagina-nuova { break-before: page; } .registro-pagina.orizzontale { page: orizz; } .ultima-stampa { break-after: auto !important; } }";
+  "@media print { @page { size: A4 portrait; margin: 0; } html, body, main { background: #fff !important; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina, .pagina-libera { break-after: page; } .ultima-stampa { break-after: auto !important; } }";
