@@ -1,11 +1,13 @@
 /* ==========================================================================
  * Titolo:         RegiaTest.tsx
- * Revisione:      05
- * Data revisione: 25/12/2026
+ * Revisione:      06
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/test/RegiaTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore per il test.
- * Modifiche:      Gestione test apre il tipo di test attualmente proposto nel corso.
+ * Modifiche:      Schermata a due colonne: consegnati e mancanti a sinistra, riepilogo
+ *                 domande a destra; punteggi nascosti finché il riepilogo è spento.
+ *                 Precedente: Gestione test apre il tipo di test attualmente proposto nel corso.
  *                 Precedente: Aggiornamento preposti nel selettore (25/12/2026).
  *                 Precedente: Pulsante e riquadro del QR di emergenza.
  * ========================================================================== */
@@ -23,9 +25,11 @@ import { Logo } from "@/components/Logo";
 import { useAuth } from "@/hooks/use-auth";
 import { useSessionByCode } from "@/hooks/use-session-data";
 import { primaDellUltimaSeduta } from "@/features/registro/corsi";
+import { seatLabel } from "@/features/presenze/aula";
 import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { classCourseLabel, formatClock } from "@/lib/safeboard";
 import { db, type Impostazioni } from "./db";
+import { RiepilogoDomande } from "./RiepilogoDomande";
 import { DaControllare } from "./identita/DaControllare";
 import { dbAccesso } from "./identita/db";
 import { TEST } from "./index";
@@ -43,6 +47,8 @@ export function RegiaTest({ code }: { code: string }) {
   const restante = useRestante(g.data?.test?.timer_ends_at, scarto);
   const [minuti, setMinuti] = useState(30);
   const [stampa, setStampa] = useState({ riepilogo: true, schede: true });
+  // Spento a ogni apertura della pagina, al cambio di test e quando il test si riapre.
+  const [mostraKind, setMostraKind] = useState<Kind | null>(null);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!s || !id)
@@ -60,6 +66,8 @@ export function RegiaTest({ code }: { code: string }) {
   const schede = g.data.schede.filter((x) => x.kind === kind);
   const fatte = new Set(schede.map((x) => x.participant_token));
   const mancano = presenti.filter((p) => !fatte.has(p.participant_token));
+  const consegnati = presenti.length - mancano.length;
+  const mostra = mostraKind === kind;
   const info = `${s.code} · ${classCourseLabel(s) ?? ""} · ${new Date(s.created_at).toLocaleDateString("it-IT")}`;
 
   const salva = async (patch: Partial<Impostazioni>) => {
@@ -73,6 +81,7 @@ export function RegiaTest({ code }: { code: string }) {
     const primaSeduta = primaDellUltimaSeduta(s);
     if (!aperto && kind === s.course_kind && primaSeduta &&
       !window.confirm("Il test è previsto nell’ultima seduta. Aprirlo ora?")) return;
+    if (!aperto) setMostraKind(null);
     void salva({ is_open: !aperto });
   };
   const timer = async (m: number | null) => {
@@ -117,7 +126,10 @@ export function RegiaTest({ code }: { code: string }) {
             className="rounded-md border bg-card p-2"
             value={kind}
             disabled={aperto}
-            onChange={(e) => void salva({ kind: e.target.value as Kind, timer_ends_at: null })}
+            onChange={(e) => {
+              setMostraKind(null);
+              void salva({ kind: e.target.value as Kind, timer_ends_at: null });
+            }}
           >
             {(["base", "specifico", "evacuazione", "preposti", "aggiornamento_specifico", "aggiornamento_preposti"] as const).map((k) => (
               <option key={k} value={k}>{NOME_CORSO[k]}</option>
@@ -151,21 +163,56 @@ export function RegiaTest({ code }: { code: string }) {
           </div>
         )}
         <DaControllare sessionId={id} />
-        <p className="text-lg font-semibold">Consegnati {schede.length} / {presenti.length}</p>
-        {mancano.length > 0 && <p className="text-sm">Mancano: {mancano.map((p) => p.student_name).join(", ")}</p>}
-        <ul className="max-w-2xl divide-y">
-          {schede.map((x) => (
-            <li key={x.id} className="flex items-center gap-3 py-2">
-              <span className="flex-1">{x.student_name}</span>
-              <b>{x.score} / {x.correct.length}</b>
-              <Button size="sm" variant="ghost" onClick={() => void riapri(x.id, x.student_name)}>Riapri</Button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, false)}>Stampa riepilogo</Button>
-          <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(false, true)}>Stampa schede alunni</Button>
-          <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, true)}>Stampa tutto</Button>
+        <div className="grid items-start gap-8 lg:grid-cols-[360px_1fr]">
+          <aside>
+            <div className="rounded-xl border bg-card/60 p-4 text-center">
+              <p className="text-3xl font-bold tracking-tight">
+                {consegnati} / {presenti.length}
+              </p>
+              <p className="text-xs text-muted-foreground">presenti che hanno consegnato</p>
+              <div className="mt-3 border-t pt-3">
+                {!presenti.length ? (
+                  <p className="text-sm">Nessun presente registrato.</p>
+                ) : !mancano.length ? (
+                  <p className="font-semibold text-success">✓ Hanno consegnato tutti</p>
+                ) : (
+                  <p className="text-xl font-bold text-warning">
+                    Mancano {mancano.length} su {presenti.length}
+                  </p>
+                )}
+              </div>
+            </div>
+            {mancano.length > 0 && (
+              <ul className="mt-4 space-y-1 text-sm">
+                {mancano.map((p) => (
+                  <li key={p.seat_id} className="rounded-lg bg-secondary/50 px-2.5 py-1.5">
+                    <p className="font-medium leading-tight">{p.student_name}</p>
+                    <p className="text-xs text-muted-foreground">{seatLabel(p.seat_id)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>
+          <section className="space-y-5">
+            <Button variant="secondary" aria-pressed={mostra} onClick={() => setMostraKind(mostra ? null : kind)}>
+              {mostra ? "Nascondi riepilogo domande" : "Mostra riepilogo domande"}
+            </Button>
+            {mostra && <RiepilogoDomande kind={kind} schede={schede} />}
+            <ul className="max-w-2xl divide-y">
+              {schede.map((x) => (
+                <li key={x.id} className="flex items-center gap-3 py-2">
+                  <span className="flex-1">{x.student_name}</span>
+                  {mostra && <b>{x.score} / {x.correct.length}</b>}
+                  <Button size="sm" variant="ghost" onClick={() => void riapri(x.id, x.student_name)}>Riapri</Button>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, false)}>Stampa riepilogo</Button>
+              <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(false, true)}>Stampa schede alunni</Button>
+              <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, true)}>Stampa tutto</Button>
+            </div>
+          </section>
         </div>
       </main>
       <div className="hidden print:block">
