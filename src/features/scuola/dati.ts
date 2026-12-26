@@ -5,6 +5,8 @@ export type DatiScuola = {
   dirigente: string; docenti: Docente[];
   /** Immagine completa (data URL); vuota = quella già presente nel programma. */
   intestazione: string;
+  /** Progetto formativo e piano del corso: unico punto in cui stanno questi valori. */
+  approvato: string; protocollato: string; protocollo: string;
 };
 export type Versione = { valid_from: string; data: DatiScuola };
 export const INIZIO = "1900-01-01";
@@ -18,6 +20,9 @@ export const PREDEFINITI: DatiScuola = {
   dirigente: "D.S. Prof.ssa Maria Grazia Nolli",
   docenti: [{ titolo: "Dott. Ing.", nome: "Nichetti Gian Battista", ruolo: "RSPP del Liceo Aselli Cremona" }],
   intestazione: "",
+  approvato: "14/10/2025",
+  protocollato: "14/10/2025",
+  protocollo: "7661",
 };
 
 const ordinate = (v: Versione[]) => [...v].sort((a, b) => a.valid_from.localeCompare(b.valid_from));
@@ -45,5 +50,6 @@ export function campiRegistro(d: DatiScuola) {
 }
 
 export function campiVerbali(d: DatiScuola) {
-  return { ...campiRegistro(d), sede: d.indirizzo, firmaDocente: d.docenti[0]?.nome ?? "", figura: d.docenti[0]?.ruolo ?? "" };
+  return { ...campiRegistro(d), sede: d.indirizzo, firmaDocente: d.docenti[0]?.nome ?? "", figura: d.docenti[0]?.ruolo ?? "",
+    approvato: d.approvato, protocollato: d.protocollato, protocollo: d.protocollo };
 }

@@ -7,17 +7,8 @@
  * Modifiche:      Monte ore dell'Aggiornamento preposti.
  * ========================================================================== */
 import { CORSI, type CorsoKind } from "./corsi";
+import { PREDEFINITI } from "@/features/scuola/dati";
 import { ACCORDO_CORSO } from "./TitoloCorso";
-
-/**
- * DA ADEGUARE OGNI ANNO SCOLASTICO: progetto formativo e piano del corso (uguale per tutte le classi dell'anno).
- * Cambia solo qui: il resto del fascicolo non va toccato.
- */
-export const PROGETTO_FORMATIVO = {
-  approvato: "14/10/2025",
-  protocollato: "14/10/2025",
-  protocollo: "7661",
-} as const;
 
 export const ANNO_ACCORDO = "2025";
 
@@ -78,9 +69,9 @@ export function statoInizialeVerbali(p: { kind: CorsoKind; classe: string; codic
     assenti: String(Math.max(0, p.iscritti - p.presenti)),
     // Parte uguale ai presenti: l'esito del test non è nell'app, si corregge a mano.
     superati: String(p.presenti),
-    approvato: PROGETTO_FORMATIVO.approvato,
-    protocollato: PROGETTO_FORMATIVO.protocollato,
-    protocollo: PROGETTO_FORMATIVO.protocollo,
+    approvato: PREDEFINITI.approvato,
+    protocollato: PREDEFINITI.protocollato,
+    protocollo: PREDEFINITI.protocollo,
   };
 }
 

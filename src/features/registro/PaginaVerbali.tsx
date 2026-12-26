@@ -130,6 +130,7 @@ export function PaginaDocenti({ dati, set }: P) {
 
 /** Pagina 4: progetto formativo e piano del corso (uguale per tutte le classi dell'anno). */
 export function PaginaProgetto({ dati, set }: P) {
+  // Sola lettura: i valori si cambiano in "Dati scuola".
   const righe: { k: "approvato" | "protocollato" | "protocollo"; label: string }[] = [
     { k: "approvato", label: "approvato il" },
     { k: "protocollato", label: "protocollato il" },
@@ -145,12 +146,12 @@ export function PaginaProgetto({ dati, set }: P) {
           <div key={r.k} className="flex items-center gap-4">
             <span className="w-32 text-right text-[13px]">{r.label}</span>
             <div className="w-[110mm] bg-[#eceed9] py-2">
-              <Campo label={r.label} value={dati[r.k]} onChange={(v) => set({ [r.k]: v } as Partial<DatiVerbali>)} className="w-full text-center text-[13px]" />
+              <p className="text-center text-[13px]">{dati[r.k]}</p>
             </div>
           </div>
         ))}
       </div>
-      <p className="mt-6 text-[10px] text-gray-500 print:hidden">Valori uguali per tutte le classi: da adeguare ogni anno scolastico in verbali.ts (PROGETTO_FORMATIVO).</p>
+      <p className="mt-6 text-[10px] text-gray-500 print:hidden">Si modificano in “Dati scuola”, riquadro Progetto formativo.</p>
     </Foglio>
   );
 }

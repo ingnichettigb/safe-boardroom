@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import attuale from "@/features/registro/assets/intestazione-aselli.png";
-import { applica, valida, type DatiScuola, type Docente, type Versione } from "./dati";
+import { INIZIO, PREDEFINITI, applica, valida, type DatiScuola, type Docente, type Versione } from "./dati";
 import { salvaVersioni, useVersioni } from "./db";
 
 const CAMPI = [
   ["scuola", "Nome della scuola"], ["indirizzo", "Sede del corso (indirizzo)"], ["localita", "Località (per le firme)"],
   ["email", "Email"], ["telefono", "Telefono"], ["dirigente", "Dirigente scolastico (con titolo)"],
 ] as const;
+const PROGETTO = [["approvato", "approvato il"], ["protocollato", "protocollato il"], ["protocollo", "Nr di protocollo"]] as const;
+const dataIt = (g: string) => (g === INIZIO ? "dall’inizio" : new Date(`${g}T12:00`).toLocaleDateString("it-IT"));
 const oggi = () => new Date().toLocaleDateString("sv-SE");
 
 export function DatiScuolaPage() {
@@ -87,6 +89,23 @@ function Modulo({ versioni, ricarica }: { versioni: Versione[]; ricarica: () => 
           </div>
         ))}
         <Button variant="outline" onClick={() => setD({ ...d, docenti: [...d.docenti, { titolo: "", nome: "", ruolo: "" }] })}>Aggiungi docente</Button>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border bg-card p-5">
+        <h2 className="text-xl font-bold">Progetto formativo</h2>
+        <p className="text-sm text-muted-foreground">Compare nella pagina 4 del verbale. Per un nuovo protocollo scegli “Vale dal…”: i corsi precedenti conservano i vecchi valori.</p>
+        {PROGETTO.map(([k, nome]) => (
+          <label key={k} className="block text-sm font-semibold">{nome}
+            <Input value={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.value })} />
+          </label>
+        ))}
+        <h3 className="pt-2 font-bold">Storico</h3>
+        <ul className="space-y-1 text-sm">
+          {(versioni.length ? versioni : [{ valid_from: INIZIO, data: PREDEFINITI }]).map((v) => {
+            const x = { ...PREDEFINITI, ...v.data };
+            return <li key={v.valid_from}>Vale {v.valid_from === INIZIO ? "" : "dal "}{dataIt(v.valid_from)}: approvato il {x.approvato}, protocollato il {x.protocollato}, n. {x.protocollo}</li>;
+          })}
+        </ul>
       </section>
 
       <Button size="lg" disabled={!Object.keys(cambi).length} onClick={() => { setDal(oggi()); setChiedi(true); }}>Salva</Button>
