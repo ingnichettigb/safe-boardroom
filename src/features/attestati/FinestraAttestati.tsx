@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         FinestraAttestati.tsx
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 26/12/2026
  * Percorso:       src/features/attestati/FinestraAttestati.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Scopo:          Riepilogo degli iscritti e stampa/PDF degli attestati (singolo o tutti gli idonei).
+ * Scopo:          Riepilogo degli iscritti e stampa/PDF degli attestati (singolo, un file per alunno, o PDF unico).
  * ========================================================================== */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -76,6 +76,8 @@ export function FinestraAttestati({
   const test = useAttestati(sedute, aperta);
   const [esclusi, setEsclusi] = useState<ReadonlySet<string>>(new Set());
   const [stampa, setStampa] = useState<{ voci: Voce[]; file: string } | null>(null);
+  // Il browser salva un PDF per finestra di stampa: con "un file per alunno" si avanza un clic alla volta.
+  const [coda, setCoda] = useState<{ lista: Voce[]; fatti: number } | null>(null);
 
   const tutte = voci({
     righe: calc.righe,
@@ -131,11 +133,21 @@ export function FinestraAttestati({
       : [`Codice corso non progressivo (${dati.codice}): controlla il numero di registrazione.`]),
   ];
 
+  const conferma = () =>
+    !avvisi.length || window.confirm(`${avvisi.join("\n")}\n\nVuoi procedere con la stampa?`);
   const avvia = (lista: Voce[], nome: string) => {
-    if (avvisi.length && !window.confirm(`${avvisi.join("\n")}\n\nVuoi procedere con la stampa?`))
-      return;
-    setStampa({ voci: lista, file: nome });
+    if (conferma()) setStampa({ voci: lista, file: nome });
   };
+  // Nel nome del file va la classe dell'alunno (es. "3C LI"), non il testo lungo del corso.
+  const nomeSingolo = (v: Voce) => nomeFileSingolo({ ...file, classe: v.classe }, v);
+  const classi = [...new Set(scelti.map((v) => v.classe))];
+  const nomeUnico = nomeFileTutti(classi.length === 1 ? { ...file, classe: classi[0]! } : file);
+  const stampaProssimo = (lista: Voce[], fatti: number) => {
+    const v = lista[fatti]!;
+    setStampa({ voci: [v], file: nomeSingolo(v) });
+    setCoda(fatti + 1 < lista.length ? { lista, fatti: fatti + 1 } : null);
+  };
+  const prossimo = coda?.lista[coda.fatti];
 
   // Stampa dopo che le pagine sono montate e le immagini pronte; il titolo diventa il nome del PDF.
   useEffect(() => {
@@ -174,7 +186,10 @@ export function FinestraAttestati({
       <Dialog
         open={aperta}
         onOpenChange={(v) => {
-          if (!v) onChiudi();
+          if (!v) {
+            setCoda(null);
+            onChiudi();
+          }
         }}
       >
         <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col">
@@ -203,7 +218,7 @@ export function FinestraAttestati({
               .
             </p>
           )}
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div className="min-h-0 flex-1 overflow-auto pr-3">
             {!pronto ? (
               <p className="p-4 text-sm text-muted-foreground">Lettura delle consegne…</p>
             ) : (
@@ -231,7 +246,7 @@ export function FinestraAttestati({
                           size="sm"
                           variant="outline"
                           disabled={!!stampa}
-                          onClick={() => avvia([v], nomeFileSingolo(file, v))}
+                          onClick={() => avvia([v], nomeSingolo(v))}
                         >
                           Stampa/PDF singolo
                         </Button>
@@ -246,13 +261,36 @@ export function FinestraAttestati({
             <p role="status" className="text-sm">
               {scelti.length} / {idonei.length} idonei selezionati · {tutte.length} iscritti
             </p>
-            <Button
-              className="ml-auto"
-              disabled={!pronto || !scelti.length || !!stampa}
-              onClick={() => avvia(scelti, nomeFileTutti(file))}
-            >
-              <FileDown className="h-4 w-4" /> Stampa/PDF tutti gli idonei
-            </Button>
+            {coda && prossimo ? (
+              <>
+                <Button variant="ghost" className="ml-auto" onClick={() => setCoda(null)}>
+                  Interrompi
+                </Button>
+                <Button disabled={!!stampa} onClick={() => stampaProssimo(coda.lista, coda.fatti)}>
+                  <FileDown className="h-4 w-4" /> Salva il prossimo ({coda.fatti + 1} di{" "}
+                  {coda.lista.length}): {prossimo.nome}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  className="ml-auto"
+                  disabled={!pronto || !scelti.length || !!stampa}
+                  onClick={() => {
+                    if (conferma()) stampaProssimo(scelti, 0);
+                  }}
+                >
+                  Tutti, un file per alunno
+                </Button>
+                <Button
+                  disabled={!pronto || !scelti.length || !!stampa}
+                  onClick={() => avvia(scelti, nomeUnico)}
+                >
+                  <FileDown className="h-4 w-4" /> Tutti in un unico PDF
+                </Button>
+              </>
+            )}
           </div>
         </DialogContent>
       </Dialog>
