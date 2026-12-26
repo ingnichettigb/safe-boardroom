@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         agenda.ts
- * Revisione:      01
- * Data revisione: 24/12/2026
+ * Revisione:      02
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/agenda/agenda.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 2): logica pura di incontri, gruppi e avvisi.
+ *                 02: fasciaOraria per calendario e stampa del mese.
  * ========================================================================== */
 import { seduteDelCorso } from "@/features/registro/use-sedute";
 import type { Session } from "@/lib/safeboard";
@@ -75,6 +76,10 @@ export const nomeIncontro = (i: Incontro) =>
   [i.riferimento.class_name, i.riferimento.course_code].filter(Boolean).join(" · ") ||
   i.riferimento.title ||
   i.riferimento.code;
+
+/** Orario da mostrare nel calendario; vuoto se manca l'inizio. */
+export const fasciaOraria = (i: Pick<Incontro, "dalle" | "alle">) =>
+  !i.dalle ? "" : i.alle ? `${i.dalle}–${i.alle}` : i.dalle;
 
 const normale = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 

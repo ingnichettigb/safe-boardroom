@@ -1,13 +1,14 @@
 /* ==========================================================================
  * Titolo:         AgendaPage.tsx
- * Revisione:      04
- * Data revisione: 25/12/2026
+ * Revisione:      05
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/agenda/AgendaPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 2): elenco degli incontri con avvisi e azioni.
  *                 02: calendario mensile, esportazione .ics, Google Calendar e stampa.
  *                 03: «Invita il corso» per email.
  *                 04: inviti da aggiornare o annullare.
+ *                 05: calendario a tutta larghezza; stampa del mese in StampaMese.tsx.
  * ========================================================================== */
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -48,11 +49,13 @@ import {
   type Incontro,
 } from "./agenda";
 import { CalendarioMensile } from "./CalendarioMensile";
-import { esportabile, linkGoogle, nomeMese, scaricaIcs, settimaneDelMese } from "./calendario";
+import { ElencoStampato } from "./ElencoStampato";
+import { esportabile, linkGoogle, scaricaIcs } from "./calendario";
 import { CambiaInvito } from "./inviti/CambiaInvito";
 import { useRegistroInviti } from "./inviti/db";
 import { InvitaCorso } from "./inviti/InvitaCorso";
 import { invitiSpediti, nomeInvito, type InvitoSpedito } from "./inviti/stato";
+import { StampaMese } from "./StampaMese";
 import { useAgenda } from "./use-agenda";
 
 export function AgendaPage() {
@@ -120,7 +123,7 @@ function Elenco({ userId }: { userId: string }) {
             </Link>
           </Button>
         </header>
-        <div className="mx-auto max-w-3xl px-6 py-10">
+        <div className={`mx-auto px-6 py-10 ${vista === "calendario" ? "max-w-7xl" : "max-w-3xl"}`}>
           <h1 className="text-3xl font-bold">Agenda</h1>
           {lettura.isPending && <p className="mt-6 text-muted-foreground">Carico gli incontri…</p>}
           {lettura.isError && (
@@ -208,7 +211,7 @@ function Elenco({ userId }: { userId: string }) {
                 onMese={cambiaMese}
                 onScelto={setGiorno}
               />
-              <section className="mt-8" aria-live="polite">
+              <section className="mt-8 max-w-3xl" aria-live="polite">
                 <h3 className="text-lg font-bold">Il {dataIt(giorno)}</h3>
                 {delGiorno.length === 0 && (
                   <p className="mt-2 text-muted-foreground">Nessun incontro in questo giorno.</p>
@@ -277,75 +280,30 @@ function Elenco({ userId }: { userId: string }) {
           />
         )}
       </main>
-      <Stampa incontri={incontri} mese={vista === "calendario" ? mese : null} />
+      {vista === "calendario" ? (
+        <StampaMese incontri={incontri} mese={mese} />
+      ) : (
+        <Stampa incontri={incontri} />
+      )}
     </>
   );
 }
 
-/** Foglio di stampa: l'elenco per gruppi, oppure il mese scelto. Senza pulsanti né navigazione. */
-function Stampa({ incontri, mese }: { incontri: readonly Incontro[]; mese: string | null }) {
-  const delMese = mese ? incontri.filter((i) => i.data.startsWith(mese)) : [];
-  const blocchi = mese
-    ? [{ id: "mese", titolo: "Incontri del mese", righe: [...delMese].sort(perData) }]
-    : GRUPPI.map((g) => ({ ...g, righe: incontri.filter((i) => i.gruppo === g.id) })).filter(
-        (g) => g.righe.length,
-      );
+/** Foglio di stampa dell'elenco per gruppi. Senza pulsanti né navigazione. */
+function Stampa({ incontri }: { incontri: readonly Incontro[] }) {
+  const blocchi = GRUPPI.map((g) => ({
+    ...g,
+    righe: incontri.filter((i) => i.gruppo === g.id),
+  })).filter((g) => g.righe.length);
   return (
     <section className="hidden min-h-screen bg-paper p-6 text-sm text-note-ink print:block">
-      <h1 className="text-2xl font-bold capitalize">Agenda{mese ? ` · ${nomeMese(mese)}` : ""}</h1>
-      {mese && (
-        <table className="mt-4 w-full table-fixed border-collapse">
-          <tbody>
-            {settimaneDelMese(mese).map((settimana, k) => (
-              <tr key={k} className="break-inside-avoid">
-                {settimana.map((g, n) => (
-                  <td key={n} className="h-16 border border-note-ink p-1 align-top text-xs">
-                    {g && <strong>{Number(g.slice(8))}</strong>}
-                    {delMese
-                      .filter((i) => i.data === g)
-                      .map((i) => (
-                        <div key={i.chiave} className="break-words">
-                          {i.dalle} {nomeIncontro(i)}
-                        </div>
-                      ))}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <h1 className="text-2xl font-bold">Agenda</h1>
       {blocchi.map((b) => (
-        <div key={b.id} className="mt-5">
-          <h2 className="text-lg font-bold">{b.titolo}</h2>
-          {b.righe.length === 0 && <p>Nessun incontro.</p>}
-          <ul>
-            {b.righe.map((i) => (
-              <li key={i.chiave} className="break-inside-avoid border-b border-note-ink py-1">
-                <strong>{dataIt(i.data) || "Data da decidere"}</strong>
-                {[
-                  i.dalle && i.alle ? `${i.dalle}–${i.alle}` : "",
-                  nomeIncontro(i),
-                  etichettaCorso({
-                    course_kind: i.riferimento.course_kind ?? null,
-                    sitting: i.seduta,
-                  }),
-                  i.aula,
-                  i.stato === "cestino" ? "seduta nel cestino" : "",
-                ]
-                  .filter(Boolean)
-                  .map((x) => ` · ${x}`)}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ElencoStampato key={b.id} titolo={b.titolo} righe={b.righe} />
       ))}
     </section>
   );
 }
-
-const perData = (a: Incontro, b: Incontro) =>
-  `${a.data} ${a.dalle}`.localeCompare(`${b.data} ${b.dalle}`);
 
 function Scheda({
   i,
