@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      08
- * Data revisione: 25/12/2026
+ * Revisione:      09
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Aula della seduta aperta e pulsante "Date e aula" nella scelta; documenti stampati invariati.
+ * Modifiche:      Passa le sedute al Registro per gli Attestati.
  * ========================================================================== */
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
 import { useVersioni } from "@/features/scuola/db";
@@ -249,7 +249,7 @@ export function RegistroPage({ code }: { code: string }) {
   }));
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} verbali={verbaliAllegati} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor sedute={collegate.map((x) => x.id)} iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} verbali={verbaliAllegati} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")

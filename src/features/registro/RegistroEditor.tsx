@@ -1,16 +1,17 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      05
- * Data revisione: 24/12/2026
+ * Revisione:      06
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Avviso omonimi aggiornato.
+ * Modifiche:      Pulsante Attestati.
  * ========================================================================== */
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, FileDown } from "lucide-react";
+import { ArrowLeft, Award, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { FinestraAttestati } from "@/features/attestati";
 import { Button } from "@/components/ui/button";
 import type { Occupant } from "@/features/presenze/aula";
 import { PaginaArgomenti, PaginaCopertina } from "./PaginaCopertina";
@@ -56,7 +57,10 @@ export function RegistroEditor({
   anagrafica,
   classeCorso,
   verbali,
+  sedute,
 }: {
+  /** Id di tutte le sedute del corso (per le consegne del test negli Attestati). */
+  sedute: readonly string[];
   /** Se presente, i Verbali stanno nella stessa schermata e nello stesso PDF. */
   verbali?: DatiVerbali | null;
   anagrafica: readonly SchedaAnagrafica[];
@@ -80,6 +84,7 @@ export function RegistroEditor({
   const [pending, setPending] = useState(0);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [attestatiAperti, setAttestatiAperti] = useState(false);
   // Serializza gli aggiornamenti: il testo più recente non può essere sovrascritto da una richiesta precedente.
   const queue = useRef<Promise<void>>(Promise.resolve());
   const unsaved = useRef(new Map<string, string>());
@@ -270,11 +275,15 @@ export function RegistroEditor({
             <option value="sintesi">Gradimento: solo sintesi</option>
             <option value="schede">Gradimento: sintesi e schede</option>
           </select>
+          <Button variant="outline" disabled={blocked || !registro.pronto} onClick={() => setAttestatiAperti(true)}>
+            <Award className="h-4 w-4" /> Attestati
+          </Button>
           <Button disabled={blocked || bloccoStampa} onClick={creaPdf}>
             <FileDown className="h-4 w-4" /> {verbali ? "Crea PDF unico (A4)" : "Crea PDF (A4)"}
           </Button>
         </div>
       </header>
+      <FinestraAttestati aperta={attestatiAperti} onChiudi={() => setAttestatiAperti(false)} dati={vista} calc={calc} anagrafica={anagrafica} classeCorso={classeCorso} sedute={sedute} />
       <PannelloRegistro righe={calc.righe} esiti={calc.esiti} svolti={calc.svolti} s={registro.s}
         onConferma={() => void registro.salva({ confermati: (registro.s.confermati ?? 0) + 1, righe: calc.base })}
         onRevoca={() => void registro.salva({ confermati: (registro.s.confermati ?? 1) - 1 })}
