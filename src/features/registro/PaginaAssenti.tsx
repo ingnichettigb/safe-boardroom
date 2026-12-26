@@ -1,10 +1,14 @@
-/**
- * File:        PaginaAssenti.tsx
- * Percorso:    src/features/registro/PaginaAssenti.tsx
- * Ultima mod.: 24/12/2026
- * Modifiche:   Foglio assenti con il numero di posizione nel registro.
- * Scopo:       Foglio in aggiunta al registro: assenti di ogni seduta e alunni presenti a una sola seduta (*). Tutto modificabile.
- */
+/* ==========================================================================
+ * Titolo:         PaginaAssenti.tsx
+ * Revisione:      02
+ * Data revisione: 26/12/2026 20:40
+ * Percorso:       src/features/registro/PaginaAssenti.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Foglio in aggiunta al registro: assenti di ogni seduta, aggiunti e
+ *                 presenti a una sola seduta (*).
+ * Modifiche:      Foglio assenti con il numero di posizione nel registro.
+ *                 02: riquadro «Aggiunti» dopo gli assenti.
+ * ========================================================================== */
 import { Testo } from "./campi";
 import { TitoloCorso } from "./TitoloCorso";
 import { type DatiRegistro } from "./corsi";
@@ -34,6 +38,12 @@ export function PaginaAssenti({ dati, set }: { dati: DatiRegistro; set: (p: Part
             </div>
           </div>
         ))}
+        <div className="border border-cornice">
+          <p className="border-b border-cornice px-1 py-0.5 font-bold">Aggiunti: {dati.aggiunti?.length ?? 0}</p>
+          <div className="min-h-[20mm] columns-2 px-1 py-0.5">
+            {dati.aggiunti?.length ? dati.aggiunti.map((a) => <p key={a}>{a}</p>) : <p>Nessuno.</p>}
+          </div>
+        </div>
         {dati.nSedute > 1 && (
           <div className="border border-cornice">
             <p className="border-b border-cornice px-1 py-0.5 font-bold">* {dati.nSedute > 2 ? "Non presenti a tutte le sedute" : "Presenti a una sola seduta"} (segnati con * nell'elenco)</p>

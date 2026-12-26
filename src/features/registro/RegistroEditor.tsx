@@ -1,10 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      07
- * Data revisione: 26/12/2026
+ * Revisione:      08
+ * Data revisione: 26/12/2026 20:40
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Registro: anteprima modificabile e stampa.
  * Modifiche:      Chiede dove memorizzare un argomento modificato.
+ *                 08: riquadro «Aggiunti» nel foglio assenti.
  * ========================================================================== */
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
@@ -144,6 +146,10 @@ export function RegistroEditor({
     blocchi: conTestFinale(dati.blocchi),
     righe: calc.righe.slice(0, MAX_ALUNNI).map((r, i) => ({ nome: r.nome, classe: r.classe && r.classe !== dati.classe ? r.classe : null, asterisco: calc.esiti[i]!.asterisco })),
     assenti: calc.assenti.map((a) => a.join("\n")),
+    // Senza un elenco di iscritti non ha senso parlare di aggiunti.
+    aggiunti: calc.righe.some((r) => r.iscritto)
+      ? calc.righe.slice(0, MAX_ALUNNI).flatMap((r, i) => (r.iscritto ? [] : [`${i + 1}. ${r.nome} ${r.classe ?? dati.classe}${dati.nSedute > 1 ? ` (dalla seduta ${r.giorno + 1})` : ""}`]))
+      : [],
   };
   const spunta = (i: number, g: number, k: number) => {
     const key = calc.righe[i]!.key;
@@ -259,7 +265,7 @@ export function RegistroEditor({
         />
       ),
     })),
-    ...(vista.nSedute > 1 || vista.assenti.some((a) => a.trim())
+    ...(vista.nSedute > 1 || vista.assenti.some((a) => a.trim()) || vista.aggiunti?.length
       ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={vista} set={set} /> }]
       : []),
     ...pagineGradimento,

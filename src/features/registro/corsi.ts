@@ -1,10 +1,12 @@
 /* ==========================================================================
  * Titolo:         corsi.ts
- * Revisione:      02
- * Data revisione: 26/12/2026
+ * Revisione:      03
+ * Data revisione: 26/12/2026 20:40
  * Percorso:       src/features/registro/corsi.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Descrizione:    Registro: tipi e dati di partenza dei corsi.
  * Modifiche:      Corso base: aggiunto l'argomento «pericolo» dopo «danno».
+ *                 03: riquadro «Aggiunti» nel foglio assenti.
  * ========================================================================== */
 import { AGGIORNAMENTO_PREPOSTI } from "@/features/aggiornamento_preposti/corso";
 
@@ -62,6 +64,8 @@ export type DatiRegistro = {
   nSedute: number;
   /** Assenti di ogni seduta, un nome per riga (foglio assenti in aggiunta). */
   assenti: string[];
+  /** Alunni aggiunti oltre gli iscritti, una riga ciascuno (riquadro del foglio assenti). */
+  aggiunti?: string[];
 };
 
 export type CorsoDef = {
