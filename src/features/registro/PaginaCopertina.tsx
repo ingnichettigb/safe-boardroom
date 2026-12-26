@@ -170,11 +170,6 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
           <span className={FIRMA} />
         </p>
         <p className="flex items-end justify-center gap-6">
-          {def.dataFirma && (
-            <span className="flex items-end gap-1 font-bold">
-              Data <span className="inline-block h-4 w-32 border-b border-cornice" />
-            </span>
-          )}
           <span className="flex items-end gap-1">
             <b>Luogo</b>{" "}
             <Campo
@@ -184,6 +179,11 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
               className="w-36"
             />
           </span>
+          {def.dataFirma && (
+            <span className="flex items-end gap-1 font-bold">
+              Data <span className="inline-block h-4 w-32 border-b border-cornice" />
+            </span>
+          )}
         </p>
       </div>
     </section>
@@ -220,7 +220,7 @@ export function PaginaArgomenti({
       <p className="mt-2 font-bold">Contenuti:</p>
       <ul className={dueColonne ? "columns-2 gap-6" : ""}>
         {dati.argomenti.map((a) => (
-          <li key={a.extraId ?? a.n} className="mb-0.5 flex break-inside-avoid items-start gap-1">
+          <li key={a.extraId ?? a.n} className={`mb-0.5 flex break-inside-avoid items-start gap-1 ${a.trattato ? "" : "print:hidden"}`}>
             <input
               type="checkbox"
               aria-label={`Argomento ${a.n} trattato (si spunta dalle ore di lezione)`}
@@ -235,7 +235,7 @@ export function PaginaArgomenti({
                 label={`Testo argomento ${a.n}`}
                 value={a.testo}
                 onChange={(v) => setArgomento(a.n, { testo: v })}
-                className={a.trattato ? "" : "text-gray-400 line-through"}
+                className={a.trattato ? "" : "text-gray-400"}
               />
               {!a.trattato && (
                 <span className="px-0.5 text-[10px] italic text-gray-500">non trattato</span>

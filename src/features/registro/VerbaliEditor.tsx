@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { confermaStampa } from "./avviso-stampa";
 import { CORSI } from "./corsi";
 import { pagineVerbali } from "./pagine-verbali";
 import { nomeFileVerbali, VERBALI_PRINT_CSS, type DatiVerbali } from "./verbali";
@@ -22,6 +23,7 @@ export function VerbaliEditor({ iniziale, onIndietro }: { iniziale: DatiVerbali;
   const pagine = pagineVerbali(dati, set);
 
   const creaPdf = () => {
+    if (!confermaStampa()) return;
     // Il nome del PDF proposto dal browser è il titolo della pagina.
     const prima = document.title;
     document.title = nomeFileVerbali(dati);

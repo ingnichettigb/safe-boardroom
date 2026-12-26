@@ -6,6 +6,7 @@
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Avviso omonimi aggiornato.
  * ========================================================================== */
+import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { toast } from "sonner";
@@ -112,6 +113,7 @@ export function RegistroEditor({
   // Righe, asterischi e assenti vengono sempre dalle spunte; il resto è quello scritto qui.
   const vista: DatiRegistro = {
     ...dati,
+    blocchi: conTestFinale(dati.blocchi),
     righe: calc.righe.slice(0, MAX_ALUNNI).map((r, i) => ({ nome: r.nome, classe: r.classe && r.classe !== dati.classe ? r.classe : null, asterisco: calc.esiti[i]!.asterisco })),
     assenti: calc.assenti.map((a) => a.join("\n")),
   };
@@ -176,6 +178,7 @@ export function RegistroEditor({
   const daDecidere = verbali ? calc.esiti.filter((e) => e.esito === "da_decidere").length : 0;
   const bloccoStampa = omonimi.length > 0 || daDecidere > 0;
   const creaPdf = () => {
+    if (!confermaStampa(vista)) return;
     const prima = document.title;
     if (datiVerbali) document.title = nomeFileFascicolo(datiVerbali);
     window.print();

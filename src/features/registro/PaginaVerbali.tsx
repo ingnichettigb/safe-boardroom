@@ -203,8 +203,8 @@ export function PaginaVerbale({ dati, set }: P) {
           <p className="text-[9px] italic">“Firma autografa omessa ai sensi dell’art. 3 del D. Lgs. n. 39/1993”.</p>
         </div>
         <div className="flex justify-between p-2">
-          <p><b>Data</b> <span className="ml-4">{dati.periodo}</span></p>
           <p><b>Luogo</b> <Campo label="Luogo" value={dati.luogo} onChange={(v) => set({ luogo: v })} className="ml-2 w-32" /></p>
+          <p><b>Data</b> <span className="ml-4">{dati.periodo}</span></p>
         </div>
       </div>
     </Foglio>
