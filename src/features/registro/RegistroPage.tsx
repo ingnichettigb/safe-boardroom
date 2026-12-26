@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      09
+ * Revisione:      10
  * Data revisione: 26/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Passa le sedute al Registro per gli Attestati.
+ * Modifiche:      Correzione del nome nelle presenze dopo la scelta in anagrafica.
  * ========================================================================== */
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
 import { useVersioni } from "@/features/scuola/db";
@@ -239,6 +239,21 @@ export function RegistroPage({ code }: { code: string }) {
     if (p) await conControllo({ tipo: "fascicolo", kind, tutta: tuttaLaClasse, anno, p });
   };
 
+  /** Nome scelto in anagrafica: si corregge nelle presenze di tutte le sedute e nelle righe già confermate. */
+  const rinomina = async (vecchio: string, nuovo: string) => {
+    const k = chiaveNome(vecchio);
+    const ids = presenze.flat().filter((o) => chiaveNome(o.student_name) === k).map((o) => o.id);
+    if (ids.length) {
+      const { error } = await supabase.from("attendance_seats").update({ student_name: nuovo }).in("id", ids);
+      if (error) { toast.error("Nome non corretto nelle presenze: riprova."); return; }
+    }
+    const righe = registro.s.righe;
+    if (righe?.some((r) => chiaveNome(r.nome) === k))
+      await registro.salva({ righe: righe.map((r) => (chiaveNome(r.nome) === k ? { ...r, nome: nuovo } : r)) });
+    await qc.invalidateQueries();
+    toast.success("Nome corretto nel registro.");
+  };
+
   const aule: DatiAula[] = collegate.map((x, k) => ({
     code: x.code,
     title: x.title,
@@ -285,6 +300,7 @@ export function RegistroPage({ code }: { code: string }) {
           classeCorso={attesa.p.cc.class_name}
           classi={[...new Set(anagrafica.map((a) => a.class_name))]}
           onSalvato={() => void leggiTutti(attesa.anno).then(setAnagrafica).catch(() => toast.error("Anagrafica non ricaricata: chiudi e riapri."))}
+          onRinomina={(v, n) => void rinomina(v, n)}
           onContinua={() => { setAttesa(null); void procedi(attesa, anagrafica); }}
           onAnnulla={() => setAttesa(null)}
         />

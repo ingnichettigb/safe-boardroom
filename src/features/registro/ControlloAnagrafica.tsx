@@ -1,15 +1,15 @@
 /* ==========================================================================
  * Titolo:         ControlloAnagrafica.tsx
- * Revisione:      01
- * Data revisione: 24/12/2026
+ * Revisione:      02
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/registro/ControlloAnagrafica.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Nuovo: finestra dei nominativi da sistemare.
+ * Modifiche:      Se la scheda scelta è scritta diversamente, propone di correggere il nome.
  * ========================================================================== */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { chiaveClasse } from "@/features/alunni/anagrafica";
+import { chiaveClasse, chiaveNome } from "@/features/alunni/anagrafica";
 import { SchedaAlunno } from "@/features/alunni/SchedaAlunno";
 import type { Alunno } from "@/features/alunni/dati";
 import type { Problema } from "./controllo";
@@ -20,11 +20,13 @@ type Props = {
   classeCorso: string;
   classi: readonly string[];
   onSalvato: () => void;
+  /** Corregge il nome scritto nelle presenze con quello dell’anagrafica. */
+  onRinomina: (vecchio: string, nuovo: string) => void;
   onContinua: () => void;
   onAnnulla: () => void;
 };
 
-export function ControlloAnagrafica({ problemi, anno, classeCorso, classi, onSalvato, onContinua, onAnnulla }: Props) {
+export function ControlloAnagrafica({ problemi, anno, classeCorso, classi, onSalvato, onRinomina, onContinua, onAnnulla }: Props) {
   const [aperta, setAperta] = useState<Problema<Alunno> | null>(null);
 
   if (aperta) {
@@ -34,7 +36,13 @@ export function ControlloAnagrafica({ problemi, anno, classeCorso, classi, onSal
     return (
       <SchedaAlunno key={riga.key} alunno={scheda} anno={anno} classi={classi}
         iniziali={{ last_name: cognome, first_name: nome.join(" "), class_name: classe, fiscal_code: riga.cf ?? "" }}
-        onClose={() => setAperta(null)} onSalvato={() => { setAperta(null); onSalvato(); }} />
+        onClose={() => setAperta(null)} onSalvato={(_, salvato) => {
+          setAperta(null);
+          onSalvato();
+          if (salvato.scelto && chiaveNome(salvato.nome) !== chiaveNome(riga.nome)
+            && window.confirm(`Nel registro è scritto “${riga.nome}”, in anagrafica “${salvato.nome}”.\n\nCorreggo il nome nelle presenze? Senza correzione le presenze non vengono collegate alla scheda.`))
+            onRinomina(riga.nome, salvato.nome);
+        }} />
     );
   }
 
