@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         BancoPrevisto.tsx
- * Revisione:      01
- * Data revisione: 24/12/2026
+ * Revisione:      02
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/presenze/predisposizione/BancoPrevisto.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ *                 02: aggiornato l'avviso su test e gradimento.
  * ========================================================================== */
 import { useState, type HTMLAttributes } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -60,7 +61,7 @@ export function BancoPrevisto({ persona, banco, sessionId, dropProps, ring, onSp
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{nome}</DialogTitle>
-            <DialogDescription>{seatLabel(banco)}. Usa "Segna presente" solo se l'alunno non ha il telefono: questa registrazione non è collegata a nessun telefono, quindi non potrà compilare test e gradimento.</DialogDescription>
+            <DialogDescription>{seatLabel(banco)}. Usa "Segna presente" solo se l'alunno non ha il telefono: per il test verrà riconosciuto scrivendo cognome e nome.</DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-wrap gap-2">
             <Button type="button" variant="outline" disabled={busy} onClick={cambiaAssenza}><UserX className="h-4 w-4" /> {persona.absent ? "Annulla assenza" : "Segna assente"}</Button>

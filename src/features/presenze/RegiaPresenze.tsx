@@ -1,15 +1,16 @@
 /* ==========================================================================
  * Titolo:         RegiaPresenze.tsx
- * Revisione:      02
- * Data revisione: 24/12/2026
+ * Revisione:      03
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/presenze/RegiaPresenze.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Scelta degli omonimi e correzioni del nome in Regia.
+ *                 03: Chiamata classica; note con ora; aggiornato l'avviso su test e gradimento.
  * ========================================================================== */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Eye, EyeOff, Move, NotebookPen, QrCode, Trash2, TriangleAlert, UserPlus } from "lucide-react";
+import { ArrowLeft, ClipboardList, Eye, EyeOff, Move, NotebookPen, QrCode, Trash2, TriangleAlert, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +26,9 @@ import { Logo } from "@/components/Logo";
 import { classCourseLabel } from "@/lib/safeboard";
 import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
 import { AulaMap } from "./AulaMap";
+import { AppelloClassico } from "./appello/AppelloClassico";
+import { posaSulBanco } from "./appello/azioni";
+import { notaConOra } from "./appello/elenco";
 import { BancoPrevisto } from "./predisposizione/BancoPrevisto";
 import { EmailAssenti } from "./predisposizione/EmailAssenti";
 import { salvaAssenza } from "./predisposizione/assenze";
@@ -68,6 +72,7 @@ export function RegiaPresenze({ code }: { code: string }) {
   const [adding, setAdding] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
+  const [appello, setAppello] = useState(false);
   const piano = usePredisposizione(owner ? s?.id : undefined, occupants.data, room.data?.hidden_seats);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
@@ -153,20 +158,42 @@ export function RegiaPresenze({ code }: { code: string }) {
           {unlisted.size > 0 && <p className="flex items-center gap-1 rounded-md border border-warning px-2 py-1 text-sm font-semibold text-warning"><TriangleAlert className="h-4 w-4" aria-hidden="true" /> {UNLISTED_LABEL}: {unlisted.size}</p>}
           {piano.contatori.iscritti > 0 && <EmailAssenti sessione={s} assenti={piano.mancanti} data={new Date(people.map((o) => o.created_at).sort()[0] ?? Date.now())} />}
           <Partecipanti sessionId={s.id} anno={s.school_year} />
-          <Button variant={prep ? "default" : "outline"} aria-pressed={prep} onClick={() => { setPrepChoice(!prep); setMoving(null); }}>
+          <Button variant={prep && !appello ? "default" : "outline"} aria-pressed={prep && !appello} onClick={() => { setPrepChoice(appello || !prep); setAppello(false); setMoving(null); }}>
             <Eye className="h-4 w-4" /> Preparazione Aula
           </Button>
-          <Button onClick={publish}><QrCode className="h-4 w-4" /> {current.published ? "Apri QR Code presenze" : "Pubblica"}</Button>
+          <Button variant={appello ? "default" : "outline"} aria-pressed={appello} disabled={!piano.iscritti.length}
+            title={piano.iscritti.length ? "Appello senza telefoni" : "Carica prima i Partecipanti"}
+            onClick={() => { setAppello(!appello); setPrepChoice(false); setMoving(null); }}>
+            <ClipboardList className="h-4 w-4" /> Chiamata classica
+          </Button>
+          <Button onClick={() => { setAppello(false); publish(); }}><QrCode className="h-4 w-4" /> {current.published ? "Apri QR Code presenze" : "Pubblica"}</Button>
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={current.published} onCheckedChange={(v) => void saveRoom({ ...current, published: v })} aria-label="Presenze aperte agli alunni" /> Presenze aperte agli alunni
           </label>
         </div>
       </header>
 
-      <section className="mx-auto max-w-6xl px-6 py-6">
+      <section className={`mx-auto px-6 py-6 ${appello ? "max-w-[96rem]" : "max-w-6xl"}`}>
         <div className="mb-4"><DaControllare sessionId={s.id} /></div>
         <Richieste sessionId={s.id} persone={people} />
         <IdentitaRegia sessionId={s.id} anno={s.school_year ?? null} classe={s.class_name ?? null} persone={people} />
+        {appello ? (
+          <AppelloClassico
+            iscritti={piano.iscritti} occupanti={people} nascosti={hidden} aperte={current.published}
+            onAperte={(v) => void saveRoom({ ...current, published: v })}
+            onPosa={async (banco, persona, come) => {
+              await posaSulBanco(s.id, banco, persona, come);
+              await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] });
+              await qc.invalidateQueries({ queryKey: ["presenze-occupants", s.id] });
+            }}
+            onSposta={move}
+            onStato={(o, come) => void impostaStato([o], come).then(refresh)}
+            onAssenza={async (persona, assente) => { await salvaAssenza(s.id, persona.fiscal_code, assente); await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] }); }}
+            onApri={setOpen} onAggiungi={setAdding}
+            onRiattiva={(banco) => void toggleSeat(banco)}
+            onChiudi={() => setAppello(false)}
+          />
+        ) : (<>
         {!prep && <BarraStato onScelta={async (st) => { await impostaTutti(s.id, st, people, piano.previsti, piano.senzaBanco); await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] }); refresh(); }} />}
         <p className="mb-6 text-sm text-muted-foreground">
           {prep
@@ -248,15 +275,16 @@ export function RegiaPresenze({ code }: { code: string }) {
             </ul>
           </div>
         )}
+        </>)}
       </section>
 
       {adding && <AddDialog key={adding} seat={adding} sessionId={s.id} classeIniziale={s.class_name ?? ""} onClose={() => setAdding(null)} onChanged={refresh} />}
-      {open && <SeatDialog key={open.id} person={open} unlisted={unlisted.has(open.id)} className={s.class_name ?? ""} onClose={() => setOpen(null)} onChanged={refresh} onMove={() => { setMoving(open.seat_id); setOpen(null); }} />}
+      {open && <SeatDialog key={open.id} person={open} unlisted={unlisted.has(open.id)} className={s.class_name ?? ""} onClose={() => setOpen(null)} onChanged={refresh} onMove={appello ? undefined : () => { setMoving(open.seat_id); setOpen(null); }} />}
     </main>
   );
 }
 
-function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }: { person: Occupant; unlisted: boolean; className: string; onClose: () => void; onChanged: () => void; onMove: () => void }) {
+function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }: { person: Occupant; unlisted: boolean; className: string; onClose: () => void; onChanged: () => void; onMove: (() => void) | undefined }) {
   const [note, setNote] = useState(person.note);
   const [confirmFree, setConfirmFree] = useState(false);
   const save = async () => {
@@ -279,6 +307,9 @@ function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }:
         <div className="space-y-3">
           {unlisted && <p className="flex items-start gap-2 rounded-md border border-warning p-2 text-sm font-semibold text-warning"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {UNLISTED_LABEL}: questo nome non c'è nell'elenco caricato della classe {className}.</p>}
           <div className="flex flex-wrap gap-2">
+            {(["Entrato", "Uscito"] as const).map((v) => (
+              <Button key={v} type="button" size="sm" variant="secondary" onClick={() => setNote((n) => notaConOra(n, v, new Date()))}>{v} alle…</Button>
+            ))}
             {QUICK_NOTES.map((q) => (
               <Button key={q} type="button" size="sm" variant="secondary" onClick={() => setNote((n) => (n.trim() ? `${n.trim()}, ${q}` : q).slice(0, NOTE_MAX))}>{q}</Button>
             ))}
@@ -287,7 +318,7 @@ function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }:
         </div>
         <DialogFooter className="gap-2 sm:justify-between">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={onMove}><Move className="h-4 w-4" /> Sposta</Button>
+            {onMove && <Button type="button" variant="outline" onClick={onMove}><Move className="h-4 w-4" /> Sposta</Button>}
             {confirmFree
               ? <Button type="button" variant="destructive" onClick={free}><Trash2 className="h-4 w-4" /> Conferma: libera</Button>
               : <Button type="button" variant="outline" onClick={() => setConfirmFree(true)}><Trash2 className="h-4 w-4" /> Libera banco</Button>}
@@ -324,7 +355,7 @@ function AddDialog({ seat, sessionId, classeIniziale, onClose, onChanged }: { se
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Aggiungi alunno</DialogTitle>
-          <DialogDescription>{seatLabel(seat)} · non è collegato a un telefono, quindi non potrà compilare test e gradimento</DialogDescription>
+          <DialogDescription>{seatLabel(seat)} · per il test verrà riconosciuto scrivendo cognome e nome</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">

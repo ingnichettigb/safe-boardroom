@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         use-predisposizione.ts
+ * Revisione:      02
+ * Data revisione: 26/12/2026
+ * Percorso:       src/features/presenze/predisposizione/use-predisposizione.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Restituisce anche gli iscritti (per la Chiamata classica).
+ * ========================================================================== */
 import { useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { leggiPartecipanti } from "@/features/partecipanti/dati/db";
@@ -12,5 +20,5 @@ export function usePredisposizione(sessionId: string | undefined, presenti: Occu
   const esito = calcolaPosti(pronto ? elenco.data : [], presenti ?? [], nascosti ?? [], memoria.current?.sessionId === sessionId ? memoria.current?.valore : undefined);
   // Ricalcolare sul risultato precedente dà lo stesso risultato: si può ricordare durante il disegno.
   if (pronto) memoria.current = { sessionId, valore: esito.memoria };
-  return { ...esito, caricamento: elenco.isPending, errore: elenco.isError };
+  return { ...esito, iscritti: elenco.data ?? [], caricamento: elenco.isPending, errore: elenco.isError };
 }
