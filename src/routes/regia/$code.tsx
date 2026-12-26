@@ -35,6 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { carouselOrder, carouselPace, readingSeconds, nextFeaturedPostId, numberedApprovedPosts, noteColor, findBannedWords, countWords, SUBTITLE_MAX, TITLE_MAX, WORDS_MAX, classCourseLabel, type Post, type NumberedPost } from "@/lib/safeboard";
+import { PulsanteQrUnico } from "@/features/ingresso/PulsanteQrUnico";
 import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 
 export const Route = createFileRoute("/regia/$code")({
@@ -143,6 +144,7 @@ function Regia() {
             <Switch checked={s.locked} onCheckedChange={toggleLock} aria-label="Blocca nuovi invii" /> Blocca nuovi invii
           </label>
           <Button variant="secondary" onClick={() => window.print()} disabled={approved.length === 0}><FileDown className="h-4 w-4" /> Scarica Riepilogo (PDF / Stampa)</Button>
+          <PulsanteQrUnico code={s.code} />
           <Button onClick={() => { const w = apriSuSecondoSchermo(`/projector/${s.code}`, `safeboard-lim-${s.code}`, "popup,width=1280,height=800"); if (!w) toast.error("Il browser ha bloccato la finestra: consenti i popup per questo sito."); }}><MonitorUp className="h-4 w-4" /> Proietta su LIM (Nuova Finestra)</Button>
           <Button variant="outline" asChild>
             <a href={`/projector/${s.code}`} target="_blank" rel="noopener"><Maximize2 className="h-4 w-4" /> Vedi Proiettore in Scheda</a>

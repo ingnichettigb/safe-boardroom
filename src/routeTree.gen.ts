@@ -21,6 +21,8 @@ import { Route as AulaCodeRouteImport } from './routes/aula/$code'
 import { Route as GradimentoQrCodeRouteImport } from './routes/gradimento-qr/$code'
 import { Route as GradimentoRegiaCodeRouteImport } from './routes/gradimento-regia/$code'
 import { Route as GradimentoCodeRouteImport } from './routes/gradimento/$code'
+import { Route as IngressoQrCodesRouteImport } from './routes/ingresso-qr/$codes'
+import { Route as IngressoCodesRouteImport } from './routes/ingresso/$codes'
 import { Route as JoinCodeRouteImport } from './routes/join/$code'
 import { Route as PresenzeCodeRouteImport } from './routes/presenze/$code'
 import { Route as ProjectorCodeRouteImport } from './routes/projector/$code'
@@ -93,6 +95,16 @@ const GradimentoCodeRoute = GradimentoCodeRouteImport.update({
   path: '/gradimento/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IngressoQrCodesRoute = IngressoQrCodesRouteImport.update({
+  id: '/ingresso-qr/$codes',
+  path: '/ingresso-qr/$codes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IngressoCodesRoute = IngressoCodesRouteImport.update({
+  id: '/ingresso/$codes',
+  path: '/ingresso/$codes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JoinCodeRoute = JoinCodeRouteImport.update({
   id: '/join/$code',
   path: '/join/$code',
@@ -162,6 +174,8 @@ export interface FileRoutesByFullPath {
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
+  '/ingresso-qr/$codes': typeof IngressoQrCodesRoute
+  '/ingresso/$codes': typeof IngressoCodesRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
@@ -187,6 +201,8 @@ export interface FileRoutesByTo {
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
+  '/ingresso-qr/$codes': typeof IngressoQrCodesRoute
+  '/ingresso/$codes': typeof IngressoCodesRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
@@ -213,6 +229,8 @@ export interface FileRoutesById {
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
+  '/ingresso-qr/$codes': typeof IngressoQrCodesRoute
+  '/ingresso/$codes': typeof IngressoCodesRoute
   '/join/$code': typeof JoinCodeRoute
   '/presenze/$code': typeof PresenzeCodeRoute
   '/projector/$code': typeof ProjectorCodeRoute
@@ -240,6 +258,8 @@ export interface FileRouteTypes {
     | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
+    | '/ingresso-qr/$codes'
+    | '/ingresso/$codes'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
@@ -265,6 +285,8 @@ export interface FileRouteTypes {
     | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
+    | '/ingresso-qr/$codes'
+    | '/ingresso/$codes'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
@@ -290,6 +312,8 @@ export interface FileRouteTypes {
     | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
+    | '/ingresso-qr/$codes'
+    | '/ingresso/$codes'
     | '/join/$code'
     | '/presenze/$code'
     | '/projector/$code'
@@ -316,6 +340,8 @@ export interface RootRouteChildren {
   GradimentoQrCodeRoute: typeof GradimentoQrCodeRoute
   GradimentoRegiaCodeRoute: typeof GradimentoRegiaCodeRoute
   GradimentoCodeRoute: typeof GradimentoCodeRoute
+  IngressoQrCodesRoute: typeof IngressoQrCodesRoute
+  IngressoCodesRoute: typeof IngressoCodesRoute
   JoinCodeRoute: typeof JoinCodeRoute
   PresenzeCodeRoute: typeof PresenzeCodeRoute
   ProjectorCodeRoute: typeof ProjectorCodeRoute
@@ -415,6 +441,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GradimentoCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ingresso-qr/$codes': {
+      id: '/ingresso-qr/$codes'
+      path: '/ingresso-qr/$codes'
+      fullPath: '/ingresso-qr/$codes'
+      preLoaderRoute: typeof IngressoQrCodesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ingresso/$codes': {
+      id: '/ingresso/$codes'
+      path: '/ingresso/$codes'
+      fullPath: '/ingresso/$codes'
+      preLoaderRoute: typeof IngressoCodesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/join/$code': {
       id: '/join/$code'
       path: '/join/$code'
@@ -508,6 +548,8 @@ const rootRouteChildren: RootRouteChildren = {
   GradimentoQrCodeRoute: GradimentoQrCodeRoute,
   GradimentoRegiaCodeRoute: GradimentoRegiaCodeRoute,
   GradimentoCodeRoute: GradimentoCodeRoute,
+  IngressoQrCodesRoute: IngressoQrCodesRoute,
+  IngressoCodesRoute: IngressoCodesRoute,
   JoinCodeRoute: JoinCodeRoute,
   PresenzeCodeRoute: PresenzeCodeRoute,
   ProjectorCodeRoute: ProjectorCodeRoute,

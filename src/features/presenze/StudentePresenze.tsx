@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/Logo";
+import { leggi } from "@/features/ingresso/memoria";
 import { AulaMap } from "./AulaMap";
 import { CompletaDati } from "./identita/CompletaDati";
 import { SegnalaErrore } from "./identita/SegnalaErrore";
@@ -29,7 +30,7 @@ export function StudentePresenze({ code }: { code: string }) {
   const room = useRoom(s?.id);
   const { token, storageError } = useAttendanceToken(s?.id);
   const status = useSeatInfo(s?.id, token);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => `${leggi("safeboard-cognome")} ${leggi("safeboard-nome")}`.trim());
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

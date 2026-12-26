@@ -11,14 +11,15 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { leggi } from "@/features/ingresso/memoria";
 import { dbAccesso } from "./db";
 
 type Accesso = { status: string; last_name?: string; first_name?: string; fiscal_code?: string; birth_date?: string; birth_place?: string } | null;
 type Props = { sessionId: string; token: string; seated: boolean; onFatto: () => void };
 
 export function ModuloIdentita({ sessionId, token, seated, onFatto }: Props) {
-  const [last, setLast] = useState("");
-  const [first, setFirst] = useState("");
+  const [last, setLast] = useState(() => leggi("safeboard-cognome"));
+  const [first, setFirst] = useState(() => leggi("safeboard-nome"));
   const [messaggio, setMessaggio] = useState("");
   const [busy, setBusy] = useState(false);
   const sos = new URLSearchParams(window.location.search).get("sos") ?? "";
