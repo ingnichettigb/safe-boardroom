@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      10
+ * Revisione:      11
  * Data revisione: 26/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Correzione del nome nelle presenze dopo la scelta in anagrafica.
+ * Modifiche:      Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
  * ========================================================================== */
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
 import { useVersioni } from "@/features/scuola/db";
@@ -36,6 +36,7 @@ import { RegistroAula } from "./RegistroAula";
 import { RegistroEditor, type DatiAula } from "./RegistroEditor";
 import { VerbaliEditor } from "./VerbaliEditor";
 import { SceltaCorso } from "./SceltaCorso";
+import { adeguaBlocchi, applicaTesti } from "./argomenti";
 import { CORSI, oreSedute, statoIniziale, sincronizzaArgomenti, type CorsoKind, type DatiRegistro } from "./corsi";
 import { codiceRegistro, sessionDateLabel, sortOccupantsByName } from "./registro";
 import { righeAssenti, unisciPresenze } from "./sedute";
@@ -198,7 +199,10 @@ export function RegistroPage({ code }: { code: string }) {
       orariSedute: prima.planned_times ?? [],
     };
     const nuovo = statoIniziale({ ...params, dateSedute: p.date });
-    const salvati = registro.s.blocchi as typeof nuovo.blocchi | undefined;
+    const { data: memorizzati } = await supabase.from("course_topic_texts").select("base_text, text").eq("course_kind", kind);
+    const perTutti = Object.fromEntries((memorizzati ?? []).map((r) => [r.base_text, r.text]));
+    const grezzi = registro.s.blocchi as typeof nuovo.blocchi | undefined;
+    const salvati = grezzi && adeguaBlocchi(kind, grezzi, registro.s.elencoArgomenti);
     // Quello salvato prevale; data e ore ancora vuote prendono i valori della seduta.
     const blocchi = salvati?.length === nuovo.blocchi.length
       ? salvati.map((b, i) => {
@@ -208,7 +212,7 @@ export function RegistroPage({ code }: { code: string }) {
           return { ...b, seduta: n.seduta!, data: (!spostata && b.data) || n.data, dalle: (!spostata && b.dalle) || n.dalle, alle: (!spostata && b.alle) || n.alle };
         })
       : nuovo.blocchi;
-    setIniziale({ ...nuovo, ...campiRegistro(scuolaDelCorso()), blocchi, argomenti: sincronizzaArgomenti(nuovo.argomenti, blocchi) });
+    setIniziale({ ...nuovo, ...campiRegistro(scuolaDelCorso()), blocchi, argomenti: sincronizzaArgomenti(applicaTesti(kind, nuovo.argomenti, perTutti, registro.s.testiArgomenti), blocchi) });
     setVerbaliAllegati(conVerbali ? { ...datiVerbali(kind, p), ...campiVerbali(scuolaDelCorso()) } : null);
     setVista("registro");
   };

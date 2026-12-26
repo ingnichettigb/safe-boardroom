@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         types.ts
+ * Revisione:      01
+ * Data revisione: 26/12/2026
+ * Percorso:       src/integrations/supabase/types.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Tabella course_topic_texts (argomenti_testi.sql).
+ * ========================================================================== */
 export type Json =
   | string
   | number
@@ -14,6 +22,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      course_topic_texts: {
+        Row: {
+          base_text: string
+          course_kind: string
+          owner_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_text: string
+          course_kind: string
+          owner_id?: string
+          text: string
+        }
+        Update: {
+          base_text?: string
+          course_kind?: string
+          owner_id?: string
+          text?: string
+        }
+        Relationships: []
+      }
       attendance_rooms: {
         Row: {
           hidden_seats: string[]

@@ -1,9 +1,11 @@
-/**
- * File:        PaginaCopertina.tsx
- * Percorso:    src/features/registro/PaginaCopertina.tsx
- * Ultima mod.: 24/12/2026
- * Scopo:       Due pagine A4 verticali: copertina (prima pagina) e argomenti del corso con la durata (ultima pagina).
- */
+/* ==========================================================================
+ * Titolo:         PaginaCopertina.tsx
+ * Revisione:      02
+ * Data revisione: 26/12/2026
+ * Percorso:       src/features/registro/PaginaCopertina.tsx
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Domanda «Per i prossimi registri / Solo per questo» sugli argomenti modificati.
+ * ========================================================================== */
 import { Plus, X } from "lucide-react";
 import { Campo, Testo } from "./campi";
 import { CORSI, type DatiRegistro } from "./corsi";
@@ -198,7 +200,10 @@ export function PaginaArgomenti({
   onAggiungiArgomento,
   onRimuoviArgomento,
   busy,
-}: Props) {
+  daDecidere,
+  onMemorizza,
+  onAnnullaTesto,
+}: Props & { daDecidere: ReadonlySet<number>; onMemorizza: (n: number, perTutti: boolean) => void; onAnnullaTesto: (n: number) => void }) {
   const sceltaDurata = dati.durataRighe.length > 1;
   const dueColonne = dati.argomenti.length > 15;
   const setDurata = (i: number, v: string) =>
@@ -239,6 +244,14 @@ export function PaginaArgomenti({
               />
               {!a.trattato && (
                 <span className="px-0.5 text-[10px] italic text-gray-500">non trattato</span>
+              )}
+              {daDecidere.has(a.n) && (
+                <div role="alert" className="my-1 flex flex-wrap items-center gap-1 rounded border border-amber-500 bg-amber-50 p-1 text-[10px] text-black print:hidden">
+                  <span className="font-semibold">Memorizzare la modifica?</span>
+                  <button type="button" className="rounded border border-gray-500 px-1.5 py-0.5" onClick={() => onMemorizza(a.n, true)}>Per i prossimi registri</button>
+                  <button type="button" className="rounded border border-gray-500 px-1.5 py-0.5" onClick={() => onMemorizza(a.n, false)}>Solo per questo</button>
+                  <button type="button" className="px-1 underline" onClick={() => onAnnullaTesto(a.n)}>Annulla</button>
+                </div>
               )}
             </div>
             {a.extraId && (

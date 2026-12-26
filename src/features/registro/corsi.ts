@@ -1,9 +1,11 @@
-/**
- * File:        corsi.ts
- * Percorso:    src/features/registro/corsi.ts
- * Ultima mod.: 25/12/2026
- * Scopo:       Definizione dei corsi (Base, Specifico, Evacuazione, Preposti, Aggiornamenti), stato iniziale modificabile del registro, regole pure.
- */
+/* ==========================================================================
+ * Titolo:         corsi.ts
+ * Revisione:      02
+ * Data revisione: 26/12/2026
+ * Percorso:       src/features/registro/corsi.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Corso base: aggiunto l'argomento «pericolo» dopo «danno».
+ * ========================================================================== */
 import { AGGIORNAMENTO_PREPOSTI } from "@/features/aggiornamento_preposti/corso";
 
 export const MAX_ALUNNI = 35;
@@ -105,6 +107,7 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     argomenti: [
       "concetti di rischio,",
       "danno,",
+      "pericolo,",
       "prevenzione,",
       "protezione,",
       "organizzazione della prevenzione aziendale e il sistema di partecipazione dei lavoratori e dei loro rappresentanti previsto dal D. Lgs. 81 del 2008,",

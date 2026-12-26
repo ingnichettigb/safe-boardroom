@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      06
+ * Revisione:      07
  * Data revisione: 26/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Pulsante Attestati.
+ * Modifiche:      Chiede dove memorizzare un argomento modificato.
  * ========================================================================== */
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
@@ -15,6 +15,7 @@ import { FinestraAttestati } from "@/features/attestati";
 import { Button } from "@/components/ui/button";
 import type { Occupant } from "@/features/presenze/aula";
 import { PaginaArgomenti, PaginaCopertina } from "./PaginaCopertina";
+import { chiaveArgomento, ELENCO_ARGOMENTI } from "./argomenti";
 import { PannelloRegistro } from "./PannelloRegistro";
 import type { Registro } from "./use-registro";
 import type { Iscritto } from "./ordine";
@@ -112,6 +113,28 @@ export function RegistroEditor({
     });
   };
 
+  // Argomenti: un testo cambiato resta "da decidere" finché non scegli dove memorizzarlo.
+  const [accettati, setAccettati] = useState(() => new Map(iniziale.argomenti.map((a) => [chiaveArgomento(iniziale.kind, a), a.testo])));
+  const nuovi = useRef(new Set<string>());
+  const daDecidereTesti = new Set(dati.argomenti.filter((a) => {
+    const prima = accettati.get(chiaveArgomento(dati.kind, a));
+    return prima !== undefined && prima !== a.testo;
+  }).map((a) => a.n));
+  const memorizza = async (n: number, perTutti: boolean) => {
+    const a = dati.argomenti.find((x) => x.n === n);
+    if (!a) return;
+    const k = chiaveArgomento(dati.kind, a);
+    if (perTutti && a.extraId) salvaTesto(a.extraId, a.testo);
+    if (perTutti && !a.extraId) {
+      const { error } = await supabase.from("course_topic_texts").upsert({ course_kind: dati.kind, base_text: k, text: a.testo }, { onConflict: "owner_id,course_kind,base_text" });
+      if (error) { toast.error("Non memorizzato per i prossimi: controlla di aver eseguito argomenti_testi.sql."); return; }
+    }
+    await registro.salva({ testiArgomenti: { ...registro.s.testiArgomenti, [k]: a.testo } });
+    setAccettati((m) => new Map(m).set(k, a.testo));
+  };
+  const annullaTesto = (n: number) =>
+    setDati((d) => ({ ...d, argomenti: d.argomenti.map((a) => (a.n === n ? { ...a, testo: accettati.get(chiaveArgomento(d.kind, a)) ?? a.testo } : a)) }));
+
   const calc = registro.calcola(riserva, anagrafica, classeCorso);
   const omonimi = calc.omonimiAperti;
   const evidenziate = new Set(omonimi.flatMap((o) => o.posti));
@@ -133,7 +156,7 @@ export function RegistroEditor({
     const numeri = new Set(dati.blocchi.filter((_, b) => e.giorniRiconosciuti[dati.blocchi[b]!.seduta ?? 0]).flatMap((b) => b.argomenti));
     return { nome: r.nome, classe: r.classe ?? dati.classe, cf: r.cf ?? null, esito: e.esito, ore: e.oreRiconosciute, argomenti: dati.argomenti.filter((a) => numeri.has(a.n)).map((a) => a.testo) };
   });
-  const daSalvare = JSON.stringify({ blocchi: dati.blocchi, attestati });
+  const daSalvare = JSON.stringify({ blocchi: dati.blocchi, attestati, elencoArgomenti: ELENCO_ARGOMENTI });
   useEffect(() => {
     const t = setTimeout(() => void registro.salva(JSON.parse(daSalvare)), 800);
     return () => clearTimeout(t);
@@ -148,9 +171,11 @@ export function RegistroEditor({
     });
   const setArgomento = (n: number, p: { testo?: string }) => {
     const arg = dati.argomenti.find((a) => a.n === n);
-    const patch = arg?.extraId && p.testo !== undefined ? { testo: p.testo.slice(0, 500) } : p;
-    setDati((d) => ({ ...d, argomenti: d.argomenti.map((a) => a.n === n ? { ...a, ...patch } : a) }));
-    if (arg?.extraId && patch.testo !== undefined) salvaTesto(arg.extraId, patch.testo);
+    if (!arg || p.testo === undefined) return;
+    const testo = p.testo.slice(0, 500);
+    setDati((d) => ({ ...d, argomenti: d.argomenti.map((a) => (a.n === n ? { ...a, testo } : a)) }));
+    // Un argomento appena aggiunto si salva mentre lo scrivi, come sempre.
+    if (arg.extraId && nuovi.current.has(arg.extraId)) salvaTesto(arg.extraId, testo);
   };
   const aggiungiArgomento = async () => {
     if (blocked) return;
@@ -161,6 +186,7 @@ export function RegistroEditor({
       const { data, error } = await supabase.from("course_extra_topics")
         .insert({ course_kind: dati.kind, sort_order: (last?.[0]?.sort_order ?? 0) + 1, text: "" }).select("id, text").single();
       if (error || !data) throw error;
+      nuovi.current.add(data.id);
       setDati((d) => ({ ...d, argomenti: [...d.argomenti, { n: d.argomenti.length + 1, testo: data.text, trattato: false, extraId: data.id }] }));
     } catch { toast.error("Non è stato possibile aggiungere l’argomento: riprova."); }
     finally { setBusy(false); }
@@ -213,7 +239,7 @@ export function RegistroEditor({
     {
       chiave: "arg",
       nome: "Argomenti del corso (ultima pagina del registro)",
-      corpo: <PaginaArgomenti dati={vista} set={set} setArgomento={setArgomento} onAggiungiArgomento={() => void aggiungiArgomento()} onRimuoviArgomento={(n) => void rimuoviArgomento(n)} busy={blocked} />,
+      corpo: <PaginaArgomenti daDecidere={daDecidereTesti} onMemorizza={(n, tutti) => void memorizza(n, tutti)} onAnnullaTesto={annullaTesto} dati={vista} set={set} setArgomento={setArgomento} onAggiungiArgomento={() => void aggiungiArgomento()} onRimuoviArgomento={(n) => void rimuoviArgomento(n)} busy={blocked} />,
     },
     ...aule.map((aula, k) => ({
       chiave: `aula${k}`,

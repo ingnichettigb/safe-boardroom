@@ -1,13 +1,22 @@
+/* ==========================================================================
+ * Titolo:         corsi.test.ts
+ * Revisione:      01
+ * Data revisione: 26/12/2026
+ * Percorso:       src/test/corsi.test.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Corso base a 8 argomenti.
+ * ========================================================================== */
 import { describe, expect, it } from "vitest";
 import { CORSI, MAX_ALUNNI, nFogli, sincronizzaArgomenti, statoIniziale } from "@/features/registro/corsi";
 
 const base = { classe: " 4C LI ", codice: "AB12CD", data: "20/01/2027" };
 
 describe("corsi", () => {
-  it("base: 4 ore, 1 foglio, 7 argomenti; specifico: 8 ore, 2 fogli, 40 argomenti", () => {
+  it("base: 4 ore, 1 foglio, 8 argomenti; specifico: 8 ore, 2 fogli, 40 argomenti", () => {
     expect(nFogli("base")).toBe(1);
     expect(nFogli("specifico")).toBe(2);
-    expect(CORSI.base.argomenti).toHaveLength(7);
+    expect(CORSI.base.argomenti).toHaveLength(8);
+    expect(CORSI.base.argomenti.slice(1, 3)).toEqual(["danno,", "pericolo,"]);
     expect(CORSI.specifico.argomenti).toHaveLength(40);
   });
   it("precompila: argomenti da spuntare, un blocco per ora senza data né ore, nomi in maiuscolo, max 35 alunni", () => {

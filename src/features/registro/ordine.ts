@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         ordine.ts
- * Revisione:      04
- * Data revisione: 24/12/2026
+ * Revisione:      05
+ * Data revisione: 26/12/2026
  * Percorso:       src/features/registro/ordine.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      La presenza collegata a un codice fiscale vale solo per quella riga.
+ * Modifiche:      Il registro salva i testi degli argomenti del corso.
  * ========================================================================== */
 /** Registro presenze: ordine delle righe, ore spuntate ed esiti. Funzioni pure. */
 import { chiaveClasse, chiaveNome } from "@/features/alunni/anagrafica";
@@ -22,6 +22,9 @@ export type Salvato = {
   sostituzioni?: { esce: Iscritto; entra: string }[];
   blocchi?: unknown;
   attestati?: unknown;
+  /** Testi degli argomenti scritti per questo corso. */
+  testiArgomenti?: Record<string, string>;
+  elencoArgomenti?: number;
 };
 
 const alfabetico = (a: RigaReg, b: RigaReg) => a.nome.localeCompare(b.nome, "it", { sensitivity: "base" });
