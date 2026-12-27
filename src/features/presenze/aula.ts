@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         aula.ts
- * Revisione:      04
- * Data revisione: 24/12/2026
+ * Revisione:      05
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/presenze/aula.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Registro presenze con ore spuntate, ordine confermabile, limite 35 e subentro.
+ *                 05: due nuove note rapide.
  * ========================================================================== */
 /** Classroom map rules for the Presenze module. Pure functions only: no React, no network. */
 import { alunniDellaClasse, chiaveNome, type AlunnoClasse } from "@/features/alunni/anagrafica";
@@ -18,7 +19,7 @@ export const ROWS = [1, 2, 3, 4, 5] as const;
 export const COLS = [1, 2, 3] as const;
 export const NAME_MAX = 80;
 export const NOTE_MAX = 200;
-export const QUICK_NOTES = ["Distratto", "Parla con il vicino", "Svogliato", "Partecipa"] as const;
+export const QUICK_NOTES = ["Distratto", "Parla con il vicino", "Svogliato", "Partecipa", "Usa il tablet per altro", "Richiamato"] as const;
 /** Sent instead of a participant token by screens that only need to know which desks are taken. */
 export const NO_PARTICIPANT = "00000000-0000-0000-0000-000000000000";
 

@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         appello-classico.test.tsx
- * Revisione:      01
- * Data revisione: 26/12/2026
+ * Revisione:      02
+ * Data revisione: 27/12/2026
  * Percorso:       src/test/appello-classico.test.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Chiamata classica: elenco, stati, posa sul banco e nota con l'ora.
+ * Modifiche:      Prova aggiornata per l'icona delle note sui banchi.
  * ========================================================================== */
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -62,6 +62,7 @@ describe("chiamata classica", () => {
         onAggiungi={nulla}
         onRiattiva={nulla}
         onChiudi={nulla}
+        conNota={(_b, c) => c}
       />,
     );
     const bianchi = screen.getByRole("button", { name: /^BIANCHI Ada/ });

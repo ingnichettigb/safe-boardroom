@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegiaPresenze.tsx
- * Revisione:      03
- * Data revisione: 26/12/2026
+ * Revisione:      04
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/presenze/RegiaPresenze.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Scelta degli omonimi e correzioni del nome in Regia.
  *                 03: Chiamata classica; note con ora; aggiornato l'avviso su test e gradimento.
+ *                 04: note di comportamento al banco o alla persona, separate dalla nota per il registro.
  * ========================================================================== */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -25,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Logo } from "@/components/Logo";
 import { classCourseLabel } from "@/lib/safeboard";
 import { Partecipanti } from "@/features/partecipanti/dialogo/Partecipanti";
+import { useNoteBanchi } from "@/features/note/useNoteBanchi";
 import { AulaMap } from "./AulaMap";
 import { AppelloClassico } from "./appello/AppelloClassico";
 import { posaSulBanco } from "./appello/azioni";
@@ -48,7 +50,6 @@ import {
   isUnlisted,
   NAME_MAX,
   NOTE_MAX,
-  QUICK_NOTES,
   seatLabel,
   toggleHidden,
   trainerAddErrorMessage,
@@ -74,6 +75,8 @@ export function RegiaPresenze({ code }: { code: string }) {
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [appello, setAppello] = useState(false);
   const piano = usePredisposizione(owner ? s?.id : undefined, occupants.data, room.data?.hidden_seats);
+
+  const note = useNoteBanchi(owner ? s?.id : undefined, occupants.data ?? [], room.data?.hidden_seats ?? []);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!user || !s || s.owner_id !== user.id)
@@ -192,6 +195,7 @@ export function RegiaPresenze({ code }: { code: string }) {
             onApri={setOpen} onAggiungi={setAdding}
             onRiattiva={(banco) => void toggleSeat(banco)}
             onChiudi={() => setAppello(false)}
+            conNota={note.conNota}
           />
         ) : (<>
         {!prep && <BarraStato onScelta={async (st) => { await impostaTutti(s.id, st, people, piano.previsti, piano.senzaBanco); await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] }); refresh(); }} />}
@@ -205,6 +209,7 @@ export function RegiaPresenze({ code }: { code: string }) {
         {piano.errore && <p role="alert" className="mb-4 text-sm font-semibold text-warning">Elenco dei partecipanti non caricato: la mappa mostra solo i presenti.</p>}
         {piano.doppioni.size > 0 && <p role="alert" className="mb-4 text-sm font-semibold text-warning">Lo stesso iscritto risulta registrato due volte. Libera il banco aggiunto a mano (di solito quello con l'arrivo precedente) e tieni quello fatto col telefono.</p>}
         <AulaMap renderSeat={(seat) => {
+          const contenuto = () => {
           const person = bySeat.get(seat);
           const isHidden = hidden.includes(seat);
           const previsto = piano.previsti.get(seat);
@@ -258,6 +263,8 @@ export function RegiaPresenze({ code }: { code: string }) {
             </div>
             </Triangoli>
           );
+          };
+          return prep ? contenuto() : note.conNota(seat, contenuto());
         }} />
         {piano.senzaBanco.length > 0 && (
           <div className="mt-6">
@@ -276,15 +283,16 @@ export function RegiaPresenze({ code }: { code: string }) {
           </div>
         )}
         </>)}
+        {note.pannello}
       </section>
 
       {adding && <AddDialog key={adding} seat={adding} sessionId={s.id} classeIniziale={s.class_name ?? ""} onClose={() => setAdding(null)} onChanged={refresh} />}
-      {open && <SeatDialog key={open.id} person={open} unlisted={unlisted.has(open.id)} className={s.class_name ?? ""} onClose={() => setOpen(null)} onChanged={refresh} onMove={appello ? undefined : () => { setMoving(open.seat_id); setOpen(null); }} />}
+      {open && <SeatDialog key={open.id} person={open} unlisted={unlisted.has(open.id)} className={s.class_name ?? ""} onClose={() => setOpen(null)} onChanged={refresh} onNota={() => { setOpen(null); note.apri(open.seat_id); }} onMove={appello ? undefined : () => { setMoving(open.seat_id); setOpen(null); }} />}
     </main>
   );
 }
 
-function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }: { person: Occupant; unlisted: boolean; className: string; onClose: () => void; onChanged: () => void; onMove: (() => void) | undefined }) {
+function SeatDialog({ person, unlisted, className, onClose, onChanged, onNota, onMove }: { person: Occupant; unlisted: boolean; className: string; onClose: () => void; onChanged: () => void; onNota: () => void; onMove: (() => void) | undefined }) {
   const [note, setNote] = useState(person.note);
   const [confirmFree, setConfirmFree] = useState(false);
   const save = async () => {
@@ -302,7 +310,7 @@ function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }:
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{person.student_name}</DialogTitle>
-          <DialogDescription>{seatLabel(person.seat_id)} · arrivo {arrivalLabel(person.created_at)} · la nota la vedi solo tu</DialogDescription>
+          <DialogDescription>{seatLabel(person.seat_id)} · arrivo {arrivalLabel(person.created_at)} · la nota per il registro può comparire nelle stampe</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           {unlisted && <p className="flex items-start gap-2 rounded-md border border-warning p-2 text-sm font-semibold text-warning"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {UNLISTED_LABEL}: questo nome non c'è nell'elenco caricato della classe {className}.</p>}
@@ -310,11 +318,9 @@ function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }:
             {(["Entrato", "Uscito"] as const).map((v) => (
               <Button key={v} type="button" size="sm" variant="secondary" onClick={() => setNote((n) => notaConOra(n, v, new Date()))}>{v} alle…</Button>
             ))}
-            {QUICK_NOTES.map((q) => (
-              <Button key={q} type="button" size="sm" variant="secondary" onClick={() => setNote((n) => (n.trim() ? `${n.trim()}, ${q}` : q).slice(0, NOTE_MAX))}>{q}</Button>
-            ))}
+            <Button type="button" size="sm" onClick={onNota}><NotebookPen className="h-4 w-4" /> Nota di comportamento</Button>
           </div>
-          <Textarea aria-label="Nota sull'alunno" rows={3} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Scrivi una nota…" />
+          <Textarea aria-label="Nota per il registro" rows={3} maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Nota per il registro (entrata, uscita…)" />
         </div>
         <DialogFooter className="gap-2 sm:justify-between">
           <div className="flex flex-wrap gap-2">
@@ -323,7 +329,7 @@ function SeatDialog({ person, unlisted, className, onClose, onChanged, onMove }:
               ? <Button type="button" variant="destructive" onClick={free}><Trash2 className="h-4 w-4" /> Conferma: libera</Button>
               : <Button type="button" variant="outline" onClick={() => setConfirmFree(true)}><Trash2 className="h-4 w-4" /> Libera banco</Button>}
           </div>
-          <Button type="button" onClick={save}><NotebookPen className="h-4 w-4" /> Salva nota</Button>
+          <Button type="button" onClick={save}><NotebookPen className="h-4 w-4" /> Salva nota registro</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         AppelloClassico.tsx
- * Revisione:      01
- * Data revisione: 26/12/2026
+ * Revisione:      02
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/presenze/appello/AppelloClassico.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Chiamata classica: elenco a sinistra, aula a destra, senza telefoni.
+ *                 02: icona delle note sui banchi.
  * ========================================================================== */
-import { useState, type DragEvent } from "react";
+import { useState, type DragEvent, type ReactNode } from "react";
 import { EyeOff, Plus, UserPlus, UserX, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ type Props = {
   onAggiungi: (banco: string) => void;
   onRiattiva: (banco: string) => void;
   onChiudi: () => void;
+  conNota: (banco: string, contenuto: ReactNode) => ReactNode;
 };
 
 export function AppelloClassico(p: Props) {
@@ -184,6 +186,7 @@ export function AppelloClassico(p: Props) {
           <AulaMap
             className="min-w-[36rem]"
             renderSeat={(banco) => {
+              const contenuto = () => {
               if (p.nascosti.includes(banco))
                 return spenti ? (
                   <button
@@ -249,6 +252,8 @@ export function AppelloClassico(p: Props) {
                   </button>
                 </Triangoli>
               );
+              };
+              return p.conNota(banco, contenuto());
             }}
           />
         </div>

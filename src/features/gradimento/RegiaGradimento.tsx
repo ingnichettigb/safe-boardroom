@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegiaGradimento.tsx
- * Revisione:      02
- * Data revisione: 23/12/2026 21:36
+ * Revisione:      03
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/gradimento/RegiaGradimento.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Regia del gradimento.
  * Modifiche:      Testi della versione pubblicata e pulsante Modifica domande.
+ *                 03: con «Mostra autore» compaiono le note dell'alunno.
  * ========================================================================== */
 import { stampaConNome } from "@/lib/stampa";
 import { CORSI, type CorsoKind } from "@/features/registro/corsi";
@@ -25,6 +26,7 @@ import { useSessionByCode } from "@/hooks/use-session-data";
 import { useRoom } from "@/features/presenze/use-presenze";
 import { seatLabel } from "@/features/presenze/aula";
 import { classCourseLabel } from "@/lib/safeboard";
+import { NoteAlunno, useNoteCorso } from "@/features/note/NoteNelGradimento";
 import { db } from "./db";
 import { useAutori, useGradimento } from "./use-gradimento";
 import { formattaMedia, ordinaSchede, riepilogo } from "./domande";
@@ -43,6 +45,7 @@ export function RegiaGradimento({ code }: { code: string }) {
   // Spento a ogni apertura: i nomi e i singoli autori non compaiono mai per caso a schermo.
   const [mostra, setMostra] = useState(false);
   const autori = useAutori(id, mostra);
+  const noteCorso = useNoteCorso(id ?? "", s?.first_session_id, mostra && !!id);
   const [conSchede, setConSchede] = useState(false);
   const foglio = useFoglio(id, g.data?.aperto);
   const [origin, setOrigin] = useState("");
@@ -232,6 +235,7 @@ export function RegiaGradimento({ code }: { code: string }) {
                     Scheda {k + 1}
                     {mostra && ` · ${autori.data?.get(x.id)?.real_author_name ?? "…"}`}
                   </p>
+                  {mostra && <NoteAlunno note={noteCorso.data} nome={autori.data?.get(x.id)?.real_author_name} />}
                   <p>{x.answers.join(" ")}</p>
                   {Object.entries(x.reasons).map(([q, m]) => (
                     <p key={q} className="break-words text-muted-foreground">
