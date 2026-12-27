@@ -1,11 +1,3 @@
-/* ==========================================================================
- * Titolo:         types.ts
- * Revisione:      01
- * Data revisione: 26/12/2026
- * Percorso:       src/integrations/supabase/types.ts
- * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Tabella course_topic_texts (argomenti_testi.sql).
- * ========================================================================== */
 export type Json =
   | string
   | number
@@ -22,28 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      course_topic_texts: {
-        Row: {
-          base_text: string
-          course_kind: string
-          owner_id: string
-          text: string
-        }
-        ComputedFields: never
-        Insert: {
-          base_text: string
-          course_kind: string
-          owner_id?: string
-          text: string
-        }
-        Update: {
-          base_text?: string
-          course_kind?: string
-          owner_id?: string
-          text?: string
-        }
-        Relationships: []
-      }
       attendance_rooms: {
         Row: {
           hidden_seats: string[]
@@ -344,6 +314,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      course_topic_texts: {
+        Row: {
+          base_text: string
+          course_kind: string
+          owner_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_text: string
+          course_kind: string
+          owner_id?: string
+          text: string
+        }
+        Update: {
+          base_text?: string
+          course_kind?: string
+          owner_id?: string
+          text?: string
+        }
+        Relationships: []
       }
       course_types: {
         Row: {
@@ -792,6 +784,25 @@ export type Database = {
           },
         ]
       }
+      school_settings: {
+        Row: {
+          data: NonNullable<Json>
+          owner_id: string
+          valid_from: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: NonNullable<Json>
+          owner_id?: string
+          valid_from: string
+        }
+        Update: {
+          data?: NonNullable<Json>
+          owner_id?: string
+          valid_from?: string
+        }
+        Relationships: []
+      }
       seat_requests: {
         Row: {
           created_at: string
@@ -829,6 +840,37 @@ export type Database = {
             foreignKeyName: "seat_requests_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_links: {
+        Row: {
+          other_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          other_id: string
+          session_id: string
+        }
+        Update: {
+          other_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_links_other_id_fkey"
+            columns: ["other_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_links_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
             referencedRelation: "sessions"
             referencedColumns: ["id"]
           },
@@ -1024,6 +1066,25 @@ export type Database = {
           },
         ]
       }
+      sessions_code_backup: {
+        Row: {
+          old_code: string
+          saved_at: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          old_code: string
+          saved_at?: string
+          session_id: string
+        }
+        Update: {
+          old_code?: string
+          saved_at?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
       students: {
         Row: {
           birth_date: string | null
@@ -1187,6 +1248,42 @@ export type Database = {
         }
         Relationships: []
       }
+      trainer_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          person_name: string | null
+          seat_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          person_name?: string | null
+          seat_id: string
+          session_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          person_name?: string | null
+          seat_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trainer_notes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1303,7 +1400,17 @@ export type Database = {
           updated: number
         }[]
       }
+      ingresso_doppio: {
+        Args: { _a: string; _b: string; _first: string; _last: string }
+        Returns: Json
+      }
       is_session_owner: { Args: { _session: string }; Returns: boolean }
+      link_get: { Args: { _session_id: string }; Returns: Json }
+      link_remove: { Args: { _session_id: string }; Returns: undefined }
+      link_set: {
+        Args: { _code: string; _session_id: string }
+        Returns: undefined
+      }
       move_attendance_seat: {
         Args: { _from: string; _session_id: string; _to: string }
         Returns: undefined
