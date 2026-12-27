@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      10
+ * Revisione:      11
  * Data revisione: 27/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -9,6 +9,7 @@
  *                 08: riquadro «Aggiunti» nel foglio assenti.
  *                 09: spunte per allegare riepilogo e schede del test.
  *                 10: anche il gradimento si sceglie con due spunte.
+ *                 11: numero di pagina in basso a destra.
  * ========================================================================== */
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
@@ -39,7 +40,7 @@ import {
   type Blocco,
   type DatiRegistro,
 } from "./corsi";
-import { REGISTRO_PRINT_A4_CSS } from "./registro";
+import { NUMERI_PAGINA_CSS, REGISTRO_PRINT_A4_CSS } from "./registro";
 import { pagineVerbali } from "./pagine-verbali";
 import { conteggiVerbali, FASCICOLO_PRINT_CSS, nomeFileFascicolo, type DatiVerbali } from "./verbali";
 
@@ -283,7 +284,7 @@ export function RegistroEditor({
 
   return (
     <main className="min-h-screen bg-muted/40">
-      <style>{verbali ? FASCICOLO_PRINT_CSS : REGISTRO_PRINT_A4_CSS}</style>
+      <style>{(verbali ? FASCICOLO_PRINT_CSS : REGISTRO_PRINT_A4_CSS) + NUMERI_PAGINA_CSS}</style>
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b bg-background px-6 py-3 print:hidden">
         <Button variant="secondary" disabled={blocked} onClick={onIndietro}>
           <ArrowLeft className="h-4 w-4" /> Cambia corso
@@ -294,7 +295,7 @@ export function RegistroEditor({
           </p>
           <p className="text-xs text-muted-foreground">
             Clicca sui testi per modificarli. Per il PDF: “Salva come PDF”, carta A4, verticale,
-            margini nessuno, grafica di sfondo attiva.
+            margini predefiniti (per i numeri di pagina), grafica di sfondo attiva.
           </p>
         </div>
         <p role="status" className="text-xs print:hidden">{pending > 0 || busy ? "Salvataggio argomenti…" : failed ? "Argomenti non salvati" : "Argomenti aggiuntivi salvati"}</p>

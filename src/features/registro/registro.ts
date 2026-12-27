@@ -34,3 +34,11 @@ export const REGISTRO_PRINT_CSS = "@media print { @page { size: landscape; margi
 /** Registro dei corsi: pagine A4 verticali singole senza margini, una pagina per foglio (la mappa aula può occuparne più di una). */
 export const REGISTRO_PRINT_A4_CSS =
   "@media print { @page { size: A4 portrait; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } }";
+
+/**
+ * Numero progressivo in basso a destra; la copertina si conta ma non lo mostra.
+ * Il numero sta in un margine di 9 mm: le pagine si riducono del 3% per lasciargli posto.
+ * Il browser lo stampa solo con "Margini: Predefiniti".
+ */
+export const NUMERI_PAGINA_CSS =
+  '@media print { @page { size: A4 portrait; margin: 0 0 9mm 0; @bottom-right { content: counter(page); font: 10px sans-serif; color: #000; padding-right: 10mm; } } @page :first { @bottom-right { content: ""; } } .registro-wrap { margin: 0 auto; } .registro-pagina, .pagina-libera { zoom: 0.97; } }';
