@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         corsi.ts
- * Revisione:      03
- * Data revisione: 26/12/2026 20:40
+ * Revisione:      04
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/registro/corsi.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Registro: tipi e dati di partenza dei corsi.
  * Modifiche:      Corso base: aggiunto l'argomento «pericolo» dopo «danno».
  *                 03: riquadro «Aggiunti» nel foglio assenti.
+ *                 04: nota «Tutti hanno superato il test» spuntata in partenza.
  * ========================================================================== */
 import { AGGIORNAMENTO_PREPOSTI } from "@/features/aggiornamento_preposti/corso";
 
@@ -369,7 +370,8 @@ export function statoIniziale(p: {
     }),
     blocchi,
     oreSedute: perSeduta,
-    esito: "",
+    // Caso normale: la spunta si toglie a mano quando serve.
+    esito: "tutti",
     esitoNomi: "",
     nSedute: p.nSedute ?? 1,
     assenti: Array.from({ length: p.nSedute ?? 1 }, (_, i) => p.assenti?.[i] ?? ""),
