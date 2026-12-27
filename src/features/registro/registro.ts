@@ -41,4 +41,4 @@ export const REGISTRO_PRINT_A4_CSS =
  * Il browser lo stampa solo con "Margini: Predefiniti".
  */
 export const NUMERI_PAGINA_CSS =
-  '@media print { @page { size: A4 portrait; margin: 0 0 9mm 0; @bottom-right { content: counter(page); font: 10px sans-serif; color: #000; padding-right: 10mm; } } @page :first { @bottom-right { content: ""; } } .registro-wrap { margin: 0 auto; } .registro-pagina, .pagina-libera { zoom: 0.97; } }';
+  '@media print { html, body, main { background: #fff !important; } @page { size: A4 portrait; margin: 0 0 9mm 0; @bottom-right { content: counter(page); font: 10px sans-serif; color: #000; padding-right: 10mm; } } @page :first { @bottom-right { content: ""; } } .registro-wrap { margin: 0 auto; } .registro-pagina, .pagina-libera { zoom: 0.97; } }';

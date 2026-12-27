@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      11
+ * Revisione:      12
  * Data revisione: 27/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -10,7 +10,9 @@
  *                 09: spunte per allegare riepilogo e schede del test.
  *                 10: anche il gradimento si sceglie con due spunte.
  *                 11: numero di pagina in basso a destra.
+ *                 12: sezioni 7 e 8 per gli allegati, nell'ordine dell'indice.
  * ========================================================================== */
+import { conAllegati } from "./allegati";
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Award, FileDown } from "lucide-react";
@@ -277,9 +279,11 @@ export function RegistroEditor({
     ...(vista.nSedute > 1 || vista.assenti.some((a) => a.trim()) || vista.aggiunti?.length
       ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={vista} set={set} /> }]
       : []),
-    ...test.pagine,
-    ...gradimento.pagine,
-    ...(datiVerbali ? pagineVerbali(datiVerbali, (p) => setModificheVerbali((m) => ({ ...m, ...p }))).map((p) => ({ ...p, chiave: `verbali-${p.chiave}` })) : []),
+    ...conAllegati(
+      datiVerbali ? pagineVerbali(datiVerbali, (p) => setModificheVerbali((m) => ({ ...m, ...p }))).map((p) => ({ ...p, chiave: `verbali-${p.chiave}` })) : [],
+      gradimento.pagine,
+      test.pagine,
+    ),
   ];
 
   return (
