@@ -1,11 +1,11 @@
 /* ==========================================================================
  * Titolo:         pagine.tsx
- * Revisione:      02
- * Data revisione: 23/12/2026 21:36
+ * Revisione:      03
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/gradimento/pagine.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagine stampabili del gradimento.
- * Modifiche:      Testi della versione della seduta.
+ * Modifiche:      Sintesi e schede scelte con due spunte separate nel Registro.
  * ========================================================================== */
 import {
   DI_SERIE,
@@ -21,7 +21,7 @@ import { TitoloCorso } from "@/features/registro/TitoloCorso";
 import { useGradimento } from "./use-gradimento";
 import { useFoglio } from "./use-foglio";
 
-export type SceltaStampa = "no" | "sintesi" | "schede";
+export type SceltaStampa = { sintesi: boolean; schede: boolean };
 export type Intestazione = {
   code: string;
   classe?: string | undefined;
@@ -116,7 +116,7 @@ export function Schede({ i, schede }: { i: Intestazione; schede: readonly Scheda
   );
 }
 
-/** Pagine da accodare al Registro, secondo la scelta fatta al momento. */
+/** Pagine da accodare al Registro, secondo le spunte del momento. */
 export function usePagineGradimento(
   sessionId: string | undefined,
   info: Omit<Intestazione, "presenti">,
@@ -124,32 +124,33 @@ export function usePagineGradimento(
 ) {
   const g = useGradimento(sessionId);
   const foglio = useFoglio(sessionId);
-  if (scelta === "no" || !foglio || !g.data?.schede.length) return [];
-  const i = { ...info, presenti: g.data.presenti.length, foglio };
-  return [
-    {
-      chiave: "grad-sintesi",
-      nome: "Gradimento: sintesi (senza nomi)",
-      libera: true,
-      corpo: (
-        <div className="break-before-page">
-          <Sintesi i={i} schede={g.data.schede} />
-        </div>
-      ),
-    },
-    ...(scelta === "schede"
-      ? [
-          {
-            chiave: "grad-schede",
-            nome: "Gradimento: schede (senza nomi)",
-            libera: true,
-            corpo: (
-              <div className="break-before-page">
-                <Schede i={i} schede={g.data.schede} />
-              </div>
-            ),
-          },
-        ]
-      : []),
-  ];
+  // Senza seduta (l'ultima non è ancora stata creata) non c'è niente da leggere.
+  const pronto = !sessionId || (!!g.data && !!foglio);
+  const disponibile = !!foglio && !!g.data?.schede.length;
+  const nota =
+    g.isError && !g.data
+      ? "Gradimento non letto: ricarica la pagina"
+      : !pronto
+        ? "Lettura del gradimento…"
+        : disponibile
+          ? ""
+          : "Nessun gradimento consegnato";
+  /** Vero finché una spunta è attiva ma i dati non ci sono: la stampa va fermata. */
+  const inAttesa = (scelta.sintesi || scelta.schede) && !pronto;
+
+  const pagina = (chiave: string, nome: string, corpo: React.ReactNode) => ({
+    chiave,
+    nome,
+    libera: true,
+    corpo: <div className="break-before-page">{corpo}</div>,
+  });
+  const pagine: ReturnType<typeof pagina>[] = [];
+  if (disponibile) {
+    const i = { ...info, presenti: g.data!.presenti.length, foglio };
+    if (scelta.sintesi)
+      pagine.push(pagina("grad-sintesi", "Gradimento: sintesi (senza nomi)", <Sintesi i={i} schede={g.data!.schede} />));
+    if (scelta.schede)
+      pagine.push(pagina("grad-schede", "Gradimento: schede (senza nomi)", <Schede i={i} schede={g.data!.schede} />));
+  }
+  return { pagine, disponibile, nota, inAttesa };
 }

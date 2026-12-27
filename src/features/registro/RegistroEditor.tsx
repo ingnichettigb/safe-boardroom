@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      09
+ * Revisione:      10
  * Data revisione: 27/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -8,6 +8,7 @@
  * Modifiche:      Chiede dove memorizzare un argomento modificato.
  *                 08: riquadro «Aggiunti» nel foglio assenti.
  *                 09: spunte per allegare riepilogo e schede del test.
+ *                 10: anche il gradimento si sceglie con due spunte.
  * ========================================================================== */
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
@@ -81,9 +82,9 @@ export function RegistroEditor({
   gradimentoId?: string | undefined;
   onIndietro: () => void;
 }) {
-  const [gradimento, setGradimento] = useState<SceltaStampa>("no");
+  const [sceltaGradimento, setSceltaGradimento] = useState<SceltaStampa>({ sintesi: false, schede: false });
   const ultima = aule.at(-1);
-  const pagineGradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, kind: iniziale.kind, data: ultima ? sessionDateLabel(ultima.createdAt) : "" }, gradimento);
+  const gradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, kind: iniziale.kind, data: ultima ? sessionDateLabel(ultima.createdAt) : "" }, sceltaGradimento);
   const [dati, setDati] = useState<DatiRegistro>(iniziale);
   const [sceltaTest, setSceltaTest] = useState<SceltaTest>({ riepilogo: false, schede: false });
   const test = useTestCorso(sedute, aule.map((a) => ({ code: a.code, classe: a.classeCorso, data: sessionDateLabel(a.createdAt) })), iniziale.kind, sceltaTest);
@@ -276,7 +277,7 @@ export function RegistroEditor({
       ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={vista} set={set} /> }]
       : []),
     ...test.pagine,
-    ...pagineGradimento,
+    ...gradimento.pagine,
     ...(datiVerbali ? pagineVerbali(datiVerbali, (p) => setModificheVerbali((m) => ({ ...m, ...p }))).map((p) => ({ ...p, chiave: `verbali-${p.chiave}` })) : []),
   ];
 
@@ -317,15 +318,17 @@ export function RegistroEditor({
             </label>
           ))}
           {test.nota && <span role="status" className="max-w-56 text-xs text-muted-foreground">{test.nota}</span>}
-          <select aria-label="Allega gradimento" className="h-9 rounded-md border bg-background px-2 text-sm" value={gradimento} onChange={(e) => setGradimento(e.target.value as SceltaStampa)}>
-            <option value="no">Senza gradimento</option>
-            <option value="sintesi">Gradimento: solo sintesi</option>
-            <option value="schede">Gradimento: sintesi e schede</option>
-          </select>
+          {([["sintesi", "Riepilogo gradimento"], ["schede", "Schede gradimento"]] as const).map(([k, etichetta]) => (
+            <label key={k} className={`flex items-center gap-1.5 text-sm ${gradimento.disponibile ? "" : "text-muted-foreground"}`}>
+              <input type="checkbox" disabled={!gradimento.disponibile} checked={gradimento.disponibile && sceltaGradimento[k]} onChange={(e) => setSceltaGradimento((s) => ({ ...s, [k]: e.target.checked }))} />
+              {etichetta}
+            </label>
+          ))}
+          {gradimento.nota && <span role="status" className="max-w-56 text-xs text-muted-foreground">{gradimento.nota}</span>}
           <Button variant="outline" disabled={blocked || !registro.pronto} onClick={() => setAttestatiAperti(true)}>
             <Award className="h-4 w-4" /> Attestati
           </Button>
-          <Button disabled={blocked || bloccoStampa || test.inAttesa} onClick={creaPdf}>
+          <Button disabled={blocked || bloccoStampa || test.inAttesa || gradimento.inAttesa} onClick={creaPdf}>
             <FileDown className="h-4 w-4" /> {verbali ? "Crea PDF unico (A4)" : "Crea PDF (A4)"}
           </Button>
         </div>
