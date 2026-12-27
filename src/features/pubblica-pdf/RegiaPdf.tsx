@@ -1,9 +1,9 @@
 /**
  * File: RegiaPdf.tsx
  * Percorso: src/features/pubblica-pdf/RegiaPdf.tsx
- * Ultima modifica: 2026-12-22
- * Revisione: 06
- * Scopo: regia privata: caricamento PDF, comandi, Congela e Oscura
+ * Ultima modifica: 2026-12-27
+ * Revisione: 07
+ * Scopo: regia privata: caricamento PDF, comandi, Congela e Oscura; barre di scorrimento per il telefono
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
@@ -15,7 +15,7 @@ import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { Pagine, useDocumento, useMisura } from "./Pagine";
 import { Freccia } from "./Freccia";
 import { PannelloQr } from "./PannelloQr";
-import { useTelecomando } from "./telecomando";
+import { applicaScorrimento, calcolaBarre, SENZA_BARRE, useTelecomando } from "./telecomando";
 import { canale, impagina, limita, type Messaggio, type Punto, type Vista } from "./sync";
 
 export function RegiaPdf() {
@@ -173,7 +173,11 @@ function Regia() {
   useTelecomando(codice, (comando) => {
     if (comando === "ciao") setMostraQr(false);
     else sfoglia.current(comando === "avanti" ? "ArrowRight" : "ArrowLeft", false);
-  }, setPunto, rapporto);
+  }, setPunto, rapporto, {
+    barre: doc ? calcolaBarre(v, rapporto, cime[pagina] ?? 0, doc.rapporti[pagina] ?? 0, intera) : SENZA_BARRE,
+    congelato: congela,
+    scorri: (s) => muovi((a) => applicaScorrimento(a, s, rapporto, cime[pagina] ?? 0, doc?.rapporti[pagina] ?? 0)),
+  });
   useEffect(() => { puntoRef.current = punto; rete.current?.postMessage({ tipo: "punta", punto }); }, [punto]);
 
   const presa = useRef<{ x: number; y: number } | null>(null);
