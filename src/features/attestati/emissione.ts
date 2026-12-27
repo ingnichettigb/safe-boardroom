@@ -1,18 +1,19 @@
 /* ==========================================================================
  * Titolo:         emissione.ts
- * Data revisione: 26/12/2026
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/attestati/emissione.ts
  * Scopo:          Emissione definitiva: la prima volta si memorizza tutto l'attestato,
  *                 le ristampe riproducono l'originale.
+ * Modifiche:      Memorizza il ruolo al momento dell'emissione.
  * ========================================================================== */
-import { dataIso, type Voce } from "./dati";
+import { dataIso, ruolo, type Voce } from "./dati";
 import type { CorsoAttestato } from "./PaginaAttestato";
 
 /** Ciò che serve per ristampare. L'immagine dell'intestazione è salvata a parte, una volta sola. */
 export type Emissione = {
   il: string;
   corso: Omit<CorsoAttestato, "intestazione" | "emessoIl">;
-  voce: Pick<Voce, "nome" | "classe" | "posizione" | "totale" | "scheda" | "consegna">;
+  voce: Pick<Voce, "nome" | "classe" | "posizione" | "totale" | "scheda" | "consegna" | "ruolo">;
   img: string;
 };
 export type Emessi = Record<string, Emissione>;
@@ -37,8 +38,29 @@ export function chiaveImmagine(s: string): string {
   return s ? `i${h >>> 0}_${s.length}` : "";
 }
 
-export function nuovaEmissione(corso: CorsoAttestato, v: Voce, il: string, caricata: string): [string, Emissione] {
+export function nuovaEmissione(
+  corso: CorsoAttestato,
+  v: Voce,
+  il: string,
+  caricata: string,
+): [string, Emissione] {
   const { intestazione: _i, emessoIl: _e, ...resto } = corso;
   const { nome, classe, posizione, totale, scheda, consegna } = v;
-  return [pulito(scheda!.fiscal_code), { il, corso: resto, voce: { nome, classe, posizione, totale, scheda, consegna }, img: chiaveImmagine(caricata) }];
+  return [
+    pulito(scheda!.fiscal_code),
+    {
+      il,
+      corso: resto,
+      voce: {
+        nome,
+        classe,
+        posizione,
+        totale,
+        scheda,
+        consegna,
+        ruolo: ruolo(corso.kind, v.qualifica ?? classe),
+      },
+      img: chiaveImmagine(caricata),
+    },
+  ];
 }

@@ -5,6 +5,7 @@
  * Percorso:       src/features/attestati/PaginaAttestato.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Attestato di un partecipante: due pagine A4 orizzontali.
+ * Modifiche:      27/12/2026 - Ruolo memorizzato; "il Sig./la Sig.ra" dal codice fiscale.
  * ========================================================================== */
 import {
   dataItaliana,
@@ -13,6 +14,7 @@ import {
   RIGA_NORMA,
   RIGA_VALIDITA,
   ruolo,
+  sessoAttestato,
   sottotitoloAttestato,
   progressivo,
   type Voce,
@@ -81,7 +83,7 @@ export function PaginaAttestato({
   file: string;
 }) {
   const s = voce.scheda;
-  const g = genere(s?.sex);
+  const g = genere(sessoAttestato(s));
   const n = progressivo(corso.codice, voce.posizione, voce.totale);
   const colonne = corso.argomenti.length > 60 ? 3 : corso.argomenti.length > 20 ? 2 : 1;
   const piede = <p className="att-file">{file}.pdf</p>;
@@ -90,7 +92,11 @@ export function PaginaAttestato({
       <section className="att-pagina att-fronte" data-pagina="attestato">
         <p className="att-erogatore">Soggetto che ha erogato il corso</p>
         <img
-          className={corso.intestazione === intestazioneLarga ? "att-intestazione att-larga" : "att-intestazione"}
+          className={
+            corso.intestazione === intestazioneLarga
+              ? "att-intestazione att-larga"
+              : "att-intestazione"
+          }
           src={corso.intestazione}
           alt="Intestazione della scuola"
         />
@@ -114,7 +120,7 @@ export function PaginaAttestato({
         </div>
         <div className="att-riga">
           <b>RUOLO</b>
-          <b>{ruolo(corso.kind, voce.classe)}</b>
+          <b>{voce.ruolo ?? ruolo(corso.kind, voce.qualifica ?? voce.classe)}</b>
         </div>
         <div className="att-riga">
           <b>ha frequentato il corso di formazione</b>

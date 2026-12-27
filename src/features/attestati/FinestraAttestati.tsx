@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         FinestraAttestati.tsx
- * Revisione:      02
- * Data revisione: 26/12/2026
+ * Revisione:      03
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/attestati/FinestraAttestati.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Riepilogo degli iscritti e stampa/PDF degli attestati (singolo, un file per alunno, o PDF unico).
+ * Modifiche:      Avviso se il sesso in anagrafica non concorda con il codice fiscale.
  * ========================================================================== */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -33,6 +34,7 @@ import {
   oreCorso,
   perFinestra,
   periodo,
+  sessoDiscorde,
   voci,
   type SchedaAttestato,
   type Voce,
@@ -40,7 +42,14 @@ import {
 import { ATTESTATO_CSS, PaginaAttestato, type CorsoAttestato } from "./PaginaAttestato";
 import { useAttestati } from "./use-attestati";
 import { prefissoAnno } from "@/features/alunni/anagrafica";
-import { chiaveEmessa, chiaveImmagine, nuovaEmissione, primaDelTest, type Emessi, type Emissione } from "./emissione";
+import {
+  chiaveEmessa,
+  chiaveImmagine,
+  nuovaEmissione,
+  primaDelTest,
+  type Emessi,
+  type Emissione,
+} from "./emissione";
 
 /** Pagina A4 orizzontale, solo mentre si stampano gli attestati: tutto il resto è nascosto. */
 const STAMPA_CSS = `
@@ -70,7 +79,10 @@ export type ProprietaFinestra = {
   emessi: Emessi;
   immagini: Record<string, string>;
   /** Vero se il salvataggio è riuscito. */
-  onSalva: (patch: { emessi: Emessi; intestazioniEmesse: Record<string, string> }) => Promise<boolean>;
+  onSalva: (patch: {
+    emessi: Emessi;
+    intestazioniEmesse: Record<string, string>;
+  }) => Promise<boolean>;
 };
 
 type Foglio = { key: string; corso: CorsoAttestato; voce: Voce };
@@ -140,7 +152,13 @@ export function FinestraAttestati({
     (a, s, g) => a + (s ? (calc.esiti[0]?.ore[g]?.length ?? 0) : 0),
     0,
   );
+  const sessoDaControllare = tutte.filter((v) => sessoDiscorde(v.scheda)).map((v) => v.nome);
   const avvisi = [
+    ...(sessoDaControllare.length
+      ? [
+          `Sesso in anagrafica diverso dal codice fiscale (nell'attestato vale il codice fiscale): ${sessoDaControllare.join(", ")}.`,
+        ]
+      : []),
     ...(argomenti.length
       ? []
       : ["Nessun argomento spuntato nel Registro: la seconda pagina resterà vuota."]),
@@ -153,7 +171,8 @@ export function FinestraAttestati({
   ];
 
   const [salvando, setSalvando] = useState(false);
-  const anno = prefisso || prefissoAnno(null, quando.ultima.split("/").reverse().join("-") || undefined);
+  const anno =
+    prefisso || prefissoAnno(null, quando.ultima.split("/").reverse().join("-") || undefined);
   const adesso = () => new Date().toISOString();
 
   /** Dall'originale memorizzato al foglio da stampare. */
@@ -168,14 +187,20 @@ export function FinestraAttestati({
     const nuovi = lista.filter((v) => !chiaveEmessa(v, emessi));
     const troppoPresto = nuovi.filter((v) => primaDelTest(adesso(), v.consegna));
     if (troppoPresto.length) {
-      window.alert(`Non si può emettere prima del giorno del test:\n${troppoPresto.map((v) => v.nome).join("\n")}`);
+      window.alert(
+        `Non si può emettere prima del giorno del test:\n${troppoPresto.map((v) => v.nome).join("\n")}`,
+      );
       return null;
     }
     const tuttiEmessi = { ...emessi };
     const tutteImmagini = { ...immagini };
     if (nuovi.length) {
       const il = dataItaliana(adesso());
-      const testo = [...avvisi, `Stai emettendo ${nuovi.length} attestati con data ${il}.`, "Data e contenuto resteranno definitivi. Procedere?"];
+      const testo = [
+        ...avvisi,
+        `Stai emettendo ${nuovi.length} attestati con data ${il}.`,
+        "Data e contenuto resteranno definitivi. Procedere?",
+      ];
       if (!window.confirm(testo.join("\n"))) return null;
       const chiaveImg = chiaveImmagine(dati.intestazione ?? "");
       if (chiaveImg) tutteImmagini[chiaveImg] = dati.intestazione!;
@@ -188,7 +213,9 @@ export function FinestraAttestati({
       setSalvando(false);
       if (!salvato) return null;
     }
-    return lista.map((v) => foglio(tuttiEmessi[chiaveEmessa(v, tuttiEmessi)!]!, v.key, tutteImmagini));
+    return lista.map((v) =>
+      foglio(tuttiEmessi[chiaveEmessa(v, tuttiEmessi)!]!, v.key, tutteImmagini),
+    );
   };
   const avvia = async (lista: Voce[], nome: (fogli: Foglio[]) => string) => {
     const fogli = await prepara(lista);
@@ -197,19 +224,30 @@ export function FinestraAttestati({
 
   const correggi = async (v: Voce) => {
     const cf = chiaveEmessa(v, emessi)!;
-    if (!window.confirm(`Correggere l'attestato di ${v.nome} con i dati di adesso? La data “Emesso il” non cambia.`)) return;
+    if (
+      !window.confirm(
+        `Correggere l'attestato di ${v.nome} con i dati di adesso? La data “Emesso il” non cambia.`,
+      )
+    )
+      return;
     const [, nuova] = nuovaEmissione(corso, v, emessi[cf]!.il, dati.intestazione ?? "");
     const img = nuova.img ? { ...immagini, [nuova.img]: dati.intestazione! } : immagini;
     await onSalva({ emessi: { ...emessi, [cf]: nuova }, intestazioniEmesse: img });
   };
   const annulla = async (v: Voce) => {
-    if (!window.confirm(`Annullare l'emissione di ${v.nome}? L'originale memorizzato viene cancellato.`)) return;
+    if (
+      !window.confirm(
+        `Annullare l'emissione di ${v.nome}? L'originale memorizzato viene cancellato.`,
+      )
+    )
+      return;
     const resto = { ...emessi };
     delete resto[chiaveEmessa(v, emessi)!];
     await onSalva({ emessi: resto, intestazioniEmesse: immagini });
   };
   // Nel nome del file va la classe dell'alunno (es. "3C LI"), non il testo lungo del corso.
-  const nomeSingolo = (x: Foglio) => `${anno}${nomeFileSingolo({ ...file, codice: x.corso.codice, classe: x.voce.classe }, x.voce)}`;
+  const nomeSingolo = (x: Foglio) =>
+    `${anno}${nomeFileSingolo({ ...file, codice: x.corso.codice, classe: x.voce.classe }, x.voce)}`;
   const nomeUnico = (fogli: Foglio[]) => {
     const classi = [...new Set(fogli.map((x) => x.voce.classe))];
     return `${anno}${nomeFileTutti(classi.length === 1 ? { ...file, classe: classi[0]! } : file)}`;
@@ -311,7 +349,9 @@ export function FinestraAttestati({
                       <span className={v.idoneo ? "font-bold" : "font-normal"}>{v.nome}</span>
                       <span className="text-muted-foreground">{v.classe}</span>
                       <span className="ml-auto text-right text-muted-foreground">
-                        {chiaveEmessa(v, emessi) ? `Emesso il ${emessi[chiaveEmessa(v, emessi)!]!.il}` : [...v.motivi, ...v.avvisi].join(" · ")}
+                        {chiaveEmessa(v, emessi)
+                          ? `Emesso il ${emessi[chiaveEmessa(v, emessi)!]!.il}`
+                          : [...v.motivi, ...v.avvisi].join(" · ")}
                       </span>
                       {v.idoneo && (
                         <Button
@@ -325,10 +365,20 @@ export function FinestraAttestati({
                       )}
                       {chiaveEmessa(v, emessi) && (
                         <>
-                          <Button size="sm" variant="ghost" disabled={!v.scheda || !v.consegna} onClick={() => void correggi(v)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={!v.scheda || !v.consegna}
+                            onClick={() => void correggi(v)}
+                          >
                             Correggi errore
                           </Button>
-                          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void annulla(v)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            onClick={() => void annulla(v)}
+                          >
                             Annulla emissione
                           </Button>
                         </>
@@ -359,7 +409,9 @@ export function FinestraAttestati({
                   variant="outline"
                   className="ml-auto"
                   disabled={!pronto || !scelti.length || !!stampa || salvando}
-                  onClick={() => void prepara(scelti).then((fogli) => fogli && stampaProssimo(fogli, 0))}
+                  onClick={() =>
+                    void prepara(scelti).then((fogli) => fogli && stampaProssimo(fogli, 0))
+                  }
                 >
                   Tutti, un file per alunno
                 </Button>

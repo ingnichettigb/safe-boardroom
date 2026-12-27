@@ -12,12 +12,15 @@ import {
   perFinestra,
   progressivo,
   ruolo,
+  sessoAttestato,
+  sessoDiscorde,
   sottotitoloAttestato,
   voci,
   type Consegna,
   type SchedaAttestato,
 } from "@/features/attestati/dati";
 import { PaginaAttestato, type CorsoAttestato } from "@/features/attestati/PaginaAttestato";
+import { nuovaEmissione } from "@/features/attestati/emissione";
 import { collegaConsegne } from "@/features/attestati/use-attestati";
 import type { RigaReg } from "@/features/registro/ordine";
 import type { CorsoKind } from "@/features/registro/corsi";
@@ -196,4 +199,55 @@ it("due pagine con testo di validità e nome file a piè di pagina", () => {
   expect(html).not.toContain("21 dicembre 2011");
   expect(html.match(/nome\.pdf/g)).toHaveLength(2);
   expect(html).toContain("04/04");
+});
+
+describe("ruolo dalla qualifica in anagrafica", () => {
+  const corso = { kind: "base" } as CorsoAttestato;
+  const emetti = (class_name: string, classeRiga: string | null = null) => {
+    const v = voci({
+      righe: [{ ...riga("A"), classe: classeRiga }],
+      esiti: [presente],
+      omonimi: [],
+      anagrafica: [scheda("A", { class_name })],
+      classeCorso: "3C LI",
+      consegne: [],
+    })[0]!;
+    return nuovaEmissione(corso, v, "27/12/2026", "")[1].voce;
+  };
+  it.each(["DOC", "DOCENTE", "ATA", "AA", "AT", "DSGA", "CS", "A027", "B012"])(
+    "%s in un corso di classe è Lavoratore",
+    (q) => {
+      const e = emetti(q);
+      expect(e.ruolo).toBe("Lavoratore");
+      expect(e.classe).not.toBe("3C LI");
+    },
+  );
+  it("la qualifica vince sulla classe della riga", () =>
+    expect(emetti("DOC", "3C LI").ruolo).toBe("Lavoratore"));
+  it("senza classe è Lavoratore", () => expect(emetti("").ruolo).toBe("Lavoratore"));
+  it("l'alunno resta Lavoratore-studente", () =>
+    expect(emetti("3C LI").ruolo).toBe("Lavoratore-studente"));
+});
+
+describe("sesso dal codice fiscale", () => {
+  // Codici inventati: conta solo il giorno di nascita.
+  const donna = scheda("AAABBB10L45D150X", { sex: "M" });
+  it("il codice fiscale vince sull'anagrafica", () => {
+    expect(sessoAttestato(donna)).toBe("F");
+    expect(sessoDiscorde(donna)).toBe(true);
+    expect(sessoAttestato(scheda("AAABBB10L05D150X", { sex: null }))).toBe("M");
+  });
+  it("riconosce l'omocodia", () =>
+    expect(sessoAttestato(scheda("AAABBB10LQRD150X", { sex: null }))).toBe("F"));
+  it("codice non leggibile: vale l'anagrafica", () => {
+    expect(sessoAttestato(scheda("ABC", { sex: "M" }))).toBe("M");
+    expect(sessoDiscorde(scheda("ABC", { sex: "M" }))).toBe(false);
+  });
+  it("stampa la Sig.ra anche se l'anagrafica dice M", () => {
+    const corso = { kind: "base", codice: "X_S1", argomenti: [] } as unknown as CorsoAttestato;
+    const voce = { ...elenco([presente], ["A"])[0]!, scheda: donna };
+    const html = renderToStaticMarkup(createElement(PaginaAttestato, { corso, voce, file: "n" }));
+    expect(html).toContain("la Sig.ra");
+    expect(html).toContain("nata a");
+  });
 });

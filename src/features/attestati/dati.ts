@@ -1,12 +1,14 @@
 /* ==========================================================================
  * Titolo:         dati.ts
- * Revisione:      01
- * Data revisione: 26/12/2026
+ * Revisione:      02
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/attestati/dati.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Regole pure degli attestati: idoneità, ore, progressivo, testi e nomi file.
+ * Modifiche:      Ruolo dalla qualifica in anagrafica; sesso ricavato dal codice fiscale.
  * ========================================================================== */
 import { chiaveClasse } from "@/features/alunni/anagrafica";
+import { isPersonale, normalizzaClasse } from "@/features/alunni/qualifiche/qualifiche";
 import { campiMancanti, schedeDiRiga, type SchedaAnagrafica } from "@/features/registro/controllo";
 import { CORSI, type Blocco, type CorsoKind } from "@/features/registro/corsi";
 import type { EsitoRiga, RigaReg } from "@/features/registro/ordine";
@@ -33,6 +35,30 @@ export function oreCorso(codice: string, kind: CorsoKind): { ore: number; daSigl
 export const monteOre = (ore: number) =>
   `${String(ore).padStart(2, "0")}/${String(ore).padStart(2, "0")}`;
 
+/** Nei casi di omocodia le cifre del codice fiscale diventano queste lettere (L = 0 … V = 9). */
+const OMOCODIA = "LMNPQRSTUV";
+const CF = /^[A-Z]{6}[\dLMNP-V]{2}[ABCDEHLMPRST][\dLMNP-V]{2}[A-Z][\dLMNP-V]{3}[A-Z]$/;
+
+/** Giorno di nascita nel CF: 01-31 uomo, 41-71 donna. Null se non si capisce. */
+function sessoDalCf(cf: string): "M" | "F" | null {
+  const pulito = cf.replace(/\s+/g, "").toUpperCase();
+  if (!CF.test(pulito)) return null;
+  const giorno = Number(
+    [...pulito.slice(9, 11)].map((c) => (/\d/.test(c) ? c : OMOCODIA.indexOf(c))).join(""),
+  );
+  return giorno >= 1 && giorno <= 31 ? "M" : giorno >= 41 && giorno <= 71 ? "F" : null;
+}
+
+/** Vale il codice fiscale; l'anagrafica solo se dal codice non si capisce. */
+export const sessoAttestato = (scheda: SchedaAttestato | null) =>
+  sessoDalCf(scheda?.fiscal_code ?? "") ?? scheda?.sex ?? null;
+
+/** Vero se l'anagrafica riporta un sesso diverso da quello del codice fiscale. */
+export function sessoDiscorde(scheda: SchedaAttestato | null): boolean {
+  const dalCf = sessoDalCf(scheda?.fiscal_code ?? "");
+  return !!dalCf && !!scheda?.sex && scheda.sex !== dalCf;
+}
+
 export function genere(sex: string | null | undefined): { sig: string; nato: string } {
   if (sex === "M") return { sig: "il Sig.", nato: "nato a" };
   if (sex === "F") return { sig: "la Sig.ra", nato: "nata a" };
@@ -40,7 +66,7 @@ export function genere(sex: string | null | undefined): { sig: string; nato: str
 }
 
 const preposto = (kind: CorsoKind) => kind === "preposti" || kind === "aggiornamento_preposti";
-/** Classi scolastiche (iniziano con un numero) = studenti; "doc", "ata" e simili = lavoratori. */
+/** Classi scolastiche (iniziano con un numero) = studenti; personale o senza classe = lavoratori. */
 export const ruolo = (kind: CorsoKind, classe: string) =>
   preposto(kind)
     ? "Preposto"
@@ -113,6 +139,10 @@ export type Voce = {
   totale: number;
   nome: string;
   classe: string;
+  /** Qualifica o classe della persona, senza ripiego sulla classe del corso: decide il ruolo. */
+  qualifica?: string;
+  /** Fissato all'emissione; manca negli attestati emessi prima. */
+  ruolo?: string;
   scheda: SchedaAttestato | null;
   consegna: Consegna | null;
   idoneo: boolean;
@@ -168,12 +198,14 @@ export function voci(p: {
       motivi.push(`Dati anagrafici incompleti: ${campiMancanti(scheda).join(", ")}`);
     const basso =
       consegna && consegna.domande > 0 && consegna.score / consegna.domande < SOGLIA_AVVISO;
+    const qualifica = scheda?.class_name.trim() || r.classe || "";
     return {
       key: `${r.key}#${i}`,
       posizione: i + 1,
       totale: p.righe.length,
       nome: r.nome,
-      classe: r.classe || p.classeCorso,
+      classe: isPersonale(qualifica) ? normalizzaClasse(qualifica) : r.classe || p.classeCorso,
+      qualifica,
       scheda,
       consegna,
       idoneo: motivi.length === 0,
