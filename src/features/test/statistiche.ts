@@ -2,10 +2,11 @@
  * File:        statistiche.ts
  * Percorso:    src/features/test/statistiche.ts
  * Progetto:    SafeBoard (ingnichettigb/safe-boardroom)
- * Revisione:   01
- * Ultima mod.: 26/12/2026
+ * Revisione:   02
+ * Ultima mod.: 27/12/2026
  * Scopo:       Calcoli puri del riepilogo domande in Regia (nessun accesso al database).
  */
+import { SOGLIA_AVVISO } from "@/features/attestati/dati";
 import type { Scheda } from "./db";
 import type { Domanda } from "./tipi";
 
@@ -71,3 +72,11 @@ export function mediaPercentuale(schede: Scheda[]): number | null {
   if (!valide.length) return null;
   return Math.round((valide.reduce((a, s) => a + s.score / s.correct.length, 0) / valide.length) * 100);
 }
+
+/** Stessa soglia dell'avviso negli Attestati (70%). */
+export const superato = (s: Pick<Scheda, "score" | "correct">) =>
+  s.correct.length > 0 && s.score / s.correct.length >= SOGLIA_AVVISO;
+
+/** Chi non ha superato va in cima; dentro i due gruppi resta l'ordine ricevuto. */
+export const nonSuperatiPrima = <T extends Pick<Scheda, "score" | "correct">>(schede: readonly T[]) =>
+  [...schede].sort((a, b) => Number(superato(a)) - Number(superato(b)));
