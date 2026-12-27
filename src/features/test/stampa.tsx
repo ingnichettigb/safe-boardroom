@@ -134,65 +134,116 @@ export function useDomandeBianche(
     enabled: attivo,
     refetchOnMount: "always",
     refetchInterval: 10000,
-    queryFn: async (): Promise<Domanda[]> => {
-      if (aperto && !versione) return TEST[kind];
-      const tabella = dbAccesso().from("test_versions").select("questions");
+    queryFn: async (): Promise<{ domande: Domanda[]; versione: number | null }> => {
+      const serie = { domande: TEST[kind], versione: null };
+      if (aperto && !versione) return serie;
+      const tabella = dbAccesso().from("test_versions").select("id, questions");
       const { data, error } = await (aperto
         ? tabella.eq("id", versione!)
         : tabella.eq("kind", kind).order("id", { ascending: false }).limit(1));
       if (error) throw error;
-      return (data?.[0]?.questions as Domanda[] | undefined) ?? TEST[kind];
+      const v = data?.[0] as { id: number; questions: Domanda[] } | undefined;
+      return v ? { domande: v.questions, versione: v.id } : serie;
     },
   });
 }
 
-const riga = "______________________";
+const LETTERE = ["A", "B", "C", "D"] as const;
+const campiPersona = (
+  <p className="my-4 text-[12px]">
+    Cognome e Nome __________________________________________ Classe ____________ Data __________
+  </p>
+);
 
-/** Tutte le domande nell'ordine di archivio, senza alcuna indicazione della risposta esatta. */
+/** Fascicolo delle domande (ordine di archivio, nessuna soluzione) e griglia delle risposte su un foglio a parte. */
 export function SchedaBianca({
   kind,
   info,
   domande,
+  versione = null,
 }: {
   kind: Kind;
   info: string;
   domande: readonly Domanda[];
+  versione?: number | null;
 }) {
+  const modulo = `${info} · domande ${versione ? `versione ${versione}` : "di serie"}`;
+  const colonne = LETTERE.slice(0, Math.max(...domande.map((d) => d.opzioni.length), 0));
+  const meta = Math.ceil(domande.length / 2);
   return (
-    <section
-      className={`${pagina} [-webkit-box-decoration-break:clone] [box-decoration-break:clone]`}
-    >
-      <TitoloCorso kind={kind} className="mb-3" />
-      <h1 className="text-lg font-bold">Test {NOME_CORSO[kind]} — Foglio risposta</h1>
-      <p>{info}</p>
-      <p className="my-4 text-[12px]">
-        Cognome e Nome __________________________________________ Classe ____________ Data __________
-      </p>
-      <div className="columns-2 gap-6 text-[10px] leading-snug">
-        {domande.map((d, i) => (
-          <div key={i} className="mb-2 break-inside-avoid">
-            <p className="font-semibold">
-              {i + 1}. {d.testo}
-            </p>
-            {d.opzioni.map((o, k) => (
-              <p key={k} className="pl-4">
-                <span className="mr-2 text-[15px] leading-none">☐</span>
-                {o}
+    <>
+      <section
+        className={`${pagina} [-webkit-box-decoration-break:clone] [box-decoration-break:clone]`}
+      >
+        <TitoloCorso kind={kind} className="mb-3" />
+        <h1 className="text-lg font-bold">Test {NOME_CORSO[kind]} — Domande</h1>
+        <p>{modulo}</p>
+        {campiPersona}
+        <p className="mb-2 font-semibold">
+          Fai una crocetta sulla risposta e riportala sulla griglia (ultimo foglio). In caso di
+          differenza vale la griglia.
+        </p>
+        <div className="columns-2 gap-6 text-[10px] leading-snug">
+          {domande.map((d, i) => (
+            <div key={i} className="mb-2 break-inside-avoid">
+              <p className="font-semibold">
+                {i + 1}. {d.testo}
               </p>
-            ))}
-          </div>
-        ))}
-      </div>
-      <div className="break-inside-avoid">
-        <p className="mt-3 border border-black p-3 font-semibold">
+              {d.opzioni.map((o, k) => (
+                <p key={k} className="pl-4">
+                  <span className="mr-1 text-[15px] leading-none">☐</span>
+                  <b className="mr-2">{LETTERE[k]}</b>
+                  {o}
+                </p>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className={`${pagina} break-before-page`}>
+        <h1 className="text-lg font-bold">Test {NOME_CORSO[kind]} — Griglia delle risposte</h1>
+        <p>{modulo}</p>
+        {campiPersona}
+        <p className="mt-6 text-[12px]">
+          Firma partecipante ______________________ Firma del formatore ______________________
+        </p>
+        {/* La fascia con nome e firme si può tagliare prima di far leggere le risposte. */}
+        <div className="my-4 border-t border-dashed border-black" />
+        <p className="mb-3">{modulo} · una sola crocetta per domanda</p>
+        <div className="grid grid-cols-2 items-start gap-10">
+          {[0, meta].map((da) => (
+            <table key={da} className="w-full border-collapse text-center text-[12px]">
+              <thead>
+                <tr>
+                  <th className="border border-black">N.</th>
+                  {colonne.map((l) => (
+                    <th key={l} className="border border-black">
+                      {l}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {domande.slice(da, da ? undefined : meta).map((d, i) => (
+                  <tr key={i} className="h-[7mm] break-inside-avoid">
+                    <th className="border border-black">{da + i + 1}</th>
+                    {colonne.map((l, k) => (
+                      <td key={l} className="border border-black text-[18px]">
+                        {k < d.opzioni.length ? "☐" : ""}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        </div>
+        <p className="mt-6 break-inside-avoid border border-black p-3 font-semibold">
           Riservato al formatore — Punteggio: ____ / {domande.length} Esito: ☐ Superato ☐ Non
           superato
         </p>
-        <p className="mt-8">
-          Firma partecipante {riga} Firma del formatore {riga}
-        </p>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 

@@ -69,37 +69,44 @@ export function useFoglioBianco(
   return fisso ? dellaSeduta : ultimo.data;
 }
 
-const vuota = "mt-1 border-b border-dashed border-black pt-4";
+const vuota = "border-b border-dashed border-black pt-5";
 
+/** Una pagina, non anonima: il formatore deve sapere di chi è il foglio. Positive a sinistra: A = voto 4, D = voto 1. */
 export function SchedaBiancaGradimento({ i, foglio }: { i: Intestazione; foglio: Foglio }) {
   return (
-    <section className="bg-white p-[10mm] text-[11px] text-black [-webkit-box-decoration-break:clone] [box-decoration-break:clone]">
-      <Testata i={i} titolo="Test di gradimento: questionario anonimo" />
-      <p className="mb-3 text-[12px]">Classe ____________ Data __________</p>
+    <section className="bg-white p-[10mm] text-[10px] leading-snug text-black [-webkit-box-decoration-break:clone] [box-decoration-break:clone]">
+      <Testata i={i} titolo="Test di gradimento: questionario nominativo" />
+      <p className="mb-2 text-[12px]">
+        Cognome e Nome __________________________________________ Classe ____________ Data
+        __________
+      </p>
+      <div className="mb-2 border-t border-dashed border-black" />
       {foglio.domande.map((d, n) => (
-        <div key={n} className="mb-2 break-inside-avoid">
-          <p className="font-semibold">
-            {n + 1}. {d.titolo}
+        <div key={n} className="break-inside-avoid border-b border-cornice py-[3px]">
+          <p>
+            <b>
+              {n + 1}. {d.titolo}
+            </b>{" "}
+            — {d.testo}
           </p>
-          <p>{d.testo}</p>
-          <p className="flex gap-6">
-            {SCALA.map((v) => (
+          <p className="grid grid-cols-4 text-[11px]">
+            {[...SCALA].reverse().map((v, k) => (
               <span key={v.voto}>
-                ☐ {v.voto} {v.voto === 4 ? d.massimo : d.etichette?.[v.voto - 1] || v.testo}
+                ☐ <b>{"ABCD"[k]}</b>{" "}
+                {v.voto === 4 ? d.massimo : d.etichette?.[v.voto - 1] || v.testo}
               </span>
             ))}
           </p>
-          <p className={vuota}>Se voto 1 o 2, {d.perche || "motivo:"}</p>
         </div>
       ))}
       <div className="break-inside-avoid">
-        <p className="mt-3 font-semibold">{foglio.finale}</p>
-        <p className="flex gap-6">
+        <p className="mt-2 font-semibold">{foglio.finale}</p>
+        <p className="flex gap-6 text-[11px]">
           {(["si", "no", "nessuna"] as const).map((v) => (
             <span key={v}>☐ {foglio.risposte[v]}</span>
           ))}
         </p>
-        <p className="mt-3">Osservazioni libere:</p>
+        <p className="mt-2">Osservazioni libere:</p>
         <p className={vuota} />
         <p className={vuota} />
       </div>

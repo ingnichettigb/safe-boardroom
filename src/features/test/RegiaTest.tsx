@@ -325,7 +325,11 @@ export function RegiaTest({ code }: { code: string }) {
               ))}
             </ul>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={!bianche.data?.length} onClick={stampaBianca}>
+              <Button
+                variant="outline"
+                disabled={!bianche.data?.domande.length}
+                onClick={stampaBianca}
+              >
                 Stampa test in bianco
               </Button>
               <Button
@@ -361,7 +365,14 @@ export function RegiaTest({ code }: { code: string }) {
       <div className="hidden print:block">
         <style>{"@media print { @page { size: A4 portrait; margin: 0; } }"}</style>
         {stampa.riepilogo && <Riepilogo kind={kind} info={info} schede={schede} />}
-        {stampa.bianca && <SchedaBianca kind={kind} info={info} domande={bianche.data ?? []} />}
+        {stampa.bianca && (
+          <SchedaBianca
+            kind={kind}
+            info={info}
+            domande={bianche.data?.domande ?? []}
+            versione={bianche.data?.versione ?? null}
+          />
+        )}
         {stampa.schede && <SchedeAlunni kind={kind} info={info} schede={schede} />}
       </div>
     </>

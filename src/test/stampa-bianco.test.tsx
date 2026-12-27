@@ -22,20 +22,23 @@ it("test in bianco: tutte le domande in ordine, caselle vuote, nessuna soluzione
     da = t.indexOf(`${i + 1}. ${d.testo}`, da);
     expect(da).toBeGreaterThanOrEqual(0);
   }
-  expect(t.match(/☐/g)).toHaveLength(domande.reduce((n, d) => n + d.opzioni.length, 2));
+  // Caselle accanto alle risposte e nella griglia, più le due dell'esito.
+  expect(t.match(/☐/g)).toHaveLength(2 * domande.reduce((n, d) => n + d.opzioni.length, 0) + 2);
   for (const s of [
     "Cognome e Nome",
     "Classe",
     "Data",
     "Firma partecipante",
     "Firma del formatore",
+    "Griglia delle risposte",
+    "di serie",
     `/ ${domande.length}`,
   ])
     expect(t).toContain(s);
   expect(t).not.toMatch(/✓|✗|☑|☒|esatta/);
 });
 
-it("gradimento in bianco: anonimo, scala 1-4, motivazione e domanda finale", () => {
+it("gradimento in bianco: nominativo, risposte A-D e domanda finale", () => {
   const n = DI_SERIE.domande.length;
   const t = testo(
     renderToStaticMarkup(
@@ -47,7 +50,8 @@ it("gradimento in bianco: anonimo, scala 1-4, motivazione e domanda finale", () 
   );
   for (const d of DI_SERIE.domande) expect(t).toContain(d.testo);
   expect(t.match(/☐/g)).toHaveLength(n * 4 + 3);
-  expect(t.match(/Se voto 1 o 2/g)).toHaveLength(n);
-  for (const s of ["Classe", "Data", DI_SERIE.finale]) expect(t).toContain(s);
-  expect(t).not.toMatch(/Cognome|Nome/);
+  expect(t.match(/☐ D /g)).toHaveLength(n);
+  expect(t.match(/☐ D No!/g)).toHaveLength(n);
+  for (const s of ["Cognome e Nome", "Classe", "Data", DI_SERIE.finale]) expect(t).toContain(s);
+  expect(t).not.toContain("anonimo");
 });
