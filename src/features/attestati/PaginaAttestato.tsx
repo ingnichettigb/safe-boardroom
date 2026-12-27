@@ -18,6 +18,7 @@ import {
   type Voce,
 } from "./dati";
 import type { CorsoKind } from "@/features/registro/corsi";
+import intestazioneLarga from "@/features/registro/assets/intestazione-aselli-larga.png";
 
 export type CorsoAttestato = {
   kind: CorsoKind;
@@ -48,6 +49,7 @@ export const ATTESTATO_CSS = `
 .att-fronte{padding:10mm 28mm 0}
 .att-erogatore{font-weight:700}
 .att-intestazione{display:block;width:176mm;height:auto;margin:1mm auto 0!important}
+.att-intestazione.att-larga{width:100%}
 .att-fascia{display:flex;justify-content:space-between;margin-top:1mm!important}
 .att-titolo{text-align:center;font-size:18pt;font-weight:700;margin-top:1mm!important}
 .att-norma{text-align:center;font-size:9pt;font-weight:700;margin-bottom:1.5mm!important}
@@ -88,7 +90,7 @@ export function PaginaAttestato({
       <section className="att-pagina att-fronte" data-pagina="attestato">
         <p className="att-erogatore">Soggetto che ha erogato il corso</p>
         <img
-          className="att-intestazione"
+          className={corso.intestazione === intestazioneLarga ? "att-intestazione att-larga" : "att-intestazione"}
           src={corso.intestazione}
           alt="Intestazione della scuola"
         />

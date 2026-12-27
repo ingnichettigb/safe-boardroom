@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import type { DatiRegistro } from "@/features/registro/corsi";
 import type { EsitoRiga, RigaReg } from "@/features/registro/ordine";
-import intestazione from "@/features/registro/assets/intestazione-aselli.png";
+import intestazione from "@/features/registro/assets/intestazione-aselli-larga.png";
 import {
   annoCorso,
   argomentiSvolti,
