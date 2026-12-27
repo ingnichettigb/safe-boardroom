@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      08
- * Data revisione: 26/12/2026 20:40
+ * Revisione:      09
+ * Data revisione: 27/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Registro: anteprima modificabile e stampa.
  * Modifiche:      Chiede dove memorizzare un argomento modificato.
  *                 08: riquadro «Aggiunti» nel foglio assenti.
+ *                 09: spunte per allegare riepilogo e schede del test.
  * ========================================================================== */
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +27,7 @@ import type { SchedaAnagrafica } from "./controllo";
 import { PaginaAssenti } from "./PaginaAssenti";
 import { usePagineGradimento, type SceltaStampa } from "@/features/gradimento/pagine";
 import { sessionDateLabel } from "./registro";
+import { useTestCorso, type SceltaTest } from "./test-pagine";
 import { PaginaElenco, PaginaOre } from "./PaginaRegistro";
 import { RegistroDocumento } from "./RegistroDocumento";
 import {
@@ -83,6 +85,8 @@ export function RegistroEditor({
   const ultima = aule.at(-1);
   const pagineGradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, kind: iniziale.kind, data: ultima ? sessionDateLabel(ultima.createdAt) : "" }, gradimento);
   const [dati, setDati] = useState<DatiRegistro>(iniziale);
+  const [sceltaTest, setSceltaTest] = useState<SceltaTest>({ riepilogo: false, schede: false });
+  const test = useTestCorso(sedute, aule.map((a) => ({ code: a.code, classe: a.classeCorso, data: sessionDateLabel(a.createdAt) })), iniziale.kind, sceltaTest);
   const [zoom, setZoom] = useState<number>(0.75);
   const def = CORSI[dati.kind];
   const [pending, setPending] = useState(0);
@@ -271,6 +275,7 @@ export function RegistroEditor({
     ...(vista.nSedute > 1 || vista.assenti.some((a) => a.trim()) || vista.aggiunti?.length
       ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={vista} set={set} /> }]
       : []),
+    ...test.pagine,
     ...pagineGradimento,
     ...(datiVerbali ? pagineVerbali(datiVerbali, (p) => setModificheVerbali((m) => ({ ...m, ...p }))).map((p) => ({ ...p, chiave: `verbali-${p.chiave}` })) : []),
   ];
@@ -305,6 +310,13 @@ export function RegistroEditor({
               {Math.round(z * 100)}%
             </Button>
           ))}
+          {([["riepilogo", "Riepilogo test"], ["schede", "Schede test"]] as const).map(([k, etichetta]) => (
+            <label key={k} className={`flex items-center gap-1.5 text-sm ${test.disponibile ? "" : "text-muted-foreground"}`}>
+              <input type="checkbox" disabled={!test.disponibile} checked={test.disponibile && sceltaTest[k]} onChange={(e) => setSceltaTest((s) => ({ ...s, [k]: e.target.checked }))} />
+              {etichetta}
+            </label>
+          ))}
+          {test.nota && <span role="status" className="max-w-56 text-xs text-muted-foreground">{test.nota}</span>}
           <select aria-label="Allega gradimento" className="h-9 rounded-md border bg-background px-2 text-sm" value={gradimento} onChange={(e) => setGradimento(e.target.value as SceltaStampa)}>
             <option value="no">Senza gradimento</option>
             <option value="sintesi">Gradimento: solo sintesi</option>
@@ -313,7 +325,7 @@ export function RegistroEditor({
           <Button variant="outline" disabled={blocked || !registro.pronto} onClick={() => setAttestatiAperti(true)}>
             <Award className="h-4 w-4" /> Attestati
           </Button>
-          <Button disabled={blocked || bloccoStampa} onClick={creaPdf}>
+          <Button disabled={blocked || bloccoStampa || test.inAttesa} onClick={creaPdf}>
             <FileDown className="h-4 w-4" /> {verbali ? "Crea PDF unico (A4)" : "Crea PDF (A4)"}
           </Button>
         </div>
