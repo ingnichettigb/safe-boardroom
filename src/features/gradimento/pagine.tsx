@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         pagine.tsx
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 27/12/2026
  * Percorso:       src/features/gradimento/pagine.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagine stampabili del gradimento.
  * Modifiche:      Sintesi e schede scelte con due spunte separate nel Registro.
+ *                 04: questionario in bianco per la compilazione su carta.
  * ========================================================================== */
 import {
   DI_SERIE,
@@ -20,6 +21,8 @@ import type { CorsoKind } from "@/features/registro/corsi";
 import { TitoloCorso } from "@/features/registro/TitoloCorso";
 import { useGradimento } from "./use-gradimento";
 import { useFoglio } from "./use-foglio";
+import { useQuery } from "@tanstack/react-query";
+import { dbAccesso } from "@/features/test/identita/db";
 
 export type SceltaStampa = { sintesi: boolean; schede: boolean };
 export type Intestazione = {
@@ -38,6 +41,69 @@ function Testata({ i, titolo }: { i: Intestazione; titolo: string }) {
       <h1 className="text-lg font-bold">{titolo}</h1>
       <p className="text-xs">{[i.code, i.classe, i.data].filter(Boolean).join(" · ")}</p>
     </header>
+  );
+}
+
+/** Con il gradimento aperto o già compilato vale il foglio della seduta, altrimenti l'ultimo pubblicato. */
+export function useFoglioBianco(
+  sessionId: string | undefined,
+  fisso: boolean,
+  dellaSeduta: Foglio | undefined,
+) {
+  const ultimo = useQuery({
+    queryKey: ["gradimento-bianco"],
+    enabled: !!sessionId && !fisso,
+    refetchOnMount: "always",
+    refetchInterval: 10000,
+    queryFn: async (): Promise<Foglio> => {
+      const { data, error } = await dbAccesso()
+        .from("test_versions")
+        .select("questions")
+        .eq("kind", "gradimento")
+        .order("id", { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return (data?.[0]?.questions as Foglio | undefined) ?? DI_SERIE;
+    },
+  });
+  return fisso ? dellaSeduta : ultimo.data;
+}
+
+const vuota = "mt-1 border-b border-dashed border-black pt-4";
+
+export function SchedaBiancaGradimento({ i, foglio }: { i: Intestazione; foglio: Foglio }) {
+  return (
+    <section className="bg-white p-[10mm] text-[11px] text-black [-webkit-box-decoration-break:clone] [box-decoration-break:clone]">
+      <Testata i={i} titolo="Test di gradimento: questionario anonimo" />
+      <p className="mb-3 text-[12px]">Classe ____________ Data __________</p>
+      {foglio.domande.map((d, n) => (
+        <div key={n} className="mb-2 break-inside-avoid">
+          <p className="font-semibold">
+            {n + 1}. {d.titolo}
+          </p>
+          <p>{d.testo}</p>
+          <p className="flex gap-6">
+            {SCALA.map((v) => (
+              <span key={v.voto}>
+                ☐ {v.voto} {v.voto === 4 ? d.massimo : d.etichette?.[v.voto - 1] || v.testo}
+              </span>
+            ))}
+          </p>
+          <p className={vuota}>Se voto 1 o 2, {d.perche || "motivo:"}</p>
+        </div>
+      ))}
+      <div className="break-inside-avoid">
+        <p className="mt-3 font-semibold">{foglio.finale}</p>
+        <p className="flex gap-6">
+          {(["si", "no", "nessuna"] as const).map((v) => (
+            <span key={v}>☐ {foglio.risposte[v]}</span>
+          ))}
+        </p>
+        <p className="mt-3">Osservazioni libere:</p>
+        <p className={vuota} />
+        <p className={vuota} />
+      </div>
+    </section>
   );
 }
 
@@ -148,9 +214,21 @@ export function usePagineGradimento(
   if (disponibile) {
     const i = { ...info, presenti: g.data!.presenti.length, foglio };
     if (scelta.sintesi)
-      pagine.push(pagina("grad-sintesi", "Gradimento: sintesi (senza nomi)", <Sintesi i={i} schede={g.data!.schede} />));
+      pagine.push(
+        pagina(
+          "grad-sintesi",
+          "Gradimento: sintesi (senza nomi)",
+          <Sintesi i={i} schede={g.data!.schede} />,
+        ),
+      );
     if (scelta.schede)
-      pagine.push(pagina("grad-schede", "Gradimento: schede (senza nomi)", <Schede i={i} schede={g.data!.schede} />));
+      pagine.push(
+        pagina(
+          "grad-schede",
+          "Gradimento: schede (senza nomi)",
+          <Schede i={i} schede={g.data!.schede} />,
+        ),
+      );
   }
   return { pagine, disponibile, nota, inAttesa };
 }

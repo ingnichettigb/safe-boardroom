@@ -1,16 +1,18 @@
 /* ==========================================================================
  * Titolo:         RegiaGradimento.tsx
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 27/12/2026
  * Percorso:       src/features/gradimento/RegiaGradimento.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Regia del gradimento.
  * Modifiche:      Testi della versione pubblicata e pulsante Modifica domande.
  *                 03: con «Mostra autore» compaiono le note dell'alunno.
+ *                 04: pulsante «Stampa gradimento in bianco».
  * ========================================================================== */
 import { stampaConNome } from "@/lib/stampa";
 import { CORSI, type CorsoKind } from "@/features/registro/corsi";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
@@ -30,7 +32,7 @@ import { NoteAlunno, useNoteCorso } from "@/features/note/NoteNelGradimento";
 import { db } from "./db";
 import { useAutori, useGradimento } from "./use-gradimento";
 import { formattaMedia, ordinaSchede, riepilogo } from "./domande";
-import { Schede, Sintesi } from "./pagine";
+import { SchedaBiancaGradimento, Schede, Sintesi, useFoglioBianco } from "./pagine";
 import { useFoglio } from "./use-foglio";
 
 export function RegiaGradimento({ code }: { code: string }) {
@@ -48,6 +50,9 @@ export function RegiaGradimento({ code }: { code: string }) {
   const noteCorso = useNoteCorso(id ?? "", s?.first_session_id, mostra && !!id);
   const [conSchede, setConSchede] = useState(false);
   const foglio = useFoglio(id, g.data?.aperto);
+  const fisso = !!g.data && (g.data.aperto || g.data.schede.length > 0);
+  const foglioBianco = useFoglioBianco(g.data ? id : undefined, fisso, foglio);
+  const [bianca, setBianca] = useState(false);
   const [origin, setOrigin] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
 
@@ -105,11 +110,21 @@ export function RegiaGradimento({ code }: { code: string }) {
     void aggiorna();
   };
   const stampa = (schedeSi: boolean) => {
+    setBianca(false);
     setConSchede(schedeSi);
     setTimeout(() => stampaConNome(`${s.code}_gradimento`), 100);
   };
+  const stampaBianca = () => {
+    flushSync(() => setBianca(true));
+    window.addEventListener("afterprint", () => setBianca(false), { once: true });
+    stampaConNome(`${s.code}_gradimento_bianco`);
+  };
   const proiettaQr = () => {
-    const w = apriSuSecondoSchermo(`/gradimento-qr/${s.code}`, `safeboard-gradimento-qr-${s.code}`, "popup,width=1280,height=800");
+    const w = apriSuSecondoSchermo(
+      `/gradimento-qr/${s.code}`,
+      `safeboard-gradimento-qr-${s.code}`,
+      "popup,width=1280,height=800",
+    );
     if (!w) toast.error("Il browser ha bloccato la finestra: consenti i popup per questo sito.");
   };
 
@@ -132,6 +147,9 @@ export function RegiaGradimento({ code }: { code: string }) {
                 <Maximize2 className="h-4 w-4" /> Vedi QR in Scheda
               </a>
             </Button>
+            <Button variant="outline" disabled={!foglioBianco} onClick={stampaBianca}>
+              Stampa gradimento in bianco
+            </Button>
             <Button variant="outline" disabled={!schede.length} onClick={() => stampa(false)}>
               Stampa solo sintesi
             </Button>
@@ -140,7 +158,9 @@ export function RegiaGradimento({ code }: { code: string }) {
             </Button>
           </div>
           <Button variant="outline" asChild>
-            <a href="/gestione-test?g=1" target="_blank" rel="noopener">Modifica domande</a>
+            <a href="/gestione-test?g=1" target="_blank" rel="noopener">
+              Modifica domande
+            </a>
           </Button>
         </header>
         {primaSeduta && (
@@ -170,7 +190,9 @@ export function RegiaGradimento({ code }: { code: string }) {
               <p className="text-xs text-muted-foreground">presenti che hanno compilato</p>
               <div className="mt-3 border-t pt-3">
                 {mancano.length === 0 ? (
-                  <p className="font-semibold text-success">✓ Hanno compilato tutti ({presenti.length})</p>
+                  <p className="font-semibold text-success">
+                    ✓ Hanno compilato tutti ({presenti.length})
+                  </p>
                 ) : (
                   <div>
                     <p className="text-xl font-bold text-warning">
@@ -235,7 +257,12 @@ export function RegiaGradimento({ code }: { code: string }) {
                     Scheda {k + 1}
                     {mostra && ` · ${autori.data?.get(x.id)?.real_author_name ?? "…"}`}
                   </p>
-                  {mostra && <NoteAlunno note={noteCorso.data} nome={autori.data?.get(x.id)?.real_author_name} />}
+                  {mostra && (
+                    <NoteAlunno
+                      note={noteCorso.data}
+                      nome={autori.data?.get(x.id)?.real_author_name}
+                    />
+                  )}
                   <p>{x.answers.join(" ")}</p>
                   {Object.entries(x.reasons).map(([q, m]) => (
                     <p key={q} className="break-words text-muted-foreground">
@@ -253,11 +280,17 @@ export function RegiaGradimento({ code }: { code: string }) {
       </main>
       <div className="hidden print:block">
         <style>{"@media print { @page { size: A4 portrait; margin: 0; } }"}</style>
-        <Sintesi i={info} schede={schede} />
-        {conSchede && (
-          <div className="break-before-page">
-            <Schede i={info} schede={schede} />
-          </div>
+        {bianca && foglioBianco ? (
+          <SchedaBiancaGradimento i={info} foglio={foglioBianco} />
+        ) : (
+          <>
+            <Sintesi i={info} schede={schede} />
+            {conSchede && (
+              <div className="break-before-page">
+                <Schede i={info} schede={schede} />
+              </div>
+            )}
+          </>
         )}
       </div>
     </>

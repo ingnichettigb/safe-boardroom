@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegiaTest.tsx
- * Revisione:      07
+ * Revisione:      08
  * Data revisione: 27/12/2026
  * Percorso:       src/features/test/RegiaTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore per il test.
- * Modifiche:      Pulsante «Vedi risultati»: punteggio ed esito in diretta, non superati in cima.
+ * Modifiche:      Pulsante «Stampa test in bianco».
+ *                 Precedente: Pulsante «Vedi risultati»: punteggio ed esito in diretta, non superati in cima.
  *                 Precedente: Schermata a due colonne: consegnati e mancanti a sinistra, riepilogo
  *                 domande a destra; punteggi nascosti finché il riepilogo è spento.
  *                 Precedente: Gestione test apre il tipo di test attualmente proposto nel corso.
@@ -37,7 +38,7 @@ import { DaControllare } from "./identita/DaControllare";
 import { dbAccesso } from "./identita/db";
 import { TEST } from "./index";
 import { NOME_CORSO, type Kind } from "./tipi";
-import { Riepilogo, SchedeAlunni } from "./stampa";
+import { Riepilogo, SchedaBianca, SchedeAlunni, useDomandeBianche } from "./stampa";
 import { useRestante, useStato, useTest } from "./use-test";
 
 export function RegiaTest({ code }: { code: string }) {
@@ -49,24 +50,33 @@ export function RegiaTest({ code }: { code: string }) {
   const scarto = useStato(id, "00000000-0000-0000-0000-000000000000").data?.scarto;
   const restante = useRestante(g.data?.test?.timer_ends_at, scarto);
   const [minuti, setMinuti] = useState(30);
-  const [stampa, setStampa] = useState({ riepilogo: true, schede: true });
+  const [stampa, setStampa] = useState({ riepilogo: true, schede: true, bianca: false });
   // Spento a ogni apertura della pagina, al cambio di test e quando il test si riapre.
   const [mostraKind, setMostraKind] = useState<Kind | null>(null);
   const [risultatiKind, setRisultatiKind] = useState<Kind | null>(null);
+  const kind: Kind =
+    g.data?.test?.kind ??
+    (s?.course_kind && s.course_kind in TEST ? (s.course_kind as Kind) : "base");
+  const aperto = g.data?.test?.is_open ?? false;
+  const versione =
+    (g.data?.test as { version_id?: number | null } | null | undefined)?.version_id ?? null;
+  const bianche = useDomandeBianche(kind, aperto, versione, !!g.data);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!s || !id)
     return (
       <p className="p-8">
-        Accesso richiesto. <Link to="/" className="underline">Vai alla regia</Link>
+        Accesso richiesto.{" "}
+        <Link to="/" className="underline">
+          Vai alla regia
+        </Link>
       </p>
     );
-  if (g.isError && !g.data) return <p className="p-8">Test non disponibile: esegui docs/sql/test.sql.</p>;
+  if (g.isError && !g.data)
+    return <p className="p-8">Test non disponibile: esegui docs/sql/test.sql.</p>;
   if (!g.data) return <div className="min-h-screen bg-background" />;
 
   const { test, presenti } = g.data;
-  const kind: Kind = test?.kind ?? (s.course_kind && s.course_kind in TEST ? (s.course_kind as Kind) : "base");
-  const aperto = test?.is_open ?? false;
   const schede = g.data.schede.filter((x) => x.kind === kind);
   const fatte = new Set(schede.map((x) => x.participant_token));
   const mancano = presenti.filter((p) => !fatte.has(p.participant_token));
@@ -85,8 +95,13 @@ export function RegiaTest({ code }: { code: string }) {
   };
   const apri = () => {
     const primaSeduta = primaDellUltimaSeduta(s);
-    if (!aperto && kind === s.course_kind && primaSeduta &&
-      !window.confirm("Il test è previsto nell’ultima seduta. Aprirlo ora?")) return;
+    if (
+      !aperto &&
+      kind === s.course_kind &&
+      primaSeduta &&
+      !window.confirm("Il test è previsto nell’ultima seduta. Aprirlo ora?")
+    )
+      return;
     if (!aperto) {
       setMostraKind(null);
       setRisultatiKind(null);
@@ -109,8 +124,18 @@ export function RegiaTest({ code }: { code: string }) {
     await g.refetch();
   };
   const stampaOra = (riepilogo: boolean, schedeSi: boolean) => {
-    flushSync(() => setStampa({ riepilogo, schede: schedeSi }));
+    flushSync(() => setStampa({ riepilogo, schede: schedeSi, bianca: false }));
     stampaConNome(`${s.code}_test`);
+  };
+  const stampaBianca = () => {
+    flushSync(() => setStampa({ riepilogo: false, schede: false, bianca: true }));
+    // Sui telefoni window.print() non aspetta: si torna alle stampe normali solo a stampa finita.
+    window.addEventListener(
+      "afterprint",
+      () => setStampa({ riepilogo: true, schede: true, bianca: false }),
+      { once: true },
+    );
+    stampaConNome(`${s.code}_test_bianco`);
   };
   const qr = () => {
     if (!apriSuSecondoSchermo(`/test-qr/${s.code}`, `safeboard-test-qr-${s.code}`))
@@ -119,7 +144,9 @@ export function RegiaTest({ code }: { code: string }) {
 
   const sos = (test as { emergency_code?: string | null } | null | undefined)?.emergency_code;
   const emergenza = async () => {
-    const { error } = await dbAccesso().from("course_tests").upsert({ session_id: id, kind, emergency_code: sos ? null : crypto.randomUUID() });
+    const { error } = await dbAccesso()
+      .from("course_tests")
+      .upsert({ session_id: id, kind, emergency_code: sos ? null : crypto.randomUUID() });
     if (error) toast.error("Operazione non riuscita");
     await g.refetch();
   };
@@ -141,30 +168,71 @@ export function RegiaTest({ code }: { code: string }) {
               void salva({ kind: e.target.value as Kind, timer_ends_at: null });
             }}
           >
-            {(["base", "specifico", "evacuazione", "preposti", "aggiornamento_specifico", "aggiornamento_preposti"] as const).map((k) => (
-              <option key={k} value={k}>{NOME_CORSO[k]}</option>
+            {(
+              [
+                "base",
+                "specifico",
+                "evacuazione",
+                "preposti",
+                "aggiornamento_specifico",
+                "aggiornamento_preposti",
+              ] as const
+            ).map((k) => (
+              <option key={k} value={k}>
+                {NOME_CORSO[k]}
+              </option>
             ))}
           </select>
-          <Button disabled={!TEST[kind].length} onClick={apri}>{aperto ? "Chiudi test" : "Apri test"}</Button>
+          <Button disabled={!TEST[kind].length} onClick={apri}>
+            {aperto ? "Chiudi test" : "Apri test"}
+          </Button>
           <Button variant="outline" asChild>
-            <Link to="/gestione-test" search={{ kind }} target="_blank" rel="noopener">Gestione test</Link>
+            <Link to="/gestione-test" search={{ kind }} target="_blank" rel="noopener">
+              Gestione test
+            </Link>
           </Button>
           <Button variant="outline" onClick={qr}>
             <MonitorUp className="h-4 w-4" /> Proietta QR
           </Button>
-          <Button variant={sos ? "destructive" : "outline"} disabled={!aperto} onClick={() => void emergenza()}>
+          <Button
+            variant={sos ? "destructive" : "outline"}
+            disabled={!aperto}
+            onClick={() => void emergenza()}
+          >
             {sos ? "Chiudi QR emergenza" : "QR emergenza"}
           </Button>
           <label className="flex items-center gap-2 text-sm">
-            <Switch checked={test?.shuffle ?? false} disabled={aperto} onCheckedChange={(v) => void salva({ shuffle: v })} />
+            <Switch
+              checked={test?.shuffle ?? false}
+              disabled={aperto}
+              onCheckedChange={(v) => void salva({ shuffle: v })}
+            />
             Mescola domande e risposte
           </label>
         </header>
-        {!TEST[kind].length && <p className="font-semibold text-warning">Questo test non è ancora stato caricato.</p>}
+        {!TEST[kind].length && (
+          <p className="font-semibold text-warning">Questo test non è ancora stato caricato.</p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
-          <Input type="number" min={1} max={180} className="w-24" aria-label="Minuti" value={minuti} onChange={(e) => setMinuti(Number(e.target.value))} />
-          <Button variant="secondary" disabled={!(minuti >= 1 && minuti <= 180)} onClick={() => void timer(minuti)}>Avvia timer</Button>
-          <Button variant="ghost" disabled={restante === null} onClick={() => void timer(null)}>Togli timer</Button>
+          <Input
+            type="number"
+            min={1}
+            max={180}
+            className="w-24"
+            aria-label="Minuti"
+            value={minuti}
+            onChange={(e) => setMinuti(Number(e.target.value))}
+          />
+          <Button
+            variant="secondary"
+            disabled={!(minuti >= 1 && minuti <= 180)}
+            onClick={() => void timer(minuti)}
+          >
+            Avvia timer
+          </Button>
+          <Button variant="ghost" disabled={restante === null} onClick={() => void timer(null)}>
+            Togli timer
+          </Button>
           {restante !== null && <b className="text-2xl tabular-nums">{formatClock(restante)}</b>}
         </div>
         {sos && (
@@ -205,15 +273,25 @@ export function RegiaTest({ code }: { code: string }) {
           </aside>
           <section className="space-y-5">
             <div className="flex flex-wrap gap-2">
-              <Button aria-pressed={risultati} onClick={() => setRisultatiKind(risultati ? null : kind)}>
+              <Button
+                aria-pressed={risultati}
+                onClick={() => setRisultatiKind(risultati ? null : kind)}
+              >
                 {risultati ? "Nascondi risultati" : "Vedi risultati"}
               </Button>
-              <Button variant="secondary" aria-pressed={mostra} onClick={() => setMostraKind(mostra ? null : kind)}>
+              <Button
+                variant="secondary"
+                aria-pressed={mostra}
+                onClick={() => setMostraKind(mostra ? null : kind)}
+              >
                 {mostra ? "Nascondi riepilogo domande" : "Mostra riepilogo domande"}
               </Button>
             </div>
             {risultati && schede.length > 0 && (
-              <p role="status" className={`font-semibold ${bocciati ? "text-destructive" : "text-success"}`}>
+              <p
+                role="status"
+                className={`font-semibold ${bocciati ? "text-destructive" : "text-success"}`}
+              >
                 {bocciati
                   ? `Non superato: ${bocciati} su ${schede.length} consegne.${aperto ? " Premi «Riapri» per farlo rifare." : " Per farlo rifare premi «Riapri» e poi «Apri test»."}`
                   : `✓ Tutte le ${schede.length} consegne superate`}
@@ -224,27 +302,66 @@ export function RegiaTest({ code }: { code: string }) {
               {(risultati ? nonSuperatiPrima(schede) : schede).map((x) => (
                 <li key={x.id} className="flex items-center gap-3 py-2">
                   <span className="flex-1">{x.student_name}</span>
-                  {(mostra || risultati) && <b>{x.score} / {x.correct.length}</b>}
+                  {(mostra || risultati) && (
+                    <b>
+                      {x.score} / {x.correct.length}
+                    </b>
+                  )}
                   {risultati && (
-                    <span className={`w-28 text-sm font-semibold ${superato(x) ? "text-success" : "text-destructive"}`}>
+                    <span
+                      className={`w-28 text-sm font-semibold ${superato(x) ? "text-success" : "text-destructive"}`}
+                    >
                       {superato(x) ? "Superato" : "Non superato"}
                     </span>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => void riapri(x.id, x.student_name)}>Riapri</Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void riapri(x.id, x.student_name)}
+                  >
+                    Riapri
+                  </Button>
                 </li>
               ))}
             </ul>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, false)}>Stampa riepilogo</Button>
-              <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(false, true)}>Stampa schede alunni</Button>
-              <Button variant="outline" disabled={!schede.length} onClick={() => stampaOra(true, true)}>Stampa tutto</Button>
+              <Button variant="outline" disabled={!bianche.data?.length} onClick={stampaBianca}>
+                Stampa test in bianco
+              </Button>
+              <Button
+                variant="outline"
+                disabled={!schede.length}
+                onClick={() => stampaOra(true, false)}
+              >
+                Stampa riepilogo
+              </Button>
+              <Button
+                variant="outline"
+                disabled={!schede.length}
+                onClick={() => stampaOra(false, true)}
+              >
+                Stampa schede alunni
+              </Button>
+              <Button
+                variant="outline"
+                disabled={!schede.length}
+                onClick={() => stampaOra(true, true)}
+              >
+                Stampa tutto
+              </Button>
             </div>
+            {bianche.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                Domande non lette: ricarica la pagina prima di stampare il test in bianco.
+              </p>
+            )}
           </section>
         </div>
       </main>
       <div className="hidden print:block">
         <style>{"@media print { @page { size: A4 portrait; margin: 0; } }"}</style>
         {stampa.riepilogo && <Riepilogo kind={kind} info={info} schede={schede} />}
+        {stampa.bianca && <SchedaBianca kind={kind} info={info} domande={bianche.data ?? []} />}
         {stampa.schede && <SchedeAlunni kind={kind} info={info} schede={schede} />}
       </div>
     </>
