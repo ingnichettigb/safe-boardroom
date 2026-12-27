@@ -14,6 +14,7 @@ import { ArrowLeft, Award, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { FinestraAttestati } from "@/features/attestati";
+import type { Emessi } from "@/features/attestati/emissione";
 import { Button } from "@/components/ui/button";
 import type { Occupant } from "@/features/presenze/aula";
 import { PaginaArgomenti, PaginaCopertina } from "./PaginaCopertina";
@@ -217,7 +218,9 @@ export function RegistroEditor({
   const creaPdf = () => {
     if (!confermaStampa(vista)) return;
     const prima = document.title;
-    if (datiVerbali) document.title = nomeFileFascicolo(datiVerbali);
+    // Il prefisso dell'anno è lo stesso del codice sessione.
+    const anno = /^\d{2}-\d{2}_/.exec(ultima?.code ?? "")?.[0] ?? "";
+    document.title = datiVerbali ? nomeFileFascicolo(datiVerbali) : `${anno}${dati.codice}_${dati.classe}_registro`.replace(/[^A-Za-z0-9_-]+/g, "-");
     window.print();
     document.title = prima;
   };
@@ -315,7 +318,9 @@ export function RegistroEditor({
           </Button>
         </div>
       </header>
-      <FinestraAttestati aperta={attestatiAperti} onChiudi={() => setAttestatiAperti(false)} dati={vista} calc={calc} anagrafica={anagrafica} classeCorso={classeCorso} sedute={sedute} />
+      <FinestraAttestati aperta={attestatiAperti} onChiudi={() => setAttestatiAperti(false)} dati={vista} calc={calc} anagrafica={anagrafica} classeCorso={classeCorso} sedute={sedute}
+        prefisso={/^\d{2}-\d{2}_/.exec(ultima?.code ?? "")?.[0] ?? ""}
+        emessi={(registro.s.emessi ?? {}) as Emessi} immagini={registro.s.intestazioniEmesse ?? {}} onSalva={registro.salva} />
       <PannelloRegistro righe={calc.righe} esiti={calc.esiti} svolti={calc.svolti} s={registro.s}
         onConferma={() => void registro.salva({ confermati: (registro.s.confermati ?? 0) + 1, righe: calc.base })}
         onRevoca={() => void registro.salva({ confermati: (registro.s.confermati ?? 1) - 1 })}

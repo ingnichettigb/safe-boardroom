@@ -177,7 +177,7 @@ it("due pagine con testo di validità e nome file a piè di pagina", () => {
     titoloCorso: "CORSO",
     ore: monteOre(4),
     periodo: "17/12/2026",
-    dataFirma: "17/12/2026",
+    emessoIl: "26/12/2026",
     modalita: "in presenza",
     ateco: "ATECO",
     organizzatore: "Liceo",

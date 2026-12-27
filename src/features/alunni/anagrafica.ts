@@ -24,6 +24,17 @@ export function annoPredefinito(now: Date = new Date()): string {
   return `${y}/${y + 1}`;
 }
 
+/** Anno scolastico di una sessione: quello salvato, altrimenti ricavato dalla data (regola di settembre). */
+export function annoSessione(schoolYear: string | null | undefined, createdAt?: string): string {
+  return (schoolYear && normalizzaAnno(schoolYear)) || annoPredefinito(createdAt ? new Date(createdAt) : new Date());
+}
+
+/** Prefisso per codici e nomi file: "2026/2027" -> "26-27_". */
+export function prefissoAnno(schoolYear: string | null | undefined, createdAt?: string): string {
+  const [a = "", b = ""] = annoSessione(schoolYear, createdAt).split("/");
+  return `${a.slice(2)}-${b.slice(2)}_`;
+}
+
 /** Riconosce "2026/2027", "2026-2027", "2026/27", "a.s. 26/27" e simili. Null se non è un anno scolastico valido. */
 export function normalizzaAnno(raw: string): string | null {
   const t = raw.trim();

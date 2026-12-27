@@ -7,6 +7,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CORSI, type CorsoKind } from "./corsi";
+import { prefissoAnno } from "@/features/alunni/anagrafica";
 import { generateSessionCode, TITLE_MAX, type Session } from "@/lib/safeboard";
 
 export const ORDINALI = ["prima", "seconda", "terza"] as const;
@@ -31,7 +32,7 @@ export function useSeduteCollegate(s: Session | null | undefined) {
 export async function creaSeduta(prima: Session, ownerId: string, n: number): Promise<string> {
   const titolo = (prima.title ? `${prima.title} · seduta ${n}` : `Seduta ${n}`).slice(0, TITLE_MAX);
   for (let i = 0; i < 5; i++) {
-    const code = generateSessionCode();
+    const code = `${prefissoAnno(prima.school_year, prima.created_at)}${generateSessionCode()}`;
     const { error } = await supabase.from("sessions").insert({
       code,
       owner_id: ownerId,

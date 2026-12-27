@@ -6,6 +6,7 @@
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
  * ========================================================================== */
+import { prefissoAnno } from "@/features/alunni/anagrafica";
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
 import { useVersioni } from "@/features/scuola/db";
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
@@ -152,7 +153,7 @@ export function RegistroPage({ code }: { code: string }) {
   const elencoDi = (roster: Alunno[], classe: string, tutta: boolean) => (tutta ? riservaClasse(roster, classe) : []);
   /** Apre subito Registro o Verbali, oppure mostra prima i nominativi da sistemare. */
   const datiVerbali = (kind: CorsoKind, p: Attesa["p"]) =>
-    statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: p.date[questa] ?? sessionDateLabel(s.created_at), iscritti: 0, presenti: 0 });
+    ({ ...statoInizialeVerbali({ kind, classe: p.cc.class_name, codiceCorso: p.cc.course_code, data: p.date[questa] ?? sessionDateLabel(s.created_at), iscritti: 0, presenti: 0 }), prefisso: prefissoAnno(s.school_year, s.created_at) });
   const conControllo = async (a: Attesa) => {
     const { roster, cc } = a.p;
     setAnagrafica(roster);

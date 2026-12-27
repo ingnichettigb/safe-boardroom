@@ -31,7 +31,7 @@ import { CLASS_MAX, COURSE_CODE_MAX, classCourseLabel, cleanClassCourse, generat
 import { passiPrimaDiEliminare } from "@/lib/blocco-eliminazione";
 import { downloadSessionJson } from "@/lib/session-json";
 import { db, type Motivi } from "@/features/gradimento/db";
-import { annoPredefinito, normalizzaAnno } from "@/features/alunni/anagrafica";
+import { annoPredefinito, annoSessione, normalizzaAnno, prefissoAnno } from "@/features/alunni/anagrafica";
 import { CORSI, orarioNonValido, type CorsoKind } from "@/features/registro/corsi";
 import { etichettaCorso } from "@/features/registro/sedute";
 
@@ -111,7 +111,7 @@ function Sessions({ userId }: { userId: string }) {
       const school_year = normalizzaAnno(annoScolastico);
       if (!school_year) throw new Error("SCHOOL_YEAR_INVALID");
       for (let i = 0; i < 5; i++) {
-        const code = generateSessionCode();
+        const code = `${prefissoAnno(school_year)}${generateSessionCode()}`;
         const { error } = await supabase.from("sessions").insert({ code, owner_id: userId, title: title.trim() || null, school_year, course_kind: tipoCorso, sitting: 1, ...cc, ...(orariPrevisti.some(Boolean) ? { planned_times: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => orariPrevisti[k] ?? "") } : {}), ...(datePreviste.some(Boolean) ? { planned_dates: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => datePreviste[k] ?? "") } : {}), ...(aulePreviste.some((a) => a.trim()) ? { planned_rooms: Array.from({ length: seduteDelCorso(tipoCorso) }, (_, k) => (aulePreviste[k] ?? "").trim()) } : {}) });
         if (!error) return code;
         if (error.code !== "23505") throw error;
@@ -143,7 +143,10 @@ function Sessions({ userId }: { userId: string }) {
     downloadSessionJson({ session: s, posts: posts.data as Post[], signatures: signs.data, authors: authors.data, seats: seats.data, room: room.data, students: students.data, satisfaction: grad.data ?? [] });
     toast.success("Sessione salvata nei download in formato JSON. Contiene nomi, codici fiscali e dati di nascita degli alunni: spostala sulla tua chiavetta e cancellala dal PC.", { duration: 10000 });
   };
-  const { active, trashed } = partitionSessions(list.data ?? []);
+  // Filtro dell'elenco: si apre sull'anno in corso. "" = tutti gli anni.
+  const [filtroAnno, setFiltroAnno] = useState(annoPredefinito());
+  const anni = [...new Set([annoPredefinito(), ...(list.data ?? []).map((s) => annoSessione(s.school_year, s.created_at))])].sort().reverse();
+  const { active, trashed } = partitionSessions((list.data ?? []).filter((s) => !filtroAnno || annoSessione(s.school_year, s.created_at) === filtroAnno));
   const passi = deleting ? passiPrimaDiEliminare(deleting, list.data ?? []) : [];
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-sessions", userId] });
   // "Cancella sessione" only moves the session to the trash; "Ripristina" brings it back untouched.
@@ -205,7 +208,14 @@ function Sessions({ userId }: { userId: string }) {
           <Input placeholder="Titolo della lezione (opzionale)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
           <Button type="submit" disabled={create.isPending} className="shrink-0 sm:col-span-2 sm:justify-self-start"><Plus className="h-4 w-4" /> Crea Nuova Sessione</Button>
         </form>
-        <ul className="mt-8 space-y-3">
+        <label className="mt-8 flex flex-wrap items-center gap-2 text-sm font-semibold">
+          Anno scolastico
+          <select className="h-9 rounded-md border bg-background px-2 text-sm" value={filtroAnno} onChange={(e) => setFiltroAnno(e.target.value)}>
+            {anni.map((a) => <option key={a} value={a}>{a}</option>)}
+            <option value="">Tutti gli anni</option>
+          </select>
+        </label>
+        <ul className="mt-3 space-y-3">
           {active.map((s) => (
             <li key={s.id} className="rounded-xl border bg-card">
               <Link to="/regia/$code" params={{ code: s.code }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-t-xl px-5 py-4 transition-colors hover:bg-accent">
@@ -224,7 +234,7 @@ function Sessions({ userId }: { userId: string }) {
               </div>
             </li>
           ))}
-          {list.data && active.length === 0 && <p className="text-muted-foreground">Nessuna sessione attiva. Creane una per iniziare.</p>}
+          {list.data && active.length === 0 && <p className="text-muted-foreground">Nessuna sessione attiva per la scelta fatta.</p>}
         </ul>
         {trashed.length > 0 && (
           <section className="mt-12" aria-labelledby="cestino">

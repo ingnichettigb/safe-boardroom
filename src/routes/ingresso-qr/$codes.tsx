@@ -7,7 +7,7 @@ export const Route = createFileRoute("/ingresso-qr/$codes")({ component: Pagina 
 
 function Pagina() {
   const { codes } = Route.useParams();
-  const nome = { p: "Presenze", t: "Test", g: "Gradimento" }[codes.split("-")[2] ?? "t"] ?? "Test";
+  const nome = { p: "Presenze", t: "Test", g: "Gradimento" }[codes.split("~")[2] ?? "t"] ?? "Test";
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-stage p-6 text-center text-foreground">
       <Logo className="text-xl" />

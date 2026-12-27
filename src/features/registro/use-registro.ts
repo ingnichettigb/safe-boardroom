@@ -55,6 +55,7 @@ export function useRegistro(primaId: string | undefined, sedute: readonly string
     qc.setQueryData(chiave, (v: Salvato | undefined) => ({ ...v, ...patch }));
     const { error } = await supabase.rpc("save_register", { _first_session_id: primaId!, _patch: patch as never });
     if (error) toast.error("Registro non salvato: controlla di aver eseguito registro_presenze.sql.");
+    return !error;
   };
   return { s, calcola, salva, pronto: !!salvato.data && !!elenco.data, errore: salvato.isError };
 }

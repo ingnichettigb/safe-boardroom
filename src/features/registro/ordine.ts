@@ -22,6 +22,9 @@ export type Salvato = {
   sostituzioni?: { esce: Iscritto; entra: string }[];
   blocchi?: unknown;
   attestati?: unknown;
+  /** Attestati emessi (per codice fiscale) e immagini di intestazione usate. */
+  emessi?: unknown;
+  intestazioniEmesse?: Record<string, string>;
   /** Testi degli argomenti scritti per questo corso. */
   testiArgomenti?: Record<string, string>;
   elencoArgomenti?: number;

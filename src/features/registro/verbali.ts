@@ -42,6 +42,8 @@ export type DatiVerbali = {
   approvato: string;
   protocollato: string;
   protocollo: string;
+  /** Prefisso dell'anno scolastico per il nome del PDF, es. "26-27_". */
+  prefisso?: string;
 };
 
 export function statoInizialeVerbali(p: { kind: CorsoKind; classe: string; codiceCorso: string; data: string; iscritti: number; presenti: number }): DatiVerbali {
@@ -76,8 +78,8 @@ export function statoInizialeVerbali(p: { kind: CorsoKind; classe: string; codic
 }
 
 /** Nome del PDF, per esempio 26_FGLB04_S13_3C-LI_verbali. */
-export function nomeFileVerbali(d: Pick<DatiVerbali, "codiceCorso" | "classe">): string {
-  return `${d.codiceCorso}_${d.classe}_verbali`.replace(/[^A-Za-z0-9_-]+/g, "-");
+export function nomeFileVerbali(d: Pick<DatiVerbali, "codiceCorso" | "classe" | "prefisso">): string {
+  return `${d.prefisso ?? ""}${d.codiceCorso}_${d.classe}_verbali`.replace(/[^A-Za-z0-9_-]+/g, "-");
 }
 
 /** Stampa: tutte le pagine A4 verticali. */
@@ -85,7 +87,7 @@ export const VERBALI_PRINT_CSS =
   "@media print { @page { size: A4 portrait; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } .registro-pagina.ultima { break-after: auto; } }";
 
 /** Nome del PDF unico, per esempio 26_FGLB04_S13_3C-LI_registro-verbali. */
-export const nomeFileFascicolo = (d: Pick<DatiVerbali, "codiceCorso" | "classe">) => nomeFileVerbali(d).replace(/_verbali$/, "_registro-verbali");
+export const nomeFileFascicolo = (d: Pick<DatiVerbali, "codiceCorso" | "classe" | "prefisso">) => nomeFileVerbali(d).replace(/_verbali$/, "_registro-verbali");
 
 /** Numeri del verbale presi dalle spunte del Registro. */
 export function conteggiVerbali(esiti: readonly { esito: string }[]): Pick<DatiVerbali, "iscritti" | "assenti" | "superati"> {

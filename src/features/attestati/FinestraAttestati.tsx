@@ -27,6 +27,7 @@ import {
   codiceProgressivo,
   modalita,
   monteOre,
+  dataItaliana,
   nomeFileSingolo,
   nomeFileTutti,
   oreCorso,
@@ -38,6 +39,8 @@ import {
 } from "./dati";
 import { ATTESTATO_CSS, PaginaAttestato, type CorsoAttestato } from "./PaginaAttestato";
 import { useAttestati } from "./use-attestati";
+import { prefissoAnno } from "@/features/alunni/anagrafica";
+import { chiaveEmessa, chiaveImmagine, nuovaEmissione, primaDelTest, type Emessi, type Emissione } from "./emissione";
 
 /** Pagina A4 orizzontale, solo mentre si stampano gli attestati: tutto il resto è nascosto. */
 const STAMPA_CSS = `
@@ -62,7 +65,15 @@ export type ProprietaFinestra = {
   anagrafica: readonly SchedaAttestato[];
   classeCorso: string;
   sedute: readonly string[];
+  /** Prefisso dell'anno scolastico per i nomi dei file; vuoto = dalla data del corso. */
+  prefisso: string;
+  emessi: Emessi;
+  immagini: Record<string, string>;
+  /** Vero se il salvataggio è riuscito. */
+  onSalva: (patch: { emessi: Emessi; intestazioniEmesse: Record<string, string> }) => Promise<boolean>;
 };
+
+type Foglio = { key: string; corso: CorsoAttestato; voce: Voce };
 
 export function FinestraAttestati({
   aperta,
@@ -72,14 +83,18 @@ export function FinestraAttestati({
   anagrafica,
   classeCorso,
   sedute,
+  prefisso,
+  emessi,
+  immagini,
+  onSalva,
 }: ProprietaFinestra) {
   const test = useAttestati(sedute, aperta);
   const [esclusi, setEsclusi] = useState<ReadonlySet<string>>(new Set());
-  const [stampa, setStampa] = useState<{ voci: Voce[]; file: string } | null>(null);
+  const [stampa, setStampa] = useState<{ fogli: Foglio[]; file: string } | null>(null);
   // Il browser salva un PDF per finestra di stampa: con "un file per alunno" si avanza un clic alla volta.
-  const [coda, setCoda] = useState<{ lista: Voce[]; fatti: number } | null>(null);
+  const [coda, setCoda] = useState<{ lista: Foglio[]; fatti: number } | null>(null);
 
-  const tutte = voci({
+  const calcolate = voci({
     righe: calc.righe,
     esiti: calc.esiti,
     omonimi: calc.omonimiAperti,
@@ -87,6 +102,10 @@ export function FinestraAttestati({
     classeCorso: classeCorso || dati.classe,
     consegne: test.data?.consegne ?? [],
   });
+  // Chi ha già l'attestato resta stampabile anche se il registro è cambiato.
+  const tutte = calcolate.map((v) =>
+    chiaveEmessa(v, emessi) ? { ...v, idoneo: true, daDefinire: false, motivi: [] } : v,
+  );
   const idonei = tutte.filter((v) => v.idoneo);
   const scelti = idonei.filter((v) => !esclusi.has(v.key));
 
@@ -99,7 +118,7 @@ export function FinestraAttestati({
     titoloCorso: dati.titoloCorso,
     ore: monteOre(ore),
     periodo: quando.testo,
-    dataFirma: quando.ultima,
+    emessoIl: "",
     modalita: modalita(dati.blocchi),
     ateco: dati.ateco.replace(/\s*\/\s*alternanza$/i, ""),
     organizzatore: dati.organizzatore,
@@ -133,18 +152,71 @@ export function FinestraAttestati({
       : [`Codice corso non progressivo (${dati.codice}): controlla il numero di registrazione.`]),
   ];
 
-  const conferma = () =>
-    !avvisi.length || window.confirm(`${avvisi.join("\n")}\n\nVuoi procedere con la stampa?`);
-  const avvia = (lista: Voce[], nome: string) => {
-    if (conferma()) setStampa({ voci: lista, file: nome });
+  const [salvando, setSalvando] = useState(false);
+  const anno = prefisso || prefissoAnno(null, quando.ultima.split("/").reverse().join("-") || undefined);
+  const adesso = () => new Date().toISOString();
+
+  /** Dall'originale memorizzato al foglio da stampare. */
+  const foglio = (e: Emissione, key: string, elenco = immagini): Foglio => ({
+    key,
+    corso: { ...e.corso, emessoIl: e.il, intestazione: elenco[e.img] || intestazione },
+    voce: { ...e.voce, key, idoneo: true, daDefinire: false, motivi: [], avvisi: [] },
+  });
+
+  /** Emette chi non è ancora emesso (con conferma) e restituisce i fogli; null se si annulla. */
+  const prepara = async (lista: Voce[]): Promise<Foglio[] | null> => {
+    const nuovi = lista.filter((v) => !chiaveEmessa(v, emessi));
+    const troppoPresto = nuovi.filter((v) => primaDelTest(adesso(), v.consegna));
+    if (troppoPresto.length) {
+      window.alert(`Non si può emettere prima del giorno del test:\n${troppoPresto.map((v) => v.nome).join("\n")}`);
+      return null;
+    }
+    const tuttiEmessi = { ...emessi };
+    const tutteImmagini = { ...immagini };
+    if (nuovi.length) {
+      const il = dataItaliana(adesso());
+      const testo = [...avvisi, `Stai emettendo ${nuovi.length} attestati con data ${il}.`, "Data e contenuto resteranno definitivi. Procedere?"];
+      if (!window.confirm(testo.join("\n"))) return null;
+      const chiaveImg = chiaveImmagine(dati.intestazione ?? "");
+      if (chiaveImg) tutteImmagini[chiaveImg] = dati.intestazione!;
+      for (const v of nuovi) {
+        const [cf, e] = nuovaEmissione(corso, v, il, dati.intestazione ?? "");
+        tuttiEmessi[cf] = e;
+      }
+      setSalvando(true);
+      const salvato = await onSalva({ emessi: tuttiEmessi, intestazioniEmesse: tutteImmagini });
+      setSalvando(false);
+      if (!salvato) return null;
+    }
+    return lista.map((v) => foglio(tuttiEmessi[chiaveEmessa(v, tuttiEmessi)!]!, v.key, tutteImmagini));
+  };
+  const avvia = async (lista: Voce[], nome: (fogli: Foglio[]) => string) => {
+    const fogli = await prepara(lista);
+    if (fogli) setStampa({ fogli, file: nome(fogli) });
+  };
+
+  const correggi = async (v: Voce) => {
+    const cf = chiaveEmessa(v, emessi)!;
+    if (!window.confirm(`Correggere l'attestato di ${v.nome} con i dati di adesso? La data “Emesso il” non cambia.`)) return;
+    const [, nuova] = nuovaEmissione(corso, v, emessi[cf]!.il, dati.intestazione ?? "");
+    const img = nuova.img ? { ...immagini, [nuova.img]: dati.intestazione! } : immagini;
+    await onSalva({ emessi: { ...emessi, [cf]: nuova }, intestazioniEmesse: img });
+  };
+  const annulla = async (v: Voce) => {
+    if (!window.confirm(`Annullare l'emissione di ${v.nome}? L'originale memorizzato viene cancellato.`)) return;
+    const resto = { ...emessi };
+    delete resto[chiaveEmessa(v, emessi)!];
+    await onSalva({ emessi: resto, intestazioniEmesse: immagini });
   };
   // Nel nome del file va la classe dell'alunno (es. "3C LI"), non il testo lungo del corso.
-  const nomeSingolo = (v: Voce) => nomeFileSingolo({ ...file, classe: v.classe }, v);
-  const classi = [...new Set(scelti.map((v) => v.classe))];
-  const nomeUnico = nomeFileTutti(classi.length === 1 ? { ...file, classe: classi[0]! } : file);
-  const stampaProssimo = (lista: Voce[], fatti: number) => {
-    const v = lista[fatti]!;
-    setStampa({ voci: [v], file: nomeSingolo(v) });
+  const nomeSingolo = (x: Foglio) => `${anno}${nomeFileSingolo({ ...file, codice: x.corso.codice, classe: x.voce.classe }, x.voce)}`;
+  const nomeUnico = (fogli: Foglio[]) => {
+    const classi = [...new Set(fogli.map((x) => x.voce.classe))];
+    return `${anno}${nomeFileTutti(classi.length === 1 ? { ...file, classe: classi[0]! } : file)}`;
+  };
+  const stampaProssimo = (lista: Foglio[], fatti: number) => {
+    const x = lista[fatti]!;
+    setStampa({ fogli: [x], file: nomeSingolo(x) });
     setCoda(fatti + 1 < lista.length ? { lista, fatti: fatti + 1 } : null);
   };
   const prossimo = coda?.lista[coda.fatti];
@@ -239,17 +311,27 @@ export function FinestraAttestati({
                       <span className={v.idoneo ? "font-bold" : "font-normal"}>{v.nome}</span>
                       <span className="text-muted-foreground">{v.classe}</span>
                       <span className="ml-auto text-right text-muted-foreground">
-                        {[...v.motivi, ...v.avvisi].join(" · ")}
+                        {chiaveEmessa(v, emessi) ? `Emesso il ${emessi[chiaveEmessa(v, emessi)!]!.il}` : [...v.motivi, ...v.avvisi].join(" · ")}
                       </span>
                       {v.idoneo && (
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={!!stampa}
-                          onClick={() => avvia([v], nomeSingolo(v))}
+                          disabled={!!stampa || salvando}
+                          onClick={() => void avvia([v], (fogli) => nomeSingolo(fogli[0]!))}
                         >
                           Stampa/PDF singolo
                         </Button>
+                      )}
+                      {chiaveEmessa(v, emessi) && (
+                        <>
+                          <Button size="sm" variant="ghost" disabled={!v.scheda || !v.consegna} onClick={() => void correggi(v)}>
+                            Correggi errore
+                          </Button>
+                          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void annulla(v)}>
+                            Annulla emissione
+                          </Button>
+                        </>
                       )}
                     </div>
                   </li>
@@ -268,7 +350,7 @@ export function FinestraAttestati({
                 </Button>
                 <Button disabled={!!stampa} onClick={() => stampaProssimo(coda.lista, coda.fatti)}>
                   <FileDown className="h-4 w-4" /> Salva il prossimo ({coda.fatti + 1} di{" "}
-                  {coda.lista.length}): {prossimo.nome}
+                  {coda.lista.length}): {prossimo.voce.nome}
                 </Button>
               </>
             ) : (
@@ -276,16 +358,14 @@ export function FinestraAttestati({
                 <Button
                   variant="outline"
                   className="ml-auto"
-                  disabled={!pronto || !scelti.length || !!stampa}
-                  onClick={() => {
-                    if (conferma()) stampaProssimo(scelti, 0);
-                  }}
+                  disabled={!pronto || !scelti.length || !!stampa || salvando}
+                  onClick={() => void prepara(scelti).then((fogli) => fogli && stampaProssimo(fogli, 0))}
                 >
                   Tutti, un file per alunno
                 </Button>
                 <Button
-                  disabled={!pronto || !scelti.length || !!stampa}
-                  onClick={() => avvia(scelti, nomeUnico)}
+                  disabled={!pronto || !scelti.length || !!stampa || salvando}
+                  onClick={() => void avvia(scelti, nomeUnico)}
                 >
                   <FileDown className="h-4 w-4" /> Tutti in un unico PDF
                 </Button>
@@ -298,8 +378,8 @@ export function FinestraAttestati({
         createPortal(
           <div className="attestati-stampa">
             <style>{STAMPA_CSS + ATTESTATO_CSS}</style>
-            {stampa.voci.map((v) => (
-              <PaginaAttestato key={v.key} corso={corso} voce={v} file={stampa.file} />
+            {stampa.fogli.map((x) => (
+              <PaginaAttestato key={x.key} corso={x.corso} voce={x.voce} file={stampa.file} />
             ))}
           </div>,
           document.body,

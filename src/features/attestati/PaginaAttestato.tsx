@@ -25,7 +25,8 @@ export type CorsoAttestato = {
   titoloCorso: string;
   ore: string;
   periodo: string;
-  dataFirma: string;
+  /** "Emesso il": fissata alla prima emissione. */
+  emessoIl: string;
   modalita: string;
   ateco: string;
   organizzatore: string;
@@ -50,16 +51,16 @@ export const ATTESTATO_CSS = `
 .att-fascia{display:flex;justify-content:space-between;margin-top:1mm!important}
 .att-titolo{text-align:center;font-size:18pt;font-weight:700;margin-top:1mm!important}
 .att-norma{text-align:center;font-size:9pt;font-weight:700;margin-bottom:1.5mm!important}
-.att-riga{display:flex;gap:3mm;border:1px solid #000;border-bottom:0;padding:.8mm 1.5mm!important;min-height:6mm;align-items:center}
+.att-riga{display:flex;gap:3mm;border:1px solid #0047ff;border-bottom:0;padding:.8mm 1.5mm!important;min-height:6mm;align-items:center}
 .att-riga b{white-space:nowrap}
 .att-spazio{flex:1}
 .att-corso{display:block;text-align:center;color:#e00;font-weight:700;padding:2mm!important}
 .att-corso p:first-child{font-size:16pt}
 .att-corso p:last-child{font-size:11pt;margin-top:1mm!important}
-.att-firme{display:flex;border:1px solid #000;border-bottom:0}
+.att-firme{display:flex;border:1px solid #0047ff;border-bottom:0}
 .att-firme>div{width:50%;padding:1mm 1.5mm!important;min-height:17mm}
-.att-firme>div+div{border-left:1px solid #000;text-align:center}
-.att-ultima{border-bottom:1px solid #000}
+.att-firme>div+div{border-left:1px solid #0047ff;text-align:center}
+.att-ultima{border-bottom:1px solid #0047ff}
 .att-nota{font-size:7.5pt;font-style:italic}
 .att-file{position:absolute;left:13mm;bottom:5mm;font-size:6.5pt}
 .att-retro{padding:28mm 30mm 0}
@@ -172,10 +173,10 @@ export function PaginaAttestato({
           </div>
         </div>
         <div className="att-riga att-ultima">
-          <b>data</b>
-          <span className="att-spazio">{corso.dataFirma}</span>
           <b>luogo</b>
           <span className="att-spazio">{corso.luogo}</span>
+          <b>Emesso il</b>
+          <span className="att-spazio">{corso.emessoIl}</span>
         </div>
         {piede}
       </section>

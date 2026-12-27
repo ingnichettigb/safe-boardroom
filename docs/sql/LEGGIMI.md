@@ -114,3 +114,7 @@ le funzioni, trigger e tabelle in tempo reale coincidono, senza differenze.
 Limiti della prova: il database di prova imita Lovable Cloud solo per ruoli (`anon`, `authenticated`, `service_role`),
 `auth.uid()`, permessi predefiniti dello schema `public` e pubblicazione `supabase_realtime`. Non sono stati provati
 lo spazio di archiviazione (audio dei post-it), l'accesso degli utenti e l'uso dell'app su quel database.
+
+### codice_anno.sql (26/12/2026)
+
+Da eseguire una volta, dopo la pubblicazione: antepone l'anno scolastico ai codici esistenti e crea `sessions_code_backup`.

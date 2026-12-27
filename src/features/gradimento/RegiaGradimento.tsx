@@ -7,6 +7,7 @@
  * Descrizione:    Regia del gradimento.
  * Modifiche:      Testi della versione pubblicata e pulsante Modifica domande.
  * ========================================================================== */
+import { stampaConNome } from "@/lib/stampa";
 import { CORSI, type CorsoKind } from "@/features/registro/corsi";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -102,7 +103,7 @@ export function RegiaGradimento({ code }: { code: string }) {
   };
   const stampa = (schedeSi: boolean) => {
     setConSchede(schedeSi);
-    setTimeout(() => window.print(), 100);
+    setTimeout(() => stampaConNome(`${s.code}_gradimento`), 100);
   };
   const proiettaQr = () => {
     const w = apriSuSecondoSchermo(`/gradimento-qr/${s.code}`, `safeboard-gradimento-qr-${s.code}`, "popup,width=1280,height=800");

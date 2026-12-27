@@ -43,7 +43,7 @@ export function PulsanteQrUnico({ code }: { code: string }) {
     await q.refetch();
   };
   const proietta = (tipo: string) => {
-    if (!apriSuSecondoSchermo(`/ingresso-qr/${code}-${altro!.code}-${tipo}`, `safeboard-qr-unico-${code}`))
+    if (!apriSuSecondoSchermo(`/ingresso-qr/${code}~${altro!.code}~${tipo}`, `safeboard-qr-unico-${code}`))
       toast.error("Consenti i popup per questo sito.");
   };
 

@@ -12,6 +12,7 @@ import { Logo } from "@/components/Logo";
 import { visibleSeats, type Occupant } from "@/features/presenze/aula";
 import { classCourseLabel } from "@/lib/safeboard";
 import { CORSI, type CorsoKind } from "./corsi";
+import { stampaConNome } from "@/lib/stampa";
 import { RegistroDocumento } from "./RegistroDocumento";
 import { REGISTRO_PRINT_CSS } from "./registro";
 
@@ -23,7 +24,7 @@ export function RegistroAula({ s, hidden, people, onIndietro }: { s: Sessione; h
   const print = (notes: boolean) => {
     setWithNotes(notes);
     setChoiceOpen(false);
-    setTimeout(() => window.print(), 100);
+    setTimeout(() => stampaConNome(`${s.code}_mappa-aula`), 100);
   };
 
   return (

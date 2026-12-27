@@ -12,6 +12,7 @@
  *                 Precedente: Pulsante e riquadro del QR di emergenza.
  * ========================================================================== */
 /** Pagina del formatore: corso, apertura, mescola, timer, consegne, punteggi, stampa. */
+import { stampaConNome } from "@/lib/stampa";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "@tanstack/react-router";
@@ -101,7 +102,7 @@ export function RegiaTest({ code }: { code: string }) {
   };
   const stampaOra = (riepilogo: boolean, schedeSi: boolean) => {
     flushSync(() => setStampa({ riepilogo, schede: schedeSi }));
-    window.print();
+    stampaConNome(`${s.code}_test`);
   };
   const qr = () => {
     if (!apriSuSecondoSchermo(`/test-qr/${s.code}`, `safeboard-test-qr-${s.code}`))

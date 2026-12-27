@@ -12,7 +12,7 @@ type Corso = { code: string; corso: Kind | null; trovato: boolean; banco: string
 const PAGINA = { p: "", t: "test", g: "gradimento" } as const;
 
 export function Ingresso({ codes }: { codes: string }) {
-  const [a = "", b = "", tipo = "t"] = codes.split("-");
+  const [a = "", b = "", tipo = "t"] = codes.split("~");
   const poi = PAGINA[tipo as keyof typeof PAGINA] ?? "test";
   const chiave = `safeboard-ingresso-${a}-${b}`;
   const [last, setLast] = useState(() => leggi("safeboard-cognome"));
