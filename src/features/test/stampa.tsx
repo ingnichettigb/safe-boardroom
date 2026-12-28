@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         stampa.tsx
- * Revisione:      05
+ * Revisione:      06
  * Data revisione: 28/12/2026
  * Percorso:       src/features/test/stampa.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Stampa A4 di riepilogo e schede.
- * Modifiche:      Scheda singola riusata dal Registro; riepilogo con i non consegnati.
+ * Modifiche:      Test in bianco limitato alle prime 30 domande per tutti i corsi.
+ *                 Scheda singola riusata dal Registro; riepilogo con i non consegnati.
  *                 04: foglio risposta in bianco per la compilazione su carta.
  *                 05: se differiscono, valgono le crocette sulle domande.
  * ========================================================================== */
@@ -156,11 +157,16 @@ const campiPersona = (
   </p>
 );
 
-/** Fascicolo delle domande (ordine di archivio, nessuna soluzione) e griglia delle risposte su un foglio a parte. */
+/** Solo la stampa in bianco: prime 30 domande, senza alterare l'archivio o il test digitale. */
+export function domandePerStampa(domande: readonly Domanda[]): Domanda[] {
+  return domande.slice(0, 30);
+}
+
+/** Fascicolo delle prime 30 domande (ordine di archivio, nessuna soluzione) e relativa griglia. */
 export function SchedaBianca({
   kind,
   info,
-  domande,
+  domande: tutteDomande,
   versione = null,
 }: {
   kind: Kind;
@@ -168,6 +174,7 @@ export function SchedaBianca({
   domande: readonly Domanda[];
   versione?: number | null;
 }) {
+  const domande = domandePerStampa(tutteDomande);
   const modulo = `${info} · domande ${versione ? `versione ${versione}` : "di serie"}`;
   const colonne = LETTERE.slice(0, Math.max(...domande.map((d) => d.opzioni.length), 0));
   const meta = Math.ceil(domande.length / 2);

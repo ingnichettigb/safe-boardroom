@@ -1,10 +1,26 @@
-/* File: src/test/stampa-bianco.test.tsx | Progetto: SafeBoard | Data: 27/12/2026 | Scopo: moduli in bianco di test e gradimento */
+/* File: src/test/stampa-bianco.test.tsx | Progetto: SafeBoard | Data: 28/12/2026 | Modifica: prime 30 domande per tutte le stampe in bianco. */
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SchedaBiancaGradimento } from "@/features/gradimento/pagine";
 import { DI_SERIE } from "@/features/gradimento/domande";
 import { TEST } from "@/features/test/index";
-import { SchedaBianca } from "@/features/test/stampa";
+import { domandePerStampa, SchedaBianca } from "@/features/test/stampa";
+
+it.each(Object.entries(TEST))("stampa %s: solo le prime 30, senza cambiare il test originale", (_, domande) => {
+  const originali = [...domande];
+  const stampate = domandePerStampa(domande);
+  expect(stampate).toHaveLength(Math.min(30, domande.length));
+  expect(stampate).toEqual(originali.slice(0, 30));
+  expect(domande).toEqual(originali);
+});
+
+it("stampa una versione personalizzata con più di 30 domande senza includere la 31", () => {
+  const domande = Array.from({ length: 40 }, (_, i) => ({ testo: `Domanda ${i + 1}`, opzioni: ["A", "B", "C"] }));
+  const stampate = domandePerStampa(domande);
+  expect(stampate).toHaveLength(30);
+  expect(stampate.map((d) => d.testo)).toEqual(Array.from({ length: 30 }, (_, i) => `Domanda ${i + 1}`));
+  expect(domande).toHaveLength(40);
+});
 
 const testo = (html: string) => {
   const d = document.createElement("div");
