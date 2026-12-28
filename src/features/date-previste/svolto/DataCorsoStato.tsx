@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         DataCorsoStato.tsx
- * Revisione:      01
- * Data revisione: 24/12/2026
+ * Revisione:      02
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/date-previste/svolto/DataCorsoStato.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * Modifiche:      useArrivo riusato dai colori delle sessioni.
+ *                 Precedente: Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
  * ========================================================================== */
 /** Mostra le date previste o "Svolto il"; se la data effettiva è diversa, chiede cosa fare. */
 import { useState } from "react";
@@ -18,18 +19,23 @@ import { seduteDelCorso } from "@/features/registro/use-sedute";
 import type { Session } from "@/lib/safeboard";
 import { dataIt, testoDate } from "../testo/testo";
 
-export function DataCorsoStato({ s }: { s: Session }) {
-  const qc = useQueryClient();
-  const [dopo, setDopo] = useState(false);
-  const arrivo = useQuery({
-    queryKey: ["primo-arrivo", s.id],
+/** Primo arrivo registrato nella seduta. */
+export function useArrivo(sessionId: string) {
+  return useQuery({
+    queryKey: ["primo-arrivo", sessionId],
     refetchInterval: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("attendance_seats").select("created_at").eq("session_id", s.id).eq("state", "presente").order("created_at").limit(1);
+      const { data, error } = await supabase.from("attendance_seats").select("created_at").eq("session_id", sessionId).eq("state", "presente").order("created_at").limit(1);
       if (error) throw error;
       return data[0]?.created_at ?? null;
     },
   });
+}
+
+export function DataCorsoStato({ s }: { s: Session }) {
+  const qc = useQueryClient();
+  const [dopo, setDopo] = useState(false);
+  const arrivo = useArrivo(s.id);
   const n = s.sitting ?? 1;
   const nome = seduteDelCorso(s.course_kind) > 1 ? `Seduta ${n} svolta` : "Svolto";
   const effettiva = arrivo.data ? dataSeduta([arrivo.data], s.created_at) : "";

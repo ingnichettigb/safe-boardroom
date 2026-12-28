@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         index.tsx
- * Revisione:      05
+ * Revisione:      06
  * Data revisione: 28/12/2026
  * Percorso:       src/routes/index.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -8,7 +8,9 @@
  *                 03: aula facoltativa per seduta nel modulo di nuova sessione.
  *                 04: pulsante «Agenda».
  *                 05: cancellando una sessione si eliminano le foto dei test.
+ *                 06: colori per tipo di corso e stato della seduta.
  * ========================================================================== */
+import { CartaSessione } from "@/features/sessioni/CartaSessione";
 import { cancellaFotoSessione } from "@/features/test/carta";
 import { SceltaSigla } from "@/features/codici/SceltaSigla";
 import { seduteDelCorso } from "@/features/registro/use-sedute";
@@ -220,7 +222,7 @@ function Sessions({ userId }: { userId: string }) {
         </label>
         <ul className="mt-3 space-y-3">
           {active.map((s) => (
-            <li key={s.id} className="rounded-xl border bg-card">
+            <CartaSessione key={s.id} s={s}>
               <Link to="/regia/$code" params={{ code: s.code }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-t-xl px-5 py-4 transition-colors hover:bg-accent">
                 <div className="min-w-0">
                   <p className="font-display text-xl font-bold tracking-widest">{s.code}</p>
@@ -235,7 +237,7 @@ function Sessions({ userId }: { userId: string }) {
                 <Partecipanti sessionId={s.id} anno={s.school_year} size="sm" />
                 <Button variant="outline" size="sm" className="text-destructive" disabled={setTrashed.isPending} onClick={() => setTrashed.mutate({ s, trash: true })}><Trash2 className="h-4 w-4" /> Cancella sessione</Button>
               </div>
-            </li>
+            </CartaSessione>
           ))}
           {list.data && active.length === 0 && <p className="text-muted-foreground">Nessuna sessione attiva per la scelta fatta.</p>}
         </ul>
