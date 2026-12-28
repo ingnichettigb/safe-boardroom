@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         PaginaAttestato.tsx
- * Revisione:      01
- * Data revisione: 26/12/2026
+ * Revisione:      02
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/attestati/PaginaAttestato.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Attestato di un partecipante: due pagine A4 orizzontali.
- * Modifiche:      27/12/2026 - Ruolo memorizzato; "il Sig./la Sig.ra" dal codice fiscale.
+ * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ *                 27/12/2026 - Ruolo memorizzato; "il Sig./la Sig.ra" dal codice fiscale.
  * ========================================================================== */
 import {
   dataItaliana,
@@ -19,7 +20,7 @@ import {
   progressivo,
   type Voce,
 } from "./dati";
-import type { CorsoKind } from "@/features/registro/corsi";
+import { CORSI, type CorsoKind } from "@/features/registro/corsi";
 import intestazioneLarga from "@/features/registro/assets/intestazione-aselli-larga.png";
 
 export type CorsoAttestato = {
@@ -128,8 +129,15 @@ export function PaginaAttestato({
         <div className="att-riga att-corso">
           <p>{corso.titoloCorso}</p>
           <p>
-            {sottotitoloAttestato(corso.kind)} (come da Accordo “Stato-Regioni” del 17/04/2025 con
-            verifica di apprendimento)
+            {sottotitoloAttestato(corso.kind)}
+            {CORSI[corso.kind].accordo ? (
+              <>
+                <br />
+                {CORSI[corso.kind].accordo}
+              </>
+            ) : (
+              " (come da Accordo “Stato-Regioni” del 17/04/2025 con verifica di apprendimento)"
+            )}
           </p>
         </div>
         <div className="att-riga">

@@ -1,20 +1,22 @@
 /* ==========================================================================
  * Titolo:         corsi.ts
- * Revisione:      04
- * Data revisione: 27/12/2026
+ * Revisione:      05
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/registro/corsi.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Registro: tipi e dati di partenza dei corsi.
- * Modifiche:      Corso base: aggiunto l'argomento «pericolo» dopo «danno».
+ * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ *                 Corso base: aggiunto l'argomento «pericolo» dopo «danno».
  *                 03: riquadro «Aggiunti» nel foglio assenti.
  *                 04: nota «Tutti hanno superato il test» spuntata in partenza.
  * ========================================================================== */
 import { AGGIORNAMENTO_PREPOSTI } from "@/features/aggiornamento_preposti/corso";
+import { INTEGRAZIONE } from "@/features/integrazione/corso";
 
 export const MAX_ALUNNI = 35;
 export const BLOCCHI_PER_FOGLIO = 4;
 
-export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico" | "aggiornamento_preposti";
+export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico" | "aggiornamento_preposti" | "integrazione";
 export type Lezione = "presenza" | "video" | "gruppo" | "pratica";
 
 export const LEZIONI: readonly { id: Lezione; label: string }[] = [
@@ -81,6 +83,8 @@ export type CorsoDef = {
   sedute: 1 | 2 | 3;
   etichetta: string;
   sottotitolo: string;
+  /** Terza riga del titolo, se diversa da quella comune. */
+  accordo?: string;
   titoloLato: string;
   norma: string;
   ore: number;
@@ -235,6 +239,7 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     dataFirma: true,
   },
   aggiornamento_preposti: AGGIORNAMENTO_PREPOSTI,
+  integrazione: INTEGRAZIONE,
   aggiornamento_specifico: {
     kind: "aggiornamento_specifico",
     scelta: "Aggiornamento specifico",
@@ -343,7 +348,7 @@ export function statoIniziale(p: {
     etichetta: def.etichetta,
     titoloCorso: TITOLO_CORSO,
     sottotitolo: def.sottotitolo,
-    accordo: ACCORDO,
+    accordo: def.accordo ?? ACCORDO,
     titoloLato: def.titoloLato,
     norma: def.norma,
     argomenti: [

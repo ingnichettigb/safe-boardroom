@@ -1,4 +1,4 @@
-/* File: src/features/test/pdf-bianco.ts | Progetto: SafeBoard | Data: 28/12/2026
+/* File: src/features/test/pdf-bianco.ts | Progetto: SafeBoard | Data: 28/12/2026 (terza riga del titolo per FAI004)
  * Scopo: scarica il test in bianco come PDF A4 di testo vero (modificabile, senza OCR). */
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { CORSI } from "@/features/registro/corsi";
@@ -73,7 +73,7 @@ export async function creaPdfBianco({ kind, info, domande: tutte, versione }: Da
   nuovaPagina();
   centro(TITOLO_CORSO, 10, grassetto, rgb(0.86, 0.15, 0.15));
   centro(CORSI[kind].sottotitolo, 13, grassetto);
-  centro(ACCORDO_CORSO, 9, normale);
+  centro(CORSI[kind].accordo ?? ACCORDO_CORSO, 9, normale);
   y -= 8;
   intestazione(`Test ${NOME_CORSO[kind]} — Domande`);
   const avviso =

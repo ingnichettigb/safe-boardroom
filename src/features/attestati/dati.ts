@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         dati.ts
- * Revisione:      02
- * Data revisione: 27/12/2026
+ * Revisione:      03
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/attestati/dati.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Regole pure degli attestati: idoneità, ore, progressivo, testi e nomi file.
- * Modifiche:      Ruolo dalla qualifica in anagrafica; sesso ricavato dal codice fiscale.
+ * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ *                 Ruolo dalla qualifica in anagrafica; sesso ricavato dal codice fiscale.
  * ========================================================================== */
 import { chiaveClasse } from "@/features/alunni/anagrafica";
 import { isPersonale, normalizzaClasse } from "@/features/alunni/qualifiche/qualifiche";
@@ -229,6 +230,7 @@ const NOME_FILE: Record<CorsoKind, string> = {
   preposti: "Preposti",
   aggiornamento_specifico: "Aggiornamento Specifica",
   aggiornamento_preposti: "Aggiornamento Preposti",
+  integrazione: "Integrazione Sede Mansione",
 };
 
 /** Senza accenti e caratteri vietati; spazi in "_". */

@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         verbali.ts
- * Revisione:      03
- * Data revisione: 25/12/2026
+ * Revisione:      04
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/registro/verbali.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Monte ore dell'Aggiornamento preposti.
+ * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ *                 Monte ore dell'Aggiornamento preposti.
  * ========================================================================== */
 import { CORSI, type CorsoKind } from "./corsi";
 import { PREDEFINITI } from "@/features/scuola/dati";
@@ -13,7 +14,7 @@ import { ACCORDO_CORSO } from "./TitoloCorso";
 export const ANNO_ACCORDO = "2025";
 
 const TITOLO_CORSO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
-const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02", preposti: "12/12", aggiornamento_specifico: "06/06", aggiornamento_preposti: "06/06" };
+const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02", preposti: "12/12", aggiornamento_specifico: "06/06", aggiornamento_preposti: "06/06", integrazione: "04/04" };
 
 export type DatiVerbali = {
   kind: CorsoKind;
@@ -55,7 +56,7 @@ export function statoInizialeVerbali(p: { kind: CorsoKind; classe: string; codic
     periodo: p.data,
     titoloCorso: TITOLO_CORSO,
     sottotitolo: def.sottotitolo,
-    accordo: ACCORDO_CORSO,
+    accordo: def.accordo ?? ACCORDO_CORSO,
     monteOre: MONTE_ORE[p.kind],
     ateco: "ATECO P 85 Istruzione",
     organizzatore: "Liceo Scientifico Statale “Gaspare Aselli”",

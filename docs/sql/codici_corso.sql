@@ -1,11 +1,11 @@
--- File: docs/sql/codici_corso.sql | 25/12/2026 | Sigle dei corsi e codice progressivo AA_SIGLA_Sn (es. 26_FGLB04_S14).
+-- File: docs/sql/codici_corso.sql | 28/12/2026 (aggiunta FAI004) | Sigle dei corsi e codice progressivo AA_SIGLA_Sn (es. 26_FGLB04_S14).
 -- Si può rieseguire: non azzera i contatori e non cancella i codici già assegnati.
 BEGIN;
 CREATE TABLE IF NOT EXISTS public.course_types (
   owner_id uuid NOT NULL DEFAULT auth.uid(),
   code text NOT NULL CHECK (code ~ '^[A-Z0-9]{3,12}$'),
   name text NOT NULL,
-  kind text CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti')),
+  kind text CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione')),
   last_edition int NOT NULL DEFAULT 0 CHECK (last_edition >= 0),
   PRIMARY KEY (owner_id, code)
 );
@@ -95,7 +95,8 @@ SELECT u.id, v.code, v.name, v.kind FROM auth.users u CROSS JOIN (VALUES
  ('FAL006','Corso lavoratori, aggiornamento','aggiornamento_specifico'),
  ('FEQ002','Corso per evacuazione','evacuazione'),
  ('FLP012','Corso preposti','preposti'),
- ('FLAP06','Corso preposti, aggiornamento','aggiornamento_preposti')
+ ('FLAP06','Corso preposti, aggiornamento','aggiornamento_preposti'),
+ ('FAI004','CORSO LAVORATORI INTEGRAZIONE AGGIORNAMENTO PER CAMBIO SEDE O MANSIONE','integrazione')
 ) AS v(code,name,kind)
 ON CONFLICT (owner_id, code) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind;
 

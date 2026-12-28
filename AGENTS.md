@@ -1,4 +1,4 @@
-<!-- File: AGENTS.md | Percorso: / | Ultima modifica: 2026-12-25 | Modifica: regola Aggiornamento preposti -->
+<!-- File: AGENTS.md | Percorso: / | Ultima modifica: 2026-12-28 | Modifica: regola corso Integrazione -->
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
@@ -69,3 +69,4 @@ use the editor.
 - Presenze names are uppercased by a trigger on `attendance_seats`; `claim_attendance_seat` checks the class list (`_confirm_unlisted`), Regia recomputes "Fuori elenco" (`isUnlisted` in `aula.ts`). Why: the roster never reaches phones.
 - Gradimento lives in `src/features/gradimento/` (routes `gradimento`, `gradimento-regia`; schema in `docs/sql/gradimento.sql`); names are in `satisfaction_authors`, read only while "Mostra autore" is on; prints and session JSON never carry them. Why: trainer-only identification.
 - Aggiornamento preposti (FLAP06) keeps its course texts and default test questions in `src/features/aggiornamento_preposti/` (`corso.ts`, `domande.ts`), not in `corsi.ts` or `features/test/`. Why: the trainer customizes it independently from Preposti.
+- Integrazione per cambio sede o mansione (FAI004, kind `integrazione`) keeps its course texts and default test questions in `src/features/integrazione/`; its third title line is `CorsoDef.accordo`. Why: customized independently from Specifico.

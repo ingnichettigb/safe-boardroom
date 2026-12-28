@@ -1,9 +1,10 @@
-/* File: colori.ts | Percorso: src/features/sessioni/colori.ts | Ultima modifica: 28/12/2026
+/* File: colori.ts | Percorso: src/features/sessioni/colori.ts | Ultima modifica: 28/12/2026 (corso Integrazione FAI004)
  * Progetto: SafeBoard | Scopo: colore per tipo di corso e stato di una seduta (funzioni pure). */
 const BLU = "#3b82f6",
   ORO = "#d4a017",
   ROSA = "#ec4899",
-  ACQUA = "#14b8a6";
+  ACQUA = "#14b8a6",
+  VERDE = "#16a34a";
 
 export const COLORI: Record<string, { colore: string; nome: string }> = {
   base: { colore: BLU, nome: "Base" },
@@ -12,6 +13,7 @@ export const COLORI: Record<string, { colore: string; nome: string }> = {
   evacuazione: { colore: ACQUA, nome: "Evacuazione" },
   aggiornamento_specifico: { colore: ORO, nome: "Agg. Specifico" },
   aggiornamento_preposti: { colore: ROSA, nome: "Agg. Preposti" },
+  integrazione: { colore: VERDE, nome: "Integrazione" },
 };
 
 export type StatoSeduta = "da_fare" | "da_confermare" | "svolta";

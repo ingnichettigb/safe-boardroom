@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegiaTest.tsx
- * Revisione:      09
+ * Revisione:      10
  * Data revisione: 28/12/2026
  * Percorso:       src/features/test/RegiaTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore per il test.
- * Modifiche:      Elenco unico nell’ordine del Registro; test su carta inserito a mano.
+ * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ *                 Elenco unico nell’ordine del Registro; test su carta inserito a mano.
  *                 Precedente: Pulsante «Stampa test in bianco».
  *                 Precedente: Pulsante «Vedi risultati»: punteggio ed esito in diretta, non superati in cima.
  *                 Precedente: Schermata a due colonne: consegnati e mancanti a sinistra, riepilogo
@@ -204,6 +205,7 @@ export function RegiaTest({ code }: { code: string }) {
                 "preposti",
                 "aggiornamento_specifico",
                 "aggiornamento_preposti",
+                "integrazione",
               ] as const
             ).map((k) => (
               <option key={k} value={k}>

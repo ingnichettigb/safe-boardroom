@@ -3,7 +3,7 @@
 # Script SQL di SafeBoard
 
 Questi script servono a ricostruire il database partendo da zero. Il database in uso li contiene già: **non vanno rieseguiti lì**.
-Eccezioni: `identify_test_revoca.sql`, `aule_previste.sql`, `inviti.sql` e `corso_aggiornamento_preposti.sql`, `test_cartaceo.sql` e `test_cartaceo_foto.sql`, da eseguire una volta anche sul database in uso.
+Eccezioni: `identify_test_revoca.sql`, `aule_previste.sql`, `inviti.sql` e `corso_aggiornamento_preposti.sql`, `corso_integrazione.sql`, `test_cartaceo.sql` e `test_cartaceo_foto.sql`, da eseguire una volta anche sul database in uso.
 
 Nessuno script contiene chiavi o segreti.
 
@@ -71,6 +71,7 @@ per questo non è in tabella: basta eseguire quello dei moduli.
 | 25 | `corso_aggiornamento_preposti.sql` | corso Aggiornamento preposti (FLAP06); **da eseguire anche sul database in uso** | `corso_aggiornamento.sql`, `test_gestione.sql` |
 | 26 | `test_cartaceo.sql` | test su carta: `submit_paper_manual`; **da eseguire anche sul database in uso** | `test_gestione.sql`, `presenze_stato.sql` |
 | 27 | `test_cartaceo_foto.sql` | foto del test su carta: `paper_test_uploads`, spazio privato `paper-tests`; **da eseguire anche sul database in uso** | `test_cartaceo.sql` |
+| 28 | `corso_integrazione.sql` | corso Integrazione per cambio sede o mansione (FAI004); **da eseguire anche sul database in uso** | `corso_aggiornamento_preposti.sql`, `test_gestione.sql` |
 
 **Note sull'ordine.** `test_accesso.sql` va prima di `test_gestione.sql`: il foglio del test (`test_paper`) usa gli stati
 creati dal primo. `test_gestione.sql` e `gradimento_gestione.sql` sostituiscono due funzioni di script precedenti

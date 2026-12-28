@@ -1,8 +1,9 @@
 /**
  * File:        sedute.ts
  * Percorso:    src/features/registro/sedute.ts
- * Ultima mod.: 25/12/2026
+ * Ultima mod.: 28/12/2026
  * Scopo:       Corsi a due sedute (Specifico): unione dei presenti delle due sedute, asterisco per chi è presente a una sola, assenti, data della seduta.
+ * Modifica:    28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  */
 import { chiaveNome, nomeCompleto, type AlunnoClasse } from "@/features/alunni/anagrafica";
 import { arrivalQuarter } from "@/features/presenze/aula";
@@ -90,6 +91,7 @@ export function etichettaCorso(s: { course_kind?: string | null; sitting?: numbe
   if (s.course_kind === "specifico") return `Specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
   if (s.course_kind === "aggiornamento_specifico") return `Aggiornamento specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
   if (s.course_kind === "aggiornamento_preposti") return `Aggiornamento preposti · seduta ${s.sitting === 2 ? 2 : 1}`;
+  if (s.course_kind === "integrazione") return "Integrazione sede/mansione";
   if (s.course_kind === "preposti") return `Preposti · seduta ${s.sitting ?? 1}`;
   return "";
 }
