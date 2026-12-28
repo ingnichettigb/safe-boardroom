@@ -479,6 +479,57 @@ export type Database = {
           },
         ]
       }
+      paper_test_uploads: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          kind: string
+          pages_paths: string[]
+          participant_token: string
+          response_id: string | null
+          session_id: string
+          status: string
+          student_name: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind: string
+          pages_paths?: string[]
+          participant_token: string
+          response_id?: string | null
+          session_id: string
+          status?: string
+          student_name: string
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          pages_paths?: string[]
+          participant_token?: string
+          response_id?: string | null
+          session_id?: string
+          status?: string
+          student_name?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paper_test_uploads_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_authors: {
         Row: {
           post_id: string
@@ -1502,6 +1553,17 @@ export type Database = {
           _answers: number[]
           _participant_token: string
           _session_id: string
+        }
+        Returns: undefined
+      }
+      submit_paper_manual: {
+        Args: {
+          _answers: number[]
+          _cf?: string
+          _kind: string
+          _participant_token: string
+          _session_id: string
+          _version: number
         }
         Returns: undefined
       }
