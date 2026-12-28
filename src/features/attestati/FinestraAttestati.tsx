@@ -1,13 +1,13 @@
 /* ==========================================================================
  * Titolo:         FinestraAttestati.tsx
- * Revisione:      03
- * Data revisione: 27/12/2026
+ * Revisione:      04
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/attestati/FinestraAttestati.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Riepilogo degli iscritti e stampa/PDF degli attestati (singolo, un file per alunno, o PDF unico).
- * Modifiche:      Avviso se il sesso in anagrafica non concorda con il codice fiscale.
+ * Modifiche:      28/12/2026 - Conta le stampe di ogni attestato e chiede conferma prima di ristampare.
  * ========================================================================== */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,8 +43,11 @@ import { ATTESTATO_CSS, PaginaAttestato, type CorsoAttestato } from "./PaginaAtt
 import { useAttestati } from "./use-attestati";
 import { prefissoAnno } from "@/features/alunni/anagrafica";
 import {
+  avvisoRistampa,
   chiaveEmessa,
   chiaveImmagine,
+  conStampa,
+  etichettaStampe,
   nuovaEmissione,
   primaDelTest,
   type Emessi,
@@ -85,7 +88,8 @@ export type ProprietaFinestra = {
   }) => Promise<boolean>;
 };
 
-type Foglio = { key: string; corso: CorsoAttestato; voce: Voce };
+/** `cf`: chiave dell'attestato emesso, per contarne le stampe. */
+type Foglio = { key: string; cf: string; corso: CorsoAttestato; voce: Voce };
 
 export function FinestraAttestati({
   aperta,
@@ -174,10 +178,30 @@ export function FinestraAttestati({
   const anno =
     prefisso || prefissoAnno(null, quando.ultima.split("/").reverse().join("-") || undefined);
   const adesso = () => new Date().toISOString();
+  // Ultimo stato salvato: dopo un'emissione le proprietà arrivano solo al disegno successivo.
+  const ultimi = useRef({ emessi, immagini });
+  ultimi.current = { emessi, immagini };
+  const salva = (patch: { emessi: Emessi; intestazioniEmesse: Record<string, string> }) => {
+    ultimi.current = { emessi: patch.emessi, immagini: patch.intestazioniEmesse };
+    return onSalva(patch);
+  };
+  /** Avvia la stampa e segna una stampa in più su ogni attestato. */
+  const stampaFogli = (fogli: Foglio[], nome: string) => {
+    setStampa({ fogli, file: nome });
+    const u = ultimi.current;
+    void salva({
+      emessi: conStampa(
+        u.emessi,
+        fogli.map((x) => x.cf),
+      ),
+      intestazioniEmesse: u.immagini,
+    });
+  };
 
   /** Dall'originale memorizzato al foglio da stampare. */
-  const foglio = (e: Emissione, key: string, elenco = immagini): Foglio => ({
+  const foglio = (e: Emissione, cf: string, key: string, elenco = immagini): Foglio => ({
     key,
+    cf,
     corso: { ...e.corso, emessoIl: e.il, intestazione: elenco[e.img] || intestazione },
     voce: { ...e.voce, key, idoneo: true, daDefinire: false, motivi: [], avvisi: [] },
   });
@@ -192,6 +216,13 @@ export function FinestraAttestati({
       );
       return null;
     }
+    const ristampa = avvisoRistampa(
+      lista.map((v) => {
+        const cf = chiaveEmessa(v, emessi);
+        return { nome: v.nome, stampe: (cf && emessi[cf]?.stampe) || 0 };
+      }),
+    );
+    if (ristampa && !window.confirm(ristampa)) return null;
     const tuttiEmessi = { ...emessi };
     const tutteImmagini = { ...immagini };
     if (nuovi.length) {
@@ -209,17 +240,18 @@ export function FinestraAttestati({
         tuttiEmessi[cf] = e;
       }
       setSalvando(true);
-      const salvato = await onSalva({ emessi: tuttiEmessi, intestazioniEmesse: tutteImmagini });
+      const salvato = await salva({ emessi: tuttiEmessi, intestazioniEmesse: tutteImmagini });
       setSalvando(false);
       if (!salvato) return null;
     }
-    return lista.map((v) =>
-      foglio(tuttiEmessi[chiaveEmessa(v, tuttiEmessi)!]!, v.key, tutteImmagini),
-    );
+    return lista.map((v) => {
+      const cf = chiaveEmessa(v, tuttiEmessi)!;
+      return foglio(tuttiEmessi[cf]!, cf, v.key, tutteImmagini);
+    });
   };
   const avvia = async (lista: Voce[], nome: (fogli: Foglio[]) => string) => {
     const fogli = await prepara(lista);
-    if (fogli) setStampa({ fogli, file: nome(fogli) });
+    if (fogli) stampaFogli(fogli, nome(fogli));
   };
 
   const correggi = async (v: Voce) => {
@@ -232,7 +264,12 @@ export function FinestraAttestati({
       return;
     const [, nuova] = nuovaEmissione(corso, v, emessi[cf]!.il, dati.intestazione ?? "");
     const img = nuova.img ? { ...immagini, [nuova.img]: dati.intestazione! } : immagini;
-    await onSalva({ emessi: { ...emessi, [cf]: nuova }, intestazioniEmesse: img });
+    // Il conteggio delle stampe resta: serve ad avvisare anche dopo una correzione.
+    const stampe = emessi[cf]!.stampe;
+    await salva({
+      emessi: { ...emessi, [cf]: stampe ? { ...nuova, stampe } : nuova },
+      intestazioniEmesse: img,
+    });
   };
   const annulla = async (v: Voce) => {
     if (
@@ -243,7 +280,7 @@ export function FinestraAttestati({
       return;
     const resto = { ...emessi };
     delete resto[chiaveEmessa(v, emessi)!];
-    await onSalva({ emessi: resto, intestazioniEmesse: immagini });
+    await salva({ emessi: resto, intestazioniEmesse: immagini });
   };
   // Nel nome del file va la classe dell'alunno (es. "3C LI"), non il testo lungo del corso.
   const nomeSingolo = (x: Foglio) =>
@@ -254,7 +291,7 @@ export function FinestraAttestati({
   };
   const stampaProssimo = (lista: Foglio[], fatti: number) => {
     const x = lista[fatti]!;
-    setStampa({ fogli: [x], file: nomeSingolo(x) });
+    stampaFogli([x], nomeSingolo(x));
     setCoda(fatti + 1 < lista.length ? { lista, fatti: fatti + 1 } : null);
   };
   const prossimo = coda?.lista[coda.fatti];
@@ -353,6 +390,11 @@ export function FinestraAttestati({
                           ? `Emesso il ${emessi[chiaveEmessa(v, emessi)!]!.il}`
                           : [...v.motivi, ...v.avvisi].join(" · ")}
                       </span>
+                      {etichettaStampe(emessi[chiaveEmessa(v, emessi) ?? ""]) && (
+                        <span className="shrink-0 rounded-md bg-warning/30 px-2 py-0.5 font-semibold">
+                          {etichettaStampe(emessi[chiaveEmessa(v, emessi) ?? ""])}
+                        </span>
+                      )}
                       {v.idoneo && (
                         <Button
                           size="sm"

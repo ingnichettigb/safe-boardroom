@@ -46,3 +46,6 @@
 - [x] Presenze: cognomi e nomi sempre in maiuscolo; confronto con l'elenco di classe con avviso e conferma per l'alunno; richiamo «Fuori elenco» nella mappa del formatore.
 
 - [x] Registro: anteprima degli argomenti arancione solo nel riquadro e aggiunte persistenti per corso; SQL, test e verifica.
+
+- [x] Codici corso 2026/2027 rinumerati (Base S9–S19, Preposti e Aggiornamento preposti S21) con contatori aggiornati.
+- [x] Attestati: conteggio delle stampe, etichetta «Stampato N volte» e conferma prima di ristampare.
