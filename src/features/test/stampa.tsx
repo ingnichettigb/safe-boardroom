@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         stampa.tsx
- * Revisione:      04
- * Data revisione: 27/12/2026
+ * Revisione:      05
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/test/stampa.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Stampa A4 di riepilogo e schede.
  * Modifiche:      Scheda singola riusata dal Registro; riepilogo con i non consegnati.
  *                 04: foglio risposta in bianco per la compilazione su carta.
+ *                 05: se differiscono, valgono le crocette sulle domande.
  * ========================================================================== */
 /** Stampa A4: riepilogo della classe e scheda firmabile di ogni alunno. */
 import { TitoloCorso } from "@/features/registro/TitoloCorso";
@@ -181,7 +182,7 @@ export function SchedaBianca({
         {campiPersona}
         <p className="mb-2 font-semibold">
           Fai una crocetta sulla risposta e riportala sulla griglia (ultimo foglio). In caso di
-          differenza vale la griglia.
+          differenza valgono le crocette sulle domande.
         </p>
         <div className="columns-2 gap-6 text-[10px] leading-snug">
           {domande.map((d, i) => (

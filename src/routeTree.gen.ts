@@ -17,6 +17,7 @@ import { Route as GestioneTestRouteImport } from './routes/gestione-test'
 import { Route as ApiEmailAssentiRouteImport } from './routes/api/email-assenti'
 import { Route as ApiEmailInvitiRouteImport } from './routes/api/email-inviti'
 import { Route as ApiPostSpeechRouteImport } from './routes/api/post-speech'
+import { Route as ApiTestCartaRouteImport } from './routes/api/test-carta'
 import { Route as AulaQrCodeRouteImport } from './routes/aula-qr/$code'
 import { Route as AulaCodeRouteImport } from './routes/aula/$code'
 import { Route as GradimentoQrCodeRouteImport } from './routes/gradimento-qr/$code'
@@ -32,6 +33,7 @@ import { Route as PubblicaPdfAlunniRouteImport } from './routes/pubblica-pdf/alu
 import { Route as PubblicaPdfTelecomandoRouteImport } from './routes/pubblica-pdf/telecomando'
 import { Route as RegiaCodeRouteImport } from './routes/regia/$code'
 import { Route as RegistroCodeRouteImport } from './routes/registro/$code'
+import { Route as TestCartaTokenRouteImport } from './routes/test-carta/$token'
 import { Route as TestQrCodeRouteImport } from './routes/test-qr/$code'
 import { Route as TestRegiaCodeRouteImport } from './routes/test-regia/$code'
 import { Route as TestCodeRouteImport } from './routes/test/$code'
@@ -74,6 +76,11 @@ const ApiEmailInvitiRoute = ApiEmailInvitiRouteImport.update({
 const ApiPostSpeechRoute = ApiPostSpeechRouteImport.update({
   id: '/api/post-speech',
   path: '/api/post-speech',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTestCartaRoute = ApiTestCartaRouteImport.update({
+  id: '/api/test-carta',
+  path: '/api/test-carta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AulaQrCodeRoute = AulaQrCodeRouteImport.update({
@@ -151,6 +158,11 @@ const RegistroCodeRoute = RegistroCodeRouteImport.update({
   path: '/registro/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TestCartaTokenRoute = TestCartaTokenRouteImport.update({
+  id: '/test-carta/$token',
+  path: '/test-carta/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TestQrCodeRoute = TestQrCodeRouteImport.update({
   id: '/test-qr/$code',
   path: '/test-qr/$code',
@@ -176,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/api/email-assenti': typeof ApiEmailAssentiRoute
   '/api/email-inviti': typeof ApiEmailInvitiRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
+  '/api/test-carta': typeof ApiTestCartaRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
@@ -190,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/test-carta/$token': typeof TestCartaTokenRoute
   '/test-qr/$code': typeof TestQrCodeRoute
   '/test-regia/$code': typeof TestRegiaCodeRoute
   '/test/$code': typeof TestCodeRoute
@@ -204,6 +218,7 @@ export interface FileRoutesByTo {
   '/api/email-assenti': typeof ApiEmailAssentiRoute
   '/api/email-inviti': typeof ApiEmailInvitiRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
+  '/api/test-carta': typeof ApiTestCartaRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
@@ -218,6 +233,7 @@ export interface FileRoutesByTo {
   '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/test-carta/$token': typeof TestCartaTokenRoute
   '/test-qr/$code': typeof TestQrCodeRoute
   '/test-regia/$code': typeof TestRegiaCodeRoute
   '/test/$code': typeof TestCodeRoute
@@ -233,6 +249,7 @@ export interface FileRoutesById {
   '/api/email-assenti': typeof ApiEmailAssentiRoute
   '/api/email-inviti': typeof ApiEmailInvitiRoute
   '/api/post-speech': typeof ApiPostSpeechRoute
+  '/api/test-carta': typeof ApiTestCartaRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
@@ -247,6 +264,7 @@ export interface FileRoutesById {
   '/pubblica-pdf/telecomando': typeof PubblicaPdfTelecomandoRoute
   '/regia/$code': typeof RegiaCodeRoute
   '/registro/$code': typeof RegistroCodeRoute
+  '/test-carta/$token': typeof TestCartaTokenRoute
   '/test-qr/$code': typeof TestQrCodeRoute
   '/test-regia/$code': typeof TestRegiaCodeRoute
   '/test/$code': typeof TestCodeRoute
@@ -263,6 +281,7 @@ export interface FileRouteTypes {
     | '/api/email-assenti'
     | '/api/email-inviti'
     | '/api/post-speech'
+    | '/api/test-carta'
     | '/aula-qr/$code'
     | '/aula/$code'
     | '/gradimento-qr/$code'
@@ -277,6 +296,7 @@ export interface FileRouteTypes {
     | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
+    | '/test-carta/$token'
     | '/test-qr/$code'
     | '/test-regia/$code'
     | '/test/$code'
@@ -291,6 +311,7 @@ export interface FileRouteTypes {
     | '/api/email-assenti'
     | '/api/email-inviti'
     | '/api/post-speech'
+    | '/api/test-carta'
     | '/aula-qr/$code'
     | '/aula/$code'
     | '/gradimento-qr/$code'
@@ -305,6 +326,7 @@ export interface FileRouteTypes {
     | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
+    | '/test-carta/$token'
     | '/test-qr/$code'
     | '/test-regia/$code'
     | '/test/$code'
@@ -319,6 +341,7 @@ export interface FileRouteTypes {
     | '/api/email-assenti'
     | '/api/email-inviti'
     | '/api/post-speech'
+    | '/api/test-carta'
     | '/aula-qr/$code'
     | '/aula/$code'
     | '/gradimento-qr/$code'
@@ -333,6 +356,7 @@ export interface FileRouteTypes {
     | '/pubblica-pdf/telecomando'
     | '/regia/$code'
     | '/registro/$code'
+    | '/test-carta/$token'
     | '/test-qr/$code'
     | '/test-regia/$code'
     | '/test/$code'
@@ -348,6 +372,7 @@ export interface RootRouteChildren {
   ApiEmailAssentiRoute: typeof ApiEmailAssentiRoute
   ApiEmailInvitiRoute: typeof ApiEmailInvitiRoute
   ApiPostSpeechRoute: typeof ApiPostSpeechRoute
+  ApiTestCartaRoute: typeof ApiTestCartaRoute
   AulaQrCodeRoute: typeof AulaQrCodeRoute
   AulaCodeRoute: typeof AulaCodeRoute
   GradimentoQrCodeRoute: typeof GradimentoQrCodeRoute
@@ -362,6 +387,7 @@ export interface RootRouteChildren {
   PubblicaPdfTelecomandoRoute: typeof PubblicaPdfTelecomandoRoute
   RegiaCodeRoute: typeof RegiaCodeRoute
   RegistroCodeRoute: typeof RegistroCodeRoute
+  TestCartaTokenRoute: typeof TestCartaTokenRoute
   TestQrCodeRoute: typeof TestQrCodeRoute
   TestRegiaCodeRoute: typeof TestRegiaCodeRoute
   TestCodeRoute: typeof TestCodeRoute
@@ -424,6 +450,13 @@ declare module '@tanstack/react-router' {
       path: '/api/post-speech'
       fullPath: '/api/post-speech'
       preLoaderRoute: typeof ApiPostSpeechRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/test-carta': {
+      id: '/api/test-carta'
+      path: '/api/test-carta'
+      fullPath: '/api/test-carta'
+      preLoaderRoute: typeof ApiTestCartaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/aula-qr/$code': {
@@ -531,6 +564,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegistroCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/test-carta/$token': {
+      id: '/test-carta/$token'
+      path: '/test-carta/$token'
+      fullPath: '/test-carta/$token'
+      preLoaderRoute: typeof TestCartaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/test-qr/$code': {
       id: '/test-qr/$code'
       path: '/test-qr/$code'
@@ -564,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEmailAssentiRoute: ApiEmailAssentiRoute,
   ApiEmailInvitiRoute: ApiEmailInvitiRoute,
   ApiPostSpeechRoute: ApiPostSpeechRoute,
+  ApiTestCartaRoute: ApiTestCartaRoute,
   AulaQrCodeRoute: AulaQrCodeRoute,
   AulaCodeRoute: AulaCodeRoute,
   GradimentoQrCodeRoute: GradimentoQrCodeRoute,
@@ -578,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   PubblicaPdfTelecomandoRoute: PubblicaPdfTelecomandoRoute,
   RegiaCodeRoute: RegiaCodeRoute,
   RegistroCodeRoute: RegistroCodeRoute,
+  TestCartaTokenRoute: TestCartaTokenRoute,
   TestQrCodeRoute: TestQrCodeRoute,
   TestRegiaCodeRoute: TestRegiaCodeRoute,
   TestCodeRoute: TestCodeRoute,

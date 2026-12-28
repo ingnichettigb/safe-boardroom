@@ -1,13 +1,15 @@
 /* ==========================================================================
  * Titolo:         index.tsx
- * Revisione:      04
- * Data revisione: 25/12/2026
+ * Revisione:      05
+ * Data revisione: 28/12/2026
  * Percorso:       src/routes/index.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
  *                 03: aula facoltativa per seduta nel modulo di nuova sessione.
  *                 04: pulsante «Agenda».
+ *                 05: cancellando una sessione si eliminano le foto dei test.
  * ========================================================================== */
+import { cancellaFotoSessione } from "@/features/test/carta";
 import { SceltaSigla } from "@/features/codici/SceltaSigla";
 import { seduteDelCorso } from "@/features/registro/use-sedute";
 import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
@@ -165,6 +167,7 @@ function Sessions({ userId }: { userId: string }) {
   });
   const remove = useMutation({
     mutationFn: async (s: Session) => {
+      await cancellaFotoSessione(s.id);
       const { data, error } = await supabase.from("sessions").delete().eq("id", s.id).select("id");
       if (error) throw error;
       if (data.length === 0) throw new Error("Sessione non eliminata");
