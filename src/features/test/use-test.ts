@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         use-test.ts
- * Revisione:      01
- * Data revisione: 24/12/2026
+ * Revisione:      02
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/test/use-test.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
+ * Modifiche:      Tutti i banchi (ogni stato) per l’elenco del test.
+ *                 Precedente: Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
  * ========================================================================== */
 import { useQuery } from "@tanstack/react-query";
 import { useNow } from "@/hooks/use-now";
@@ -41,17 +42,31 @@ export function useTest(sessionId: string | undefined) {
     refetchInterval: 3000,
     queryFn: async () => {
       const [t, r, p] = await Promise.all([
-        db().from("course_tests").select("*").eq("session_id", sessionId!).maybeSingle().overrideTypes<Impostazioni, { merge: false }>(),
-        db().from("course_test_responses").select("*").eq("session_id", sessionId!).order("student_name").overrideTypes<Scheda[], { merge: false }>(),
+        db()
+          .from("course_tests")
+          .select("*")
+          .eq("session_id", sessionId!)
+          .maybeSingle()
+          .overrideTypes<Impostazioni, { merge: false }>(),
+        db()
+          .from("course_test_responses")
+          .select("*")
+          .eq("session_id", sessionId!)
+          .order("student_name")
+          .overrideTypes<Scheda[], { merge: false }>(),
         db()
           .from("attendance_seats")
-          .select("seat_id, participant_token, student_name")
-          .eq("session_id", sessionId!)
-          .eq("state", "presente"),
+          .select("id, seat_id, participant_token, student_name, student_class, state")
+          .eq("session_id", sessionId!),
       ]);
       const error = t.error ?? r.error ?? p.error;
       if (error) throw error;
-      return { test: t.data, schede: r.data ?? [], presenti: p.data ?? [] };
+      return {
+        test: t.data,
+        schede: r.data ?? [],
+        posti: p.data ?? [],
+        presenti: (p.data ?? []).filter((x) => (x.state ?? "presente") === "presente"),
+      };
     },
   });
 }

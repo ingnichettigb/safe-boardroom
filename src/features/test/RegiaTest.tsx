@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegiaTest.tsx
- * Revisione:      08
- * Data revisione: 27/12/2026
+ * Revisione:      09
+ * Data revisione: 28/12/2026
  * Percorso:       src/features/test/RegiaTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore per il test.
- * Modifiche:      Pulsante «Stampa test in bianco».
+ * Modifiche:      Elenco unico nell’ordine del Registro; test su carta inserito a mano.
+ *                 Precedente: Pulsante «Stampa test in bianco».
  *                 Precedente: Pulsante «Vedi risultati»: punteggio ed esito in diretta, non superati in cima.
  *                 Precedente: Schermata a due colonne: consegnati e mancanti a sinistra, riepilogo
  *                 domande a destra; punteggi nascosti finché il riepilogo è spento.
@@ -33,7 +34,9 @@ import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { classCourseLabel, formatClock } from "@/lib/safeboard";
 import { db, type Impostazioni } from "./db";
 import { RiepilogoDomande } from "./RiepilogoDomande";
-import { nonSuperatiPrima, superato } from "./statistiche";
+import { ElencoTest } from "./ElencoTest";
+import { useElenco } from "./use-elenco";
+import { superato } from "./statistiche";
 import { DaControllare } from "./identita/DaControllare";
 import { dbAccesso } from "./identita/db";
 import { TEST } from "./index";
@@ -61,6 +64,14 @@ export function RegiaTest({ code }: { code: string }) {
   const versione =
     (g.data?.test as { version_id?: number | null } | null | undefined)?.version_id ?? null;
   const bianche = useDomandeBianche(kind, aperto, versione, !!g.data);
+
+  const voci = useElenco(
+    s,
+    !!id,
+    g.data?.posti ?? [],
+    (g.data?.schede ?? []).filter((x) => x.kind === kind),
+  );
+  const carta = useDomandeBianche(kind, aperto || !!versione, versione, !!g.data);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!s || !id)
@@ -260,16 +271,6 @@ export function RegiaTest({ code }: { code: string }) {
                 )}
               </div>
             </div>
-            {mancano.length > 0 && (
-              <ul className="mt-4 space-y-1 text-sm">
-                {mancano.map((p) => (
-                  <li key={p.seat_id} className="rounded-lg bg-secondary/50 px-2.5 py-1.5">
-                    <p className="font-medium leading-tight">{p.student_name}</p>
-                    <p className="text-xs text-muted-foreground">{seatLabel(p.seat_id)}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
           </aside>
           <section className="space-y-5">
             <div className="flex flex-wrap gap-2">
@@ -298,32 +299,21 @@ export function RegiaTest({ code }: { code: string }) {
               </p>
             )}
             {mostra && <RiepilogoDomande kind={kind} schede={schede} />}
-            <ul className="max-w-2xl divide-y">
-              {(risultati ? nonSuperatiPrima(schede) : schede).map((x) => (
-                <li key={x.id} className="flex items-center gap-3 py-2">
-                  <span className="flex-1">{x.student_name}</span>
-                  {(mostra || risultati) && (
-                    <b>
-                      {x.score} / {x.correct.length}
-                    </b>
-                  )}
-                  {risultati && (
-                    <span
-                      className={`w-28 text-sm font-semibold ${superato(x) ? "text-success" : "text-destructive"}`}
-                    >
-                      {superato(x) ? "Superato" : "Non superato"}
-                    </span>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => void riapri(x.id, x.student_name)}
-                  >
-                    Riapri
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            {voci ? (
+              <ElencoTest
+                voci={voci}
+                sessionId={id}
+                kind={kind}
+                domande={carta.data?.domande ?? []}
+                versione={carta.data?.versione ?? null}
+                punteggi={mostra || risultati}
+                esiti={risultati}
+                riapri={(rid, nome) => void riapri(rid, nome)}
+                aggiorna={g.refetch}
+              />
+            ) : (
+              <p className="text-sm">Caricamento elenco del Registro…</p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
