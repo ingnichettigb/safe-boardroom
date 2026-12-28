@@ -7,11 +7,11 @@
 import { CORSI, type CorsoKind } from "./corsi";
 
 export const ACCORDO_CORSO = "(Accordo “Stato-Regioni” del 17/04/2025)";
-const TITOLO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
+export const TITOLO_CORSO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
 
 type Props = { kind: CorsoKind; titolo?: string; sottotitolo?: string; accordo?: string; className?: string };
 
-export function TitoloCorso({ kind, titolo = TITOLO, sottotitolo = CORSI[kind].sottotitolo, accordo = ACCORDO_CORSO, className = "" }: Props) {
+export function TitoloCorso({ kind, titolo = TITOLO_CORSO, sottotitolo = CORSI[kind].sottotitolo, accordo = ACCORDO_CORSO, className = "" }: Props) {
   return (
     <div className={`text-center leading-snug ${className}`}>
       <p className="text-[12px] font-bold text-red-600">{titolo}</p>

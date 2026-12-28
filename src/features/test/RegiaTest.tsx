@@ -148,6 +148,23 @@ export function RegiaTest({ code }: { code: string }) {
     );
     stampaConNome(`${s.code}_test_bianco`);
   };
+  const scaricaBianco = async () => {
+    try {
+      // Caricato solo quando serve: la Regia resta leggera.
+      const { scaricaPdfBianco } = await import("./pdf-bianco");
+      await scaricaPdfBianco(
+        {
+          kind,
+          info,
+          domande: bianche.data?.domande ?? [],
+          versione: bianche.data?.versione ?? null,
+        },
+        `${s.code}_test_bianco`,
+      );
+    } catch {
+      toast.error("PDF non creato: riprova");
+    }
+  };
   const qr = () => {
     if (!apriSuSecondoSchermo(`/test-qr/${s.code}`, `safeboard-test-qr-${s.code}`))
       toast.error("Consenti i popup per questo sito.");
@@ -321,6 +338,13 @@ export function RegiaTest({ code }: { code: string }) {
                 onClick={stampaBianca}
               >
                 Stampa test in bianco
+              </Button>
+              <Button
+                variant="outline"
+                disabled={!bianche.data?.domande.length}
+                onClick={() => void scaricaBianco()}
+              >
+                Scarica PDF in bianco
               </Button>
               <Button
                 variant="outline"
