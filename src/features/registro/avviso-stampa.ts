@@ -1,7 +1,7 @@
 /**
  * File:        avviso-stampa.ts
  * Percorso:    src/features/registro/avviso-stampa.ts
- * Ultima mod.: 26/12/2026
+ * Ultima mod.: 29/12/2026
  * Scopo:       Test nell'ultima ora del corso e avviso di conferma prima della stampa.
  */
 import type { Argomento, Blocco } from "./corsi";
@@ -11,7 +11,7 @@ export const conTestFinale = (blocchi: readonly Blocco[]): Blocco[] =>
   blocchi.map((b, i) => ({ ...b, test: i === blocchi.length - 1 }));
 
 /** Riepilogo da controllare: con Annulla la stampa non parte. */
-export function confermaStampa(registro?: { argomenti: readonly Argomento[]; blocchi: readonly Blocco[] }): boolean {
+export function confermaStampa(registro?: { argomenti: readonly Argomento[]; blocchi: readonly Blocco[] }, avvisi: readonly string[] = []): boolean {
   const righe = ["Controlla prima di stampare:"];
   if (registro) {
     const trattati = registro.argomenti.filter((a) => a.trattato).length;
@@ -20,6 +20,7 @@ export function confermaStampa(registro?: { argomenti: readonly Argomento[]; blo
     if (senzaData) righe.push(`• ATTENZIONE: ${senzaData} ore senza data o orario`);
     righe.push("• TEST spuntato nell’ultima ora dell’ultima giornata");
   }
+  righe.push(...avvisi.map((a) => `• ATTENZIONE: ${a}`));
   righe.push("• Luogo, date e numeri del verbale", "", "Vuoi procedere con la stampa?");
   return window.confirm(righe.join("\n"));
 }

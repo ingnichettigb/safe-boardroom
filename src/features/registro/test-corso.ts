@@ -1,18 +1,19 @@
 /* ==========================================================================
  * Titolo:         test-corso.ts
- * Revisione:      01
- * Data revisione: 27/12/2026
+ * Revisione:      02
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/test-corso.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Test di tutte le sedute per il PDF del Registro (solo calcoli).
- * Modifiche:      Prima emissione.
+ * Modifiche:      Restituisce anche la consegna migliore di ogni persona, per il superamento.
  * ========================================================================== */
 import { chiaveNome } from "@/features/alunni/anagrafica";
 import type { Scheda } from "@/features/test/db";
+import type { PersonaTest } from "./superamento";
 
 export type Posto = { session_id: string; participant_token: string; student_name: string };
 export type Identita = { session_id: string; participant_token: string; fiscal_code: string };
-export type TestCorso = { schede: Scheda[]; mancanti: string[] };
+export type TestCorso = { schede: Scheda[]; mancanti: string[]; persone: PersonaTest[] };
 
 type Persona = {
   cf: string | undefined;
@@ -76,6 +77,12 @@ export function testDelCorso(
   for (const p of presenti) if (!consegnati.has(telefono(p))) registra(p);
 
   return {
+    persone: persone
+      .filter((p) => p.schede.length)
+      .map((p) => {
+        const s = [...p.schede].sort(migliore)[0]!;
+        return { cf: p.cf, nomi: [...p.nomi], score: s.score, domande: s.correct.length };
+      }),
     schede: persone
       .flatMap((p) => [...p.schede].sort(migliore).slice(0, 1))
       .sort((a, b) => alfabetico(a.student_name, b.student_name)),

@@ -1,11 +1,11 @@
 /* ==========================================================================
  * Titolo:         test-pagine.tsx
- * Revisione:      01
- * Data revisione: 27/12/2026
+ * Revisione:      02
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/test-pagine.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagine del test da accodare al Registro (riepilogo e schede).
- * Modifiche:      Prima emissione.
+ * Modifiche:      Espone le consegne per persona (superamento del test).
  * ========================================================================== */
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -112,6 +112,8 @@ export function useTestCorso(
     pagine,
     disponibile,
     nota,
+    /** Consegne per persona; assenti finché i test non sono letti. */
+    persone: dati?.persone,
     /** Vero finché una spunta è attiva ma i dati non ci sono: la stampa va fermata. */
     inAttesa: (scelta.riepilogo || scelta.schede) && !dati,
   };

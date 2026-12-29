@@ -1,7 +1,7 @@
 /**
  * File:        registro.ts
  * Percorso:    src/features/registro/registro.ts
- * Ultima mod.: 23/12/2026
+ * Ultima mod.: 29/12/2026
  * Scopo:       Funzioni pure del modulo Registro (ordinamento alfabetico, data sessione, stili di stampa).
  */
 import type { Occupant } from "@/features/presenze/aula";
@@ -36,9 +36,9 @@ export const REGISTRO_PRINT_A4_CSS =
   "@media print { @page { size: A4 portrait; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } }";
 
 /**
- * Numero progressivo in basso a destra; la copertina si conta ma non lo mostra.
- * Il numero sta in un margine di 9 mm: le pagine si riducono del 3% per lasciargli posto.
- * Il browser lo stampa solo con "Margini: Predefiniti".
+ * Aggiunta a ogni stampa del fascicolo: niente numero di pagina, sfondi sempre stampati e
+ * pagine ridotte quanto basta (297 mm × 0,96 = 285,1 mm, sotto i 288 disponibili) per non
+ * produrre fogli bianchi.
  */
 export const NUMERI_PAGINA_CSS =
-  '@media print { html, body, main { background: #fff !important; } @page { size: A4 portrait; margin: 0 0 9mm 0; @bottom-right { content: counter(page); font: 10px sans-serif; color: #000; padding-right: 10mm; } } @page :first { @bottom-right { content: ""; } } .registro-wrap { margin: 0 auto; } .registro-pagina, .pagina-libera { zoom: 0.97; } }';
+  '@media print { html, body, main { background: #fff !important; } main, main * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } @page { size: A4 portrait; margin: 0 0 9mm 0; } .registro-wrap { margin: 0 auto; } .registro-pagina, .pagina-libera { zoom: 0.96; } }';

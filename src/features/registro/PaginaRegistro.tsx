@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         PaginaRegistro.tsx
  * Revisione:      03
- * Data revisione: 24/12/2026
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/PaginaRegistro.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Evidenzia le righe degli omonimi da risolvere.
+ *                 29/12/2026: nota sui presenti e titolo della classe su due righe.
  * ========================================================================== */
 import {
   Tooltip,
@@ -71,12 +72,14 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta, evidenzia }: 
           <div className="grid h-[9mm] items-center" style={colonne(blocchi.length)}>
             <span className="text-center">n°</span>
             <span className="flex items-center gap-1 border-l border-cornice px-1 font-bold">
-              <Campo
-                label="Classe nell'intestazione"
-                value={dati.classe}
-                onChange={(v) => set({ classe: v })}
-                className="w-[39mm] shrink-0 font-bold"
-              />{" "}
+              <span className="w-[39mm] shrink-0">
+                <Testo
+                  label="Classe nell'intestazione"
+                  value={dati.classe}
+                  onChange={(v) => set({ classe: v })}
+                  className="text-[11px] font-bold leading-tight"
+                />
+              </span>{" "}
               <span className="whitespace-nowrap">cognome e nome</span>
             </span>
             {blocchi.map((b, k) => (
@@ -238,7 +241,7 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                 checked={dati.esito === "tutti"}
                 onChange={(v) => set({ esito: v ? "tutti" : "" })}
               >
-                {chi === "alunni" ? "Tutti gli alunni" : "Tutti i partecipanti"} hanno superato il test e frequentato le ore minime richieste
+                {chi === "alunni" ? "Tutti gli alunni presenti" : "Tutti i partecipanti presenti"} hanno superato il test e frequentato le ore minime richieste
               </Spunta>
             </div>
             <div className="border-b border-cornice px-1 py-0.5">
@@ -250,13 +253,12 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                 richiesta:
               </Spunta>
             </div>
-            <div className="h-[9mm] border-b border-cornice">
+            <div className="min-h-[9mm] border-b border-cornice">
               <Testo
-                fisso
                 label="Alunni non idonei"
                 value={dati.esitoNomi}
                 onChange={(v) => set({ esitoNomi: v })}
-                className="h-full !border-0"
+                className="!border-0 text-[10px] leading-tight"
               />
             </div>
             <p className="px-1 py-0.5">

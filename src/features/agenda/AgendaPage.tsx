@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         AgendaPage.tsx
  * Revisione:      05
- * Data revisione: 26/12/2026
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/agenda/AgendaPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Agenda (fase 2): elenco degli incontri con avvisi e azioni.
@@ -9,6 +9,7 @@
  *                 03: «Invita il corso» per email.
  *                 04: inviti da aggiornare o annullare.
  *                 05: calendario a tutta larghezza; stampa del mese in StampaMese.tsx.
+ *                 29/12/2026: pulsante «Cambia data svolta».
  * ========================================================================== */
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -361,6 +362,11 @@ function Scheda({
       {i.stato !== "cestino" && (
         <div className="mt-3 flex flex-wrap gap-2">
           {perDate && <DatePreviste s={perDate} />}
+          {i.gruppo === "svolti" && s && (
+            <Button variant="outline" size="sm" onClick={onSvolto}>
+              <Check className="h-4 w-4" /> Cambia data svolta
+            </Button>
+          )}
           {i.gruppo !== "svolti" && (s || i.prima) && (
             <Button variant="outline" size="sm" onClick={onSvolto}>
               <Check className="h-4 w-4" /> Segna svolto

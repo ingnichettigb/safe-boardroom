@@ -1,13 +1,15 @@
 /* ==========================================================================
  * Titolo:         dati.ts
  * Revisione:      03
- * Data revisione: 28/12/2026
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/attestati/dati.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Regole pure degli attestati: idoneità, ore, progressivo, testi e nomi file.
  * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 Ruolo dalla qualifica in anagrafica; sesso ricavato dal codice fiscale.
+ *                 29/12/2026: test sotto il 70% escluso salvo promozione.
  * ========================================================================== */
+import { superaTest } from "@/features/registro/superamento";
 import { chiaveClasse } from "@/features/alunni/anagrafica";
 import { isPersonale, normalizzaClasse } from "@/features/alunni/qualifiche/qualifiche";
 import { campiMancanti, schedeDiRiga, type SchedaAnagrafica } from "@/features/registro/controllo";
@@ -174,6 +176,7 @@ export function voci(p: {
   anagrafica: readonly SchedaAttestato[];
   classeCorso: string;
   consegne: readonly Consegna[];
+  recupero?: Record<string, "promosso" | "bocciato"> | undefined;
 }): Voce[] {
   const perCf = consegnePerCf(p.consegne);
   const omonimi = new Set(p.omonimi.flatMap((o) => o.posti));
@@ -194,6 +197,11 @@ export function voci(p: {
     else if (e.esito === "presente" && e.frequentate === 0)
       motivi.push("Nessuna presenza registrata");
     if (!consegna) motivi.push("Test non consegnato");
+    // Basta una consegna sopra soglia, come nel fascicolo.
+    const superato = p.consegne.some((c) => cfPulito(c.cf) === cfPulito(cf) && superaTest(c.score, c.domande));
+    const recupero = p.recupero?.[r.key];
+    if (consegna && !superato && recupero !== "promosso")
+      motivi.push(recupero === "bocciato" ? "Bocciato dopo interrogazione" : "Test sotto il 70%: da interrogare");
     if (!scheda) motivi.push("Dati anagrafici incompleti: non in anagrafica");
     else if (campiMancanti(scheda).length)
       motivi.push(`Dati anagrafici incompleti: ${campiMancanti(scheda).join(", ")}`);
@@ -212,7 +220,7 @@ export function voci(p: {
       idoneo: motivi.length === 0,
       daDefinire: definire.length > 0,
       motivi,
-      avvisi: basso ? [`Punteggio basso: ${consegna.score}/${consegna.domande}`] : [],
+      avvisi: basso && recupero === "promosso" ? [`Promosso dopo interrogazione: ${consegna.score}/${consegna.domande}`] : [],
     };
   });
 }

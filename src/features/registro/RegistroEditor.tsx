@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      12
- * Data revisione: 27/12/2026
+ * Revisione:      13
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Registro: anteprima modificabile e stampa.
@@ -11,7 +11,9 @@
  *                 10: anche il gradimento si sceglie con due spunte.
  *                 11: numero di pagina in basso a destra.
  *                 12: sezioni 7 e 8 per gli allegati, nell'ordine dell'indice.
+ *                 13: nota e Verbali secondo il test (70%), recupero, data del corso.
  * ========================================================================== */
+import { riepilogoTest } from "./superamento";
 import { conAllegati } from "./allegati";
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
 import { useEffect, useRef, useState } from "react";
@@ -53,6 +55,7 @@ export type DatiAula = {
   title: string | null;
   classeCorso?: string | undefined;
   createdAt: string;
+  dataCorso?: string;
   hidden: readonly string[];
   people: readonly Occupant[];
 };
@@ -87,10 +90,10 @@ export function RegistroEditor({
 }) {
   const [sceltaGradimento, setSceltaGradimento] = useState<SceltaStampa>({ sintesi: false, schede: false });
   const ultima = aule.at(-1);
-  const gradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, kind: iniziale.kind, data: ultima ? sessionDateLabel(ultima.createdAt) : "" }, sceltaGradimento);
+  const gradimento = usePagineGradimento(gradimentoId, { code: ultima?.code ?? "", classe: ultima?.classeCorso, kind: iniziale.kind, data: ultima ? (ultima.dataCorso || sessionDateLabel(ultima.createdAt)) : "" }, sceltaGradimento);
   const [dati, setDati] = useState<DatiRegistro>(iniziale);
   const [sceltaTest, setSceltaTest] = useState<SceltaTest>({ riepilogo: false, schede: false });
-  const test = useTestCorso(sedute, aule.map((a) => ({ code: a.code, classe: a.classeCorso, data: sessionDateLabel(a.createdAt) })), iniziale.kind, sceltaTest);
+  const test = useTestCorso(sedute, aule.map((a) => ({ code: a.code, classe: a.classeCorso, data: a.dataCorso || sessionDateLabel(a.createdAt) })), iniziale.kind, sceltaTest);
   const [zoom, setZoom] = useState<number>(0.75);
   const def = CORSI[dati.kind];
   const [pending, setPending] = useState(0);
@@ -149,9 +152,13 @@ export function RegistroEditor({
   const calc = registro.calcola(riserva, anagrafica, classeCorso);
   const omonimi = calc.omonimiAperti;
   const evidenziate = new Set(omonimi.flatMap((o) => o.posti));
+  const prove = test.persone ? riepilogoTest(calc.righe, calc.esiti, test.persone, registro.s.recupero) : undefined;
   // Righe, asterischi e assenti vengono sempre dalle spunte; il resto è quello scritto qui.
   const vista: DatiRegistro = {
     ...dati,
+    // La nota segue il Registro e i test.
+    esito: !prove ? "" : prove.nonInRegola.length ? "alcuni" : "tutti",
+    esitoNomi: prove?.nonInRegola.join("; ") ?? "",
     blocchi: conTestFinale(dati.blocchi),
     righe: calc.righe.slice(0, MAX_ALUNNI).map((r, i) => ({ nome: r.nome, classe: r.classe && r.classe !== dati.classe ? r.classe : null, asterisco: calc.esiti[i]!.asterisco })),
     assenti: calc.assenti.map((a) => a.join("\n")),
@@ -220,11 +227,15 @@ export function RegistroEditor({
 
   const [modificheVerbali, setModificheVerbali] = useState<Partial<DatiVerbali>>({});
   // I numeri seguono le spunte; ciò che scrivi a mano prevale.
-  const datiVerbali = verbali ? { ...verbali, ...conteggiVerbali(calc.esiti), ...modificheVerbali } : null;
+  const datiVerbali = verbali ? { ...verbali, ...conteggiVerbali(calc.esiti), ...(prove ? { superati: String(prove.superati) } : {}), ...modificheVerbali } : null;
   const daDecidere = verbali ? calc.esiti.filter((e) => e.esito === "da_decidere").length : 0;
   const bloccoStampa = omonimi.length > 0 || daDecidere > 0;
   const creaPdf = () => {
-    if (!confermaStampa(vista)) return;
+    const avvisi = [
+      ...(prove?.mancanti.length ? [`test non registrato: ${prove.mancanti.join("; ")}`] : []),
+      ...(prove?.daInterrogare.length ? [`da interrogare: ${prove.daInterrogare.join("; ")}`] : []),
+    ];
+    if (!confermaStampa(vista, avvisi)) return;
     const prima = document.title;
     // Il prefisso dell'anno è lo stesso del codice sessione.
     const anno = /^\d{2}-\d{2}_/.exec(ultima?.code ?? "")?.[0] ?? "";
@@ -270,6 +281,7 @@ export function RegistroEditor({
           title={aula.title}
           classeCorso={aula.classeCorso}
           createdAt={aula.createdAt}
+          dataCorso={aula.dataCorso}
           hidden={aula.hidden}
           people={aula.people}
           withNotes={false}
@@ -299,7 +311,7 @@ export function RegistroEditor({
           </p>
           <p className="text-xs text-muted-foreground">
             Clicca sui testi per modificarli. Per il PDF: “Salva come PDF”, carta A4, verticale,
-            margini predefiniti (per i numeri di pagina), grafica di sfondo attiva.
+            margini predefiniti, senza intestazioni e piè di pagina.
           </p>
         </div>
         <p role="status" className="text-xs print:hidden">{pending > 0 || busy ? "Salvataggio argomenti…" : failed ? "Argomenti non salvati" : "Argomenti aggiuntivi salvati"}</p>
@@ -333,18 +345,19 @@ export function RegistroEditor({
           <Button variant="outline" disabled={blocked || !registro.pronto} onClick={() => setAttestatiAperti(true)}>
             <Award className="h-4 w-4" /> Attestati
           </Button>
-          <Button disabled={blocked || bloccoStampa || test.inAttesa || gradimento.inAttesa} onClick={creaPdf}>
+          <Button disabled={blocked || bloccoStampa || !prove || test.inAttesa || gradimento.inAttesa} onClick={creaPdf}>
             <FileDown className="h-4 w-4" /> {verbali ? "Crea PDF unico (A4)" : "Crea PDF (A4)"}
           </Button>
         </div>
       </header>
-      <FinestraAttestati aperta={attestatiAperti} onChiudi={() => setAttestatiAperti(false)} dati={vista} calc={calc} anagrafica={anagrafica} classeCorso={classeCorso} sedute={sedute}
+      <FinestraAttestati recupero={registro.s.recupero} aperta={attestatiAperti} onChiudi={() => setAttestatiAperti(false)} dati={vista} calc={calc} anagrafica={anagrafica} classeCorso={classeCorso} sedute={sedute}
         prefisso={/^\d{2}-\d{2}_/.exec(ultima?.code ?? "")?.[0] ?? ""}
         emessi={(registro.s.emessi ?? {}) as Emessi} immagini={registro.s.intestazioniEmesse ?? {}} onSalva={registro.salva} />
       <PannelloRegistro righe={calc.righe} esiti={calc.esiti} svolti={calc.svolti} s={registro.s}
         onConferma={() => void registro.salva({ confermati: (registro.s.confermati ?? 0) + 1, righe: calc.base })}
         onRevoca={() => void registro.salva({ confermati: (registro.s.confermati ?? 1) - 1 })}
-        onEsito={(esiti) => void registro.salva({ esiti })} />
+        onEsito={(esiti) => void registro.salva({ esiti })}
+        prove={prove} onRecupero={(key, r) => void registro.salva({ recupero: { ...registro.s.recupero, [key]: r } })} />
       {calc.righe.length > MAX_ALUNNI && (
         <p role="alert" className="border-b bg-warning/20 px-6 py-2 text-sm print:hidden">
           Gli alunni registrati sono {calc.righe.length}: il registro ne contiene al massimo {MAX_ALUNNI}

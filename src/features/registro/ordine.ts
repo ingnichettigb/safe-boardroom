@@ -1,10 +1,10 @@
 /* ==========================================================================
  * Titolo:         ordine.ts
- * Revisione:      05
- * Data revisione: 26/12/2026
+ * Revisione:      06
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/ordine.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Il registro salva i testi degli argomenti del corso.
+ * Modifiche:      Il registro salva anche l'esito dell'interrogazione di recupero.
  * ========================================================================== */
 /** Registro presenze: ordine delle righe, ore spuntate ed esiti. Funzioni pure. */
 import { chiaveClasse, chiaveNome } from "@/features/alunni/anagrafica";
@@ -28,6 +28,8 @@ export type Salvato = {
   /** Testi degli argomenti scritti per questo corso. */
   testiArgomenti?: Record<string, string>;
   elencoArgomenti?: number;
+  /** Chi è sotto il 70% al test: deciso dopo l'interrogazione. */
+  recupero?: Record<string, "promosso" | "bocciato">;
 };
 
 const alfabetico = (a: RigaReg, b: RigaReg) => a.nome.localeCompare(b.nome, "it", { sensitivity: "base" });

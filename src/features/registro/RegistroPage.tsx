@@ -1,14 +1,16 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
  * Revisione:      11
- * Data revisione: 26/12/2026
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
+ *                 29/12/2026: la data svolta vale in tutto il fascicolo.
  * ========================================================================== */
 import { prefissoAnno } from "@/features/alunni/anagrafica";
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
 import { useVersioni } from "@/features/scuola/db";
+import { dataIt } from "@/features/date-previste/testo/testo";
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
@@ -210,7 +212,7 @@ export function RegistroPage({ code }: { code: string }) {
           const n = nuovo.blocchi[i]!;
           // Se la ripartizione tra le sedute è cambiata, data e orario salvati non valgono più.
           const spostata = b.seduta !== undefined && b.seduta !== n.seduta;
-          return { ...b, seduta: n.seduta!, data: (!spostata && b.data) || n.data, dalle: (!spostata && b.dalle) || n.dalle, alle: (!spostata && b.alle) || n.alle };
+          return { ...b, seduta: n.seduta!, data: dataIt(collegate[n.seduta!]?.held_date) || (!spostata && b.data) || n.data, dalle: (!spostata && b.dalle) || n.dalle, alle: (!spostata && b.alle) || n.alle };
         })
       : nuovo.blocchi;
     setIniziale({ ...nuovo, ...campiRegistro(scuolaDelCorso()), blocchi, argomenti: sincronizzaArgomenti(applicaTesti(kind, nuovo.argomenti, perTutti, registro.s.testiArgomenti), blocchi) });
@@ -264,6 +266,7 @@ export function RegistroPage({ code }: { code: string }) {
     title: x.title,
     classeCorso: collegate.length > 1 ? `${classCourseLabel(x)} · Seduta ${k + 1}` : classCourseLabel(x),
     createdAt: x.created_at,
+    dataCorso: dataSedutaDocumento(x, prima.planned_dates?.[k], (presenze[k] ?? []).map((o) => o.created_at)),
     hidden: nascosti[k] ?? [],
     people: presenze[k] ?? [],
   }));

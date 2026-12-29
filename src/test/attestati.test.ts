@@ -88,10 +88,10 @@ describe("idoneità", () => {
     expect(
       elenco([presente], ["A"], { anagrafica: [scheda("A", { birth_place: null })] })[0]!.motivi,
     ).toEqual(["Dati anagrafici incompleti: Luogo di nascita"]));
-  it("punteggio basso: resta idoneo, con avviso", () => {
+  it("sotto il 70%: escluso finché non è promosso dopo interrogazione", () => {
     const v = elenco([presente], ["A"], { consegne: [consegna("A", 10)] })[0]!;
-    expect(v.idoneo).toBe(true);
-    expect(v.avvisi).toEqual(["Punteggio basso: 10/30"]);
+    expect(v.idoneo).toBe(false);
+    expect(v.motivi).toEqual(["Test sotto il 70%: da interrogare"]);
   });
   it("collega test e identità per seduta e partecipante", () => {
     const s = {

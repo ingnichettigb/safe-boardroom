@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         FinestraAttestati.tsx
  * Revisione:      04
- * Data revisione: 28/12/2026
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/attestati/FinestraAttestati.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Riepilogo degli iscritti e stampa/PDF degli attestati (singolo, un file per alunno, o PDF unico).
  * Modifiche:      28/12/2026 - Conta le stampe di ogni attestato e chiede conferma prima di ristampare.
+ *                 29/12/2026: riceve l'esito del recupero.
  * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -65,6 +66,7 @@ const STAMPA_CSS = `
 }`;
 
 export type ProprietaFinestra = {
+  recupero?: Record<string, "promosso" | "bocciato"> | undefined;
   aperta: boolean;
   onChiudi: () => void;
   dati: DatiRegistro;
@@ -103,6 +105,7 @@ export function FinestraAttestati({
   emessi,
   immagini,
   onSalva,
+  recupero,
 }: ProprietaFinestra) {
   const test = useAttestati(sedute, aperta);
   const [esclusi, setEsclusi] = useState<ReadonlySet<string>>(new Set());
@@ -117,6 +120,7 @@ export function FinestraAttestati({
     anagrafica,
     classeCorso: classeCorso || dati.classe,
     consegne: test.data?.consegne ?? [],
+    recupero,
   });
   // Chi ha già l'attestato resta stampabile anche se il registro è cambiato.
   const tutte = calcolate.map((v) =>

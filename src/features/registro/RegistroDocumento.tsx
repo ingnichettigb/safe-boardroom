@@ -1,7 +1,7 @@
 /**
  * File:        RegistroDocumento.tsx
  * Percorso:    src/features/registro/RegistroDocumento.tsx
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 29/12/2026
  * Scopo:       Documento del Registro (intestazione, mappa aula, elenco alfabetico, firma): visibile a schermo e in stampa/PDF.
  */
 import type { ComponentProps } from "react";
@@ -16,6 +16,7 @@ export function RegistroDocumento({
   title,
   classeCorso,
   createdAt,
+  dataCorso,
   hidden,
   people,
   withNotes,
@@ -27,6 +28,8 @@ export function RegistroDocumento({
   /** Classe e codice corso della sessione, es. "4C LI · 25-014". */
   classeCorso?: string | undefined;
   createdAt: string;
+  /** Data del corso: se diversa dal giorno di inserimento, gli orari di arrivo non si scrivono. */
+  dataCorso?: string | undefined;
   hidden: readonly string[];
   people: readonly Occupant[];
   withNotes: boolean;
@@ -44,7 +47,7 @@ export function RegistroDocumento({
           <h1 className="mt-1 text-2xl font-bold">{title ?? "Sessione di formazione"}</h1>
           {classeCorso && <p className="mt-1 text-sm font-semibold">{classeCorso}</p>}
           <p className="mt-1 text-sm text-gray-700">
-            Data: {sessionDateLabel(createdAt)} · Presenti: {people.length} su {visibleSeats(hidden).length} banchi attivi
+            Data: {dataCorso || sessionDateLabel(createdAt)} · Presenti: {people.length} su {visibleSeats(hidden).length} banchi attivi
           </p>
         </div>
         <div className="text-right">
@@ -66,7 +69,7 @@ export function RegistroDocumento({
                 {person ? (
                   <>
                     <span className="font-bold text-black">{person.student_name}</span>
-                    <span className="text-[9px] text-gray-600">{arrivalLabel(person.created_at, true)}</span>
+                    <span className="text-[9px] text-gray-600">{dataCorso && sessionDateLabel(person.created_at) !== dataCorso ? "" : arrivalLabel(person.created_at, true)}</span>
                     {withNotes && person.note && <span className="mt-0.5 text-[9px] italic text-gray-700">Nota: {person.note}</span>}
                   </>
                 ) : (
@@ -96,7 +99,7 @@ export function RegistroDocumento({
                 <td className="py-1 text-gray-500">{idx + 1}</td>
                 <td className="py-1 font-semibold">{p.student_name}</td>
                 <td className="py-1">{seatLabel(p.seat_id)}</td>
-                <td className="py-1">{arrivalLabel(p.created_at, false)}</td>
+                <td className="py-1">{dataCorso && sessionDateLabel(p.created_at) !== dataCorso ? "—" : arrivalLabel(p.created_at, false)}</td>
                 {withNotes && <td className="py-1 italic">{p.note || "—"}</td>}
               </tr>
             ))}
@@ -105,7 +108,7 @@ export function RegistroDocumento({
       </div>
 
       <footer className="mt-8 flex items-end justify-between border-t border-cornice pt-4 text-xs">
-        <span className="text-gray-600">Documento generato il {new Date().toLocaleString("it-IT")}</span>
+        <span />
         <div className="text-right font-medium">Firma del Docente / Formatore: _________________________________</div>
       </footer>
     </section>
