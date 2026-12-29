@@ -1,4 +1,4 @@
-/* File: src/features/test/pdf-bianco.ts | Progetto: SafeBoard | Data: 28/12/2026 (terza riga del titolo per FAI004)
+/* File: src/features/test/pdf-bianco.ts | Progetto: SafeBoard | Data: 29/12/2026 (rimosse le righe delle firme dal foglio risposta)
  * Scopo: scarica il test in bianco come PDF A4 di testo vero (modificabile, senza OCR). */
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { CORSI } from "@/features/registro/corsi";
@@ -117,13 +117,6 @@ export async function creaPdfBianco({ kind, info, domande: tutte, versione }: Da
   // Ultimo foglio: griglia delle risposte.
   nuovaPagina();
   intestazione(`Test ${NOME_CORSO[kind]} — Griglia delle risposte`);
-  scrivi(
-    "Firma partecipante ______________________     Firma del formatore ______________________",
-    M,
-    y,
-    10,
-  );
-  y -= 20;
   pag.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.7, dashArray: [4, 3] });
   y -= 22;
   const colonne = LETTERE.slice(0, Math.max(...domande.map((d) => d.opzioni.length), 0));

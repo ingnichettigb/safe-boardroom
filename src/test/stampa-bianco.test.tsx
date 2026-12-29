@@ -1,10 +1,10 @@
-/* File: src/test/stampa-bianco.test.tsx | Progetto: SafeBoard | Data: 28/12/2026 | Modifica: prime 30 domande per tutte le stampe in bianco. */
+/* File: src/test/stampa-bianco.test.tsx | Progetto: SafeBoard | Data: 29/12/2026 | Modifica: rimosse le firme dal test compilato e dal test in bianco. */
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SchedaBiancaGradimento } from "@/features/gradimento/pagine";
 import { DI_SERIE } from "@/features/gradimento/domande";
 import { TEST } from "@/features/test/index";
-import { domandePerStampa, SchedaBianca } from "@/features/test/stampa";
+import { domandePerStampa, SchedaAlunno, SchedaBianca } from "@/features/test/stampa";
 
 it.each(Object.entries(TEST))("stampa %s: solo le prime 30, senza cambiare il test originale", (_, domande) => {
   const originali = [...domande];
@@ -44,14 +44,41 @@ it("test in bianco: tutte le domande in ordine, caselle vuote, nessuna soluzione
     "Cognome e Nome",
     "Classe",
     "Data",
-    "Firma partecipante",
-    "Firma del formatore",
     "Griglia delle risposte",
     "di serie",
     `/ ${domande.length}`,
   ])
     expect(t).toContain(s);
-  expect(t).not.toMatch(/✓|✗|☑|☒|esatta/);
+  expect(t).not.toMatch(/✓|✗|☑|☒|esatta|Firma/i);
+});
+
+it("scheda test compilato: nessuna riga di firma in fondo", () => {
+  const domande = TEST.base.slice(0, 2);
+  const t = testo(
+    renderToStaticMarkup(
+      <SchedaAlunno
+        kind="base"
+        info="ABC · 3C LI"
+        domande={domande}
+        scheda={{
+          id: "1",
+          session_id: "s1",
+          participant_token: "p1",
+          kind: "base",
+          student_name: "ROSSI MARIO",
+          seat_id: "A1",
+          answers: [1, 2],
+          correct: [true, false],
+          score: 1,
+          submitted_at: "2026-12-29T10:00:00.000Z",
+          version_id: null,
+          question_ids: null,
+        }}
+      />,
+    ),
+  );
+  expect(t).toContain("ROSSI MARIO");
+  expect(t).not.toMatch(/Firma/i);
 });
 
 it("gradimento in bianco: nominativo, risposte A-D e domanda finale", () => {

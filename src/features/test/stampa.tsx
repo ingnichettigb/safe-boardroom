@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         stampa.tsx
- * Revisione:      06
- * Data revisione: 28/12/2026
+ * Revisione:      07
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/test/stampa.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Stampa A4 di riepilogo e schede.
@@ -9,8 +9,9 @@
  *                 Scheda singola riusata dal Registro; riepilogo con i non consegnati.
  *                 04: foglio risposta in bianco per la compilazione su carta.
  *                 05: se differiscono, valgono le crocette sulle domande.
+ *                 07: rimosse le righe delle firme dalla scheda alunno e dal test in bianco.
  * ========================================================================== */
-/** Stampa A4: riepilogo della classe e scheda firmabile di ogni alunno. */
+/** Stampa A4: riepilogo della classe e scheda di ogni alunno. */
 import { TitoloCorso } from "@/features/registro/TitoloCorso";
 import { useQuery } from "@tanstack/react-query";
 import type { Scheda } from "./db";
@@ -117,9 +118,6 @@ export function SchedaAlunno({
           </p>
         </div>
       ))}
-      <p className="mt-8 break-inside-avoid">
-        Firma dell’alunno ______________________ Firma del formatore ______________________
-      </p>
     </section>
   );
 }
@@ -212,10 +210,7 @@ export function SchedaBianca({
         <h1 className="text-lg font-bold">Test {NOME_CORSO[kind]} — Griglia delle risposte</h1>
         <p>{modulo}</p>
         {campiPersona}
-        <p className="mt-6 text-[12px]">
-          Firma partecipante ______________________ Firma del formatore ______________________
-        </p>
-        {/* La fascia con nome e firme si può tagliare prima di far leggere le risposte. */}
+        {/* La fascia con il nome si può tagliare prima di far leggere le risposte. */}
         <div className="my-4 border-t border-dashed border-black" />
         <p className="mb-3">{modulo} · una sola crocetta per domanda</p>
         <div className="grid grid-cols-2 items-start gap-10">
