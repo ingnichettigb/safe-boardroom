@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         RegiaPresenze.tsx
- * Revisione:      04
- * Data revisione: 27/12/2026
+ * Revisione:      05
+ * Data revisione: 29/12/2026
  * Percorso:       src/features/presenze/RegiaPresenze.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Scelta degli omonimi e correzioni del nome in Regia.
  *                 03: Chiamata classica; note con ora; aggiornato l'avviso su test e gradimento.
  *                 04: note di comportamento al banco o alla persona, separate dalla nota per il registro.
+ *                 05: «Previsto» in viola; chiarito quali alunni si possono trascinare.
  * ========================================================================== */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -205,7 +206,7 @@ export function RegiaPresenze({ code }: { code: string }) {
             ? <>Tocca l'<b className="text-foreground">occhio</b> per nascondere i banchi che in aula non ci sono: gli alunni vedranno solo quelli rimasti. Poi premi <b className="text-foreground">Pubblica</b>.</>
             : movingPerson
               ? <span className="font-semibold text-primary">Scegli il banco dove spostare {movingPerson.student_name}. <button type="button" className="underline" onClick={() => setMoving(null)}>Annulla</button></span>
-              : <>Clicca un <b className="text-foreground">banco vuoto</b> per aggiungere un alunno; clicca un alunno per scrivere una <b className="text-foreground">nota</b>; <b className="text-foreground">trascinalo</b> su un altro banco per spostarlo (su un banco occupato i due si scambiano). Nomi e note li vedi solo tu.</>}
+              : <>Clicca un <b className="text-foreground">banco vuoto</b> per aggiungere un alunno, oppure clicca un alunno per aprire la sua scheda. Puoi <b className="text-foreground">trascinare</b> solo gli alunni già registrati (presenti, assenti o in attesa), non quelli <b className="text-foreground">previsti</b> (viola con la scritta "Previsto"): per spostarne uno, segnalo prima presente con il triangolo verde. Nomi e note li vedi solo tu.</>}
         </p>
         {piano.errore && <p role="alert" className="mb-4 text-sm font-semibold text-warning">Elenco dei partecipanti non caricato: la mappa mostra solo i presenti.</p>}
         {piano.doppioni.size > 0 && <p role="alert" className="mb-4 text-sm font-semibold text-warning">Lo stesso iscritto risulta registrato due volte. Libera il banco aggiunto a mano (di solito quello con l'arrivo precedente) e tieni quello fatto col telefono.</p>}
@@ -220,7 +221,7 @@ export function RegiaPresenze({ code }: { code: string }) {
                 className={`flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-md border-2 p-1 text-xs ${isHidden ? "border-dashed border-border text-muted-foreground opacity-50" : "border-foreground/60 bg-card"}`}>
                 {isHidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 {person && <span className="line-clamp-2 break-words font-semibold">{person.student_name}</span>}
-                {previsto && <span className="line-clamp-2 break-words rounded bg-sky-200 px-1 font-semibold uppercase text-sky-950">{previsto.last_name} {previsto.first_name}</span>}
+                {previsto && <span className="line-clamp-2 break-words rounded bg-violet-200 px-1 font-semibold uppercase text-violet-950">{previsto.last_name} {previsto.first_name}</span>}
               </button>
             );
           if (isHidden) return <div className="min-h-20" />;
@@ -275,7 +276,7 @@ export function RegiaPresenze({ code }: { code: string }) {
                 <li key={p.fiscal_code}>
                   <button type="button" title={p.absent ? "Annulla assenza" : "Segna assente"}
                     onClick={async () => { await salvaAssenza(s.id, p.fiscal_code, !p.absent); await qc.invalidateQueries({ queryKey: ["partecipanti", s.id] }); }}
-                    className={`rounded-md border-2 px-2 py-1 text-xs font-semibold uppercase ${chiuso || p.absent ? "border-red-600 bg-red-200 text-red-950" : "border-sky-500 bg-sky-200 text-sky-950"}`}>
+                    className={`rounded-md border-2 px-2 py-1 text-xs font-semibold uppercase ${chiuso || p.absent ? "border-red-600 bg-red-200 text-red-950" : "border-dashed border-violet-500 bg-violet-200 text-violet-950"}`}>
                     {p.last_name} {p.first_name}{chiuso || p.absent ? " (assente)" : ""}
                   </button>
                 </li>

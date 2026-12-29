@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         BancoPrevisto.tsx
- * Revisione:      03
+ * Revisione:      04
  * Data revisione: 29/12/2026
  * Percorso:       src/features/presenze/predisposizione/BancoPrevisto.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Presenze: triangolini, tutti presenti/assenti/in attesa, cambio banco da QR.
  *                 02: aggiornato l'avviso su test e gradimento.
  *                 03: aggiunto «Togli dal corso» con conferma in due clic.
+ *                 04: banco «Previsto» in viola tratteggiato, distinto da «In attesa».
  * ========================================================================== */
 import { useState, type HTMLAttributes } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,7 @@ import type { Previsto } from "./calcolo";
 
 type Props = { persona: Previsto; banco: string; sessionId: string; dropProps: HTMLAttributes<HTMLDivElement>; ring: string; onSposta: (() => void) | undefined; onAltro: () => void; onChanged: () => void; chiuso: boolean };
 
-/** Banco azzurro di un iscritto non ancora arrivato. Lo vede solo il formatore. */
+/** Banco viola di un iscritto non ancora arrivato. Lo vede solo il formatore. */
 export function BancoPrevisto({ persona, banco, sessionId, dropProps, ring, onSposta, onAltro, onChanged, chiuso }: Props) {
   const qc = useQueryClient();
   const assente = chiuso || !!persona.absent;
@@ -69,7 +70,7 @@ export function BancoPrevisto({ persona, banco, sessionId, dropProps, ring, onSp
     <div {...dropProps} className={`min-h-20 w-full rounded-md ${ring}`}>
       <Triangoli nome={nome} onPresente={() => { if (!busy) void presenteDaPrevisto(sessionId, banco, persona).then(onChanged); }} onAssente={() => { if (!persona.absent) void cambiaAssenza(); }}>
       <button type="button" aria-label={`${onSposta ? "Sposta qui" : stato}: ${nome}, ${seatLabel(banco)}`} onClick={onSposta ?? (() => { setConfermaTogli(false); setAperto(true); })}
-        className={`flex h-full min-h-20 w-full flex-col rounded-md border-2 p-1.5 pt-4 text-left ${assente ? "border-red-600 bg-red-200 text-red-950" : "border-sky-500 bg-sky-200 text-sky-950"}`}>
+        className={`flex h-full min-h-20 w-full flex-col rounded-md border-2 p-1.5 pt-4 text-left ${assente ? "border-red-600 bg-red-200 text-red-950" : "border-dashed border-violet-500 bg-violet-200 text-violet-950"}`}>
         <span className="line-clamp-2 break-words text-xs font-semibold uppercase leading-tight sm:text-sm">{nome}</span>
         <span className="text-[11px] leading-tight">{persona.class_name}</span>
         <span className="mt-0.5 text-[11px] font-bold leading-tight">{onSposta ? "Sposta qui" : stato}</span>
