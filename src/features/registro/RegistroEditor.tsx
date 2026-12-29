@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      13
+ * Revisione:      14
  * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -12,6 +12,7 @@
  *                 11: numero di pagina in basso a destra.
  *                 12: sezioni 7 e 8 per gli allegati, nell'ordine dell'indice.
  *                 13: nota e Verbali secondo il test (70%), recupero, data del corso.
+ *                 14: la mappa aula riceve le righe del Registro per i numeri di posizione.
  * ========================================================================== */
 import { riepilogoTest } from "./superamento";
 import { conAllegati } from "./allegati";
@@ -284,6 +285,7 @@ export function RegistroEditor({
           dataCorso={aula.dataCorso}
           hidden={aula.hidden}
           people={aula.people}
+          righe={calc.righe}
           withNotes={false}
         />
       ),

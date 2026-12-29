@@ -1,8 +1,9 @@
 /**
  * File: registro.test.ts
  * Percorso: src/test/registro.test.ts
- * Ultima mod.: 25/12/2026
+ * Ultima mod.: 29/12/2026
  * Scopo: regole del Registro e numerazione delle aggiunte.
+ * Modifica: 29/12/2026: posizione del Registro nella mappa aula.
  */
 
 import { describe, expect, it } from "vitest";
@@ -12,6 +13,7 @@ import type { Occupant } from "@/features/presenze/aula";
 import {
   REGISTRO_PRINT_A4_CSS,
   codiceRegistro,
+  posizioniRegistro,
   sessionDateLabel,
   sortOccupantsByName,
 } from "@/features/registro/registro";
@@ -127,5 +129,25 @@ describe("orari ufficiali", () => {
     const d = statoIniziale({ kind: "specifico", classe: "4C", codice: "X", data: "", nomi: [], orariSedute: ["08:00-12:00", "14:00-18:00"] });
     expect(d.blocchi[3]).toMatchObject({ dalle: "11:00", alle: "12:00" });
     expect(d.blocchi[4]).toMatchObject({ dalle: "14:00", alle: "15:00" });
+  });
+});
+
+describe("posizioniRegistro", () => {
+  it("numera i presenti come nel Registro e lascia la riga vuota per gli assenti", () => {
+    const righe = [{ nome: "AMIGHINI MARTA" }, { nome: "BIANCHI LUCA" }, { nome: "CASANA ELEONORA" }];
+    const { numeri, tabella } = posizioniRegistro(righe, [occ("c", "Casana  Eleonora"), occ("a", "AMIGHINI MARTA")]);
+    expect(numeri.get("a")).toBe(1);
+    expect(numeri.get("c")).toBe(3);
+    expect(tabella.map((r) => [r.n, r.p?.id ?? null])).toEqual([[1, "a"], [2, null], [3, "c"]]);
+  });
+
+  it("riconosce il nome usato prima della correzione e mette in coda chi non è nel Registro", () => {
+    const { numeri, tabella } = posizioniRegistro(
+      [{ nome: "ROSSI MARIO", alias: "ROSI MARIO" }],
+      [occ("x", "ZETA ANNA"), occ("r", "ROSI MARIO")],
+    );
+    expect(numeri.get("r")).toBe(1);
+    expect(numeri.has("x")).toBe(false);
+    expect(tabella.map((r) => [r.n, r.p?.id ?? null])).toEqual([[1, "r"], [null, "x"]]);
   });
 });

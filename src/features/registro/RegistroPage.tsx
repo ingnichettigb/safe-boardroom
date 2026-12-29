@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      11
+ * Revisione:      12
  * Data revisione: 29/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
  *                 29/12/2026: la data svolta vale in tutto il fascicolo.
+ *                 12: la Mappa aula riceve le righe del Registro per i numeri di posizione.
  * ========================================================================== */
 import { prefissoAnno } from "@/features/alunni/anagrafica";
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
@@ -276,7 +277,7 @@ export function RegistroPage({ code }: { code: string }) {
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
-    return <RegistroAula s={s} hidden={hidden} people={people} onIndietro={() => setVista("scelta")} />;
+    return <RegistroAula s={s} hidden={hidden} people={people} righe={registro.calcola(riserva, anagrafica, classeCorso || (s.class_name ?? "")).righe} onIndietro={() => setVista("scelta")} />;
 
   return (
     <main className="min-h-screen bg-background">

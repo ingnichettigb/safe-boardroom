@@ -2,14 +2,15 @@
  * File:        RegistroDocumento.tsx
  * Percorso:    src/features/registro/RegistroDocumento.tsx
  * Ultima mod.: 29/12/2026
- * Scopo:       Documento del Registro (intestazione, mappa aula, elenco alfabetico, firma): visibile a schermo e in stampa/PDF.
+ * Scopo:       Documento del Registro (intestazione, mappa aula, elenco dei presenti, firma): visibile a schermo e in stampa/PDF.
+ * Modifica:    29/12/2026: numero di posizione del Registro nei banchi; elenco in ordine di Registro con riga vuota per gli assenti.
  */
 import type { ComponentProps } from "react";
 import { TitoloCorso } from "./TitoloCorso";
 import { Logo } from "@/components/Logo";
 import { AulaMap } from "@/features/presenze/AulaMap";
 import { arrivalLabel, seatLabel, visibleSeats, type Occupant } from "@/features/presenze/aula";
-import { sessionDateLabel, sortOccupantsByName } from "./registro";
+import { posizioniRegistro, sessionDateLabel, sortOccupantsByName, type RigaPosizione } from "./registro";
 
 export function RegistroDocumento({
   code,
@@ -22,6 +23,7 @@ export function RegistroDocumento({
   withNotes,
   a4 = false,
   corso,
+  righe,
 }: {
   code: string;
   title: string | null;
@@ -36,8 +38,14 @@ export function RegistroDocumento({
   /** Dentro il registro: pagine A4 verticali, senza larghezza massima. */
   a4?: boolean;
   corso?: ComponentProps<typeof TitoloCorso> | undefined;
+  /** Righe del Registro nel loro ordine: danno il numero davanti ai nomi e l'ordine dell'elenco. */
+  righe?: readonly RigaPosizione[] | undefined;
 }) {
   const bySeat = new Map(people.map((o) => [o.seat_id, o]));
+  const conRegistro = !!righe?.length;
+  const { numeri, tabella } = conRegistro
+    ? posizioniRegistro(righe, people)
+    : { numeri: new Map<string, number>(), tabella: sortOccupantsByName(people).map((p, i) => ({ n: i + 1 as number | null, p: p as Occupant | null })) };
   return (
     <section className={a4 ? "bg-white p-[10mm] text-black" : "mx-auto max-w-6xl bg-white p-6 text-black"}>
       {corso && <TitoloCorso {...corso} className="mb-4" />}
@@ -68,7 +76,7 @@ export function RegistroDocumento({
                 <span className="text-[9px] text-gray-500">{seatLabel(seat)}</span>
                 {person ? (
                   <>
-                    <span className="font-bold text-black">{person.student_name}</span>
+                    <span className="font-bold text-black">{numeri.has(person.id) ? `${numeri.get(person.id)}. ` : ""}{person.student_name}</span>
                     <span className="text-[9px] text-gray-600">{dataCorso && sessionDateLabel(person.created_at) !== dataCorso ? "" : arrivalLabel(person.created_at, true)}</span>
                     {withNotes && person.note && <span className="mt-0.5 text-[9px] italic text-gray-700">Nota: {person.note}</span>}
                   </>
@@ -82,7 +90,7 @@ export function RegistroDocumento({
       </div>
 
       <div className="mb-6 break-inside-avoid">
-        <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-800">Elenco Alfabetico Studenti</h2>
+        <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-800">{conRegistro ? "Elenco Studenti in ordine di Registro" : "Elenco Alfabetico Studenti"}</h2>
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b-2 border-cornice font-semibold">
@@ -94,13 +102,14 @@ export function RegistroDocumento({
             </tr>
           </thead>
           <tbody>
-            {sortOccupantsByName(people).map((p, idx) => (
-              <tr key={p.id} className="border-b border-cornice">
-                <td className="py-1 text-gray-500">{idx + 1}</td>
-                <td className="py-1 font-semibold">{p.student_name}</td>
-                <td className="py-1">{seatLabel(p.seat_id)}</td>
-                <td className="py-1">{dataCorso && sessionDateLabel(p.created_at) !== dataCorso ? "—" : arrivalLabel(p.created_at, false)}</td>
-                {withNotes && <td className="py-1 italic">{p.note || "—"}</td>}
+            {tabella.map(({ n, p }, idx) => (
+              // Assente: resta il numero del Registro, il resto della riga è bianco.
+              <tr key={p?.id ?? `vuota-${idx}`} className="border-b border-cornice">
+                <td className="py-1 text-gray-500">{n ?? ""}</td>
+                <td className="py-1 font-semibold">{p?.student_name ?? "\u00a0"}</td>
+                <td className="py-1">{p ? seatLabel(p.seat_id) : ""}</td>
+                <td className="py-1">{!p ? "" : dataCorso && sessionDateLabel(p.created_at) !== dataCorso ? "—" : arrivalLabel(p.created_at, false)}</td>
+                {withNotes && <td className="py-1 italic">{p ? p.note || "—" : ""}</td>}
               </tr>
             ))}
           </tbody>

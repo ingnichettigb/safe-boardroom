@@ -3,8 +3,34 @@
  * Percorso:    src/features/registro/registro.ts
  * Ultima mod.: 29/12/2026
  * Scopo:       Funzioni pure del modulo Registro (ordinamento alfabetico, data sessione, stili di stampa).
+ * Modifica:    29/12/2026: posizione del Registro per i presenti della mappa aula.
  */
+import { chiaveClasse, chiaveNome } from "@/features/alunni/anagrafica";
 import type { Occupant } from "@/features/presenze/aula";
+
+/** Riga del Registro quanto basta per ritrovare chi siede in aula. */
+export type RigaPosizione = { nome: string; alias?: string; classe?: string | null };
+
+/**
+ * Mette i presenti di una seduta nell'ordine del Registro: una voce per ogni riga, vuota (`p: null`)
+ * per chi è assente. `numeri` dà la posizione di ogni presente; chi non è nel Registro resta in coda senza numero.
+ */
+export function posizioniRegistro(righe: readonly RigaPosizione[], people: readonly Occupant[]) {
+  const liberi = [...people];
+  const numeri = new Map<string, number>();
+  const tabella: { n: number | null; p: Occupant | null }[] = righe.map((r, i) => {
+    const chiavi = [r.nome, ...(r.alias ? [r.alias] : [])].map(chiaveNome);
+    const stessi = liberi.filter((o) => chiavi.includes(chiaveNome(o.student_name)));
+    // Omonimi: prima chi ha la stessa classe della riga.
+    const p = stessi.find((o) => chiaveClasse(o.student_class ?? "") === chiaveClasse(r.classe ?? "")) ?? stessi[0] ?? null;
+    if (p) {
+      liberi.splice(liberi.indexOf(p), 1);
+      numeri.set(p.id, i + 1);
+    }
+    return { n: i + 1, p };
+  });
+  return { numeri, tabella: [...tabella, ...sortOccupantsByName(liberi).map((p) => ({ n: null, p }))] };
+}
 
 /** Ordina gli studenti alfabeticamente per cognome e nome (la tabella del registro). */
 export function sortOccupantsByName(occupants: readonly Occupant[]): Occupant[] {
