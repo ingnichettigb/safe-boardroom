@@ -1,3 +1,11 @@
+/* ==========================================================================
+ * Titolo:         email-assenti.ts
+ * Revisione:      02
+ * Data revisione: 29/12/2026
+ * Percorso:       src/lib/email-assenti.ts
+ * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
+ * Modifiche:      Aggiunta chiusura "Cordialmente," e firma "Ing. Nichetti GB" in fondo all'email.
+ * ========================================================================== */
 /** Email con gli assenti: testo proposto (il formatore lo può cambiare) e controllo dei campi. */
 import { z } from "zod";
 
@@ -34,7 +42,7 @@ export function bozzaAssenti(s: Corso, assenti: readonly Nome[], data: Date) {
     : `il ${giorno} non risultano assenti.\n\nCorso: ${corso}`;
   return {
     subject: `Assenti ${giorno} - ${corso}`.slice(0, 200),
-    text: `Gentile segreteria,\n${corpo}\n`,
+    text: `Gentile segreteria,\n${corpo}\n\nCordialmente,\nIng. Nichetti GB\n`,
   };
 }
 
