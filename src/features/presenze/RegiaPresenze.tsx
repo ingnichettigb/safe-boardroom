@@ -33,6 +33,7 @@ import { posaSulBanco } from "./appello/azioni";
 import { notaConOra } from "./appello/elenco";
 import { BancoPrevisto } from "./predisposizione/BancoPrevisto";
 import { EmailAssenti } from "./predisposizione/EmailAssenti";
+import { dataAssenze } from "./predisposizione/recupero/recupero";
 import { salvaAssenza } from "./predisposizione/assenze";
 import { bancoPerSpostamento } from "./predisposizione/calcolo";
 import { usePredisposizione } from "./predisposizione/use-predisposizione";
@@ -159,7 +160,7 @@ export function RegiaPresenze({ code }: { code: string }) {
               : <span>Presenti: {presenti} / {visibleSeats(hidden).length}</span>}
           </p>
           {unlisted.size > 0 && <p className="flex items-center gap-1 rounded-md border border-warning px-2 py-1 text-sm font-semibold text-warning"><TriangleAlert className="h-4 w-4" aria-hidden="true" /> {UNLISTED_LABEL}: {unlisted.size}</p>}
-          {piano.contatori.iscritti > 0 && <EmailAssenti sessione={s} assenti={piano.mancanti} data={new Date(people.map((o) => o.created_at).sort()[0] ?? Date.now())} />}
+          {piano.contatori.iscritti > 0 && <EmailAssenti sessione={s} assenti={piano.mancanti} data={dataAssenze(s.held_date, people.map((o) => o.created_at))} />}
           <Partecipanti sessionId={s.id} anno={s.school_year} />
           <Button variant={prep && !appello ? "default" : "outline"} aria-pressed={prep && !appello} onClick={() => { setPrepChoice(appello || !prep); setAppello(false); setMoving(null); }}>
             <Eye className="h-4 w-4" /> Preparazione Aula
