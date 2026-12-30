@@ -5,17 +5,18 @@
  * Percorso:       src/test/attestati-anteprima.test.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Verifica l'anteprima scorrevole degli attestati (pulsante
- *                 di riga, pulsante in fondo, Precedente/Successivo, stato
- *                 emesso/bozza) senza salvare né contare stampe.
+ *                 su ogni riga, pulsante in fondo, Precedente/Successivo,
+ *                 anteprima anche senza test consegnato) senza salvare né
+ *                 contare stampe.
  * ========================================================================== */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FinestraAttestati } from "@/features/attestati/FinestraAttestati";
 import type { SchedaAttestato } from "@/features/attestati/dati";
 import type { Emessi } from "@/features/attestati/emissione";
 import { statoIniziale } from "@/features/registro/corsi";
 
-const consegneMock = [
+const consegneBase = [
   {
     session_id: "s1",
     fiscal_code: "RSSMRA08A01D150A",
@@ -38,9 +39,11 @@ const consegneMock = [
   },
 ];
 
+let consegneCorrenti = consegneBase;
+
 vi.mock("@/features/attestati/use-attestati", () => ({
   useAttestati: () => ({
-    data: { consegne: consegneMock, nonCollegate: [] },
+    data: { consegne: consegneCorrenti, nonCollegate: [] },
     isError: false,
   }),
 }));
@@ -55,6 +58,9 @@ vi.mock("@/features/attestati/PaginaAttestato", () => ({
   ),
 }));
 
+beforeEach(() => {
+  consegneCorrenti = consegneBase;
+});
 afterEach(cleanup);
 
 const anagrafica: SchedaAttestato[] = [
@@ -159,12 +165,24 @@ describe("Anteprima attestato in FinestraAttestati", () => {
     expect(onSalva).not.toHaveBeenCalled();
   });
 
-  it("apre l'anteprima direttamente dal pulsante sulla riga idonea", () => {
+  it("apre l'anteprima direttamente dal pulsante sulla riga", () => {
     const { onSalva } = monta();
     fireEvent.click(screen.getByRole("button", { name: "Anteprima BIANCHI LUCA" }));
 
     expect(screen.getByText(/Anteprima attestato · BIANCHI LUCA \(2 di 2\)/)).toBeTruthy();
     expect(screen.getByText("Anteprima — non emesso")).toBeTruthy();
+    expect(onSalva).not.toHaveBeenCalled();
+  });
+
+  it("consente l'anteprima anche quando nessuno ha ancora consegnato il test", () => {
+    consegneCorrenti = [];
+    const { onSalva } = monta();
+    const pulsante = screen.getByRole("button", { name: "Anteprima attestato" });
+    expect(pulsante).toHaveProperty("disabled", false);
+
+    fireEvent.click(pulsante);
+    expect(screen.getByText(/Anteprima attestato · ROSSI MARIO \(1 di 2\)/)).toBeTruthy();
+    expect(screen.getByText("Anteprima — test non ancora consegnato")).toBeTruthy();
     expect(onSalva).not.toHaveBeenCalled();
   });
 });
