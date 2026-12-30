@@ -1,11 +1,11 @@
 /* ==========================================================================
  * Titolo:         stampa.tsx
- * Revisione:      07
- * Data revisione: 29/12/2026
+ * Revisione:      08
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/test/stampa.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Stampa A4 di riepilogo e schede.
- * Modifiche:      Test in bianco limitato alle prime 30 domande per tutti i corsi.
+ * Modifiche:      08: test in bianco con tutte le domande, senza limite e senza firme.
  *                 Scheda singola riusata dal Registro; riepilogo con i non consegnati.
  *                 04: foglio risposta in bianco per la compilazione su carta.
  *                 05: se differiscono, valgono le crocette sulle domande.
@@ -155,12 +155,12 @@ const campiPersona = (
   </p>
 );
 
-/** Solo la stampa in bianco: prime 30 domande, senza alterare l'archivio o il test digitale. */
+/** Tutte le domande in ordine, senza alterare l'archivio o il test digitale. */
 export function domandePerStampa(domande: readonly Domanda[]): Domanda[] {
-  return domande.slice(0, 30);
+  return [...domande];
 }
 
-/** Fascicolo delle prime 30 domande (ordine di archivio, nessuna soluzione) e relativa griglia. */
+/** Fascicolo di tutte le domande (ordine di archivio, nessuna soluzione) e relativa griglia. */
 export function SchedaBianca({
   kind,
   info,

@@ -1,4 +1,5 @@
-/* File: src/features/test/pdf-bianco.ts | Progetto: SafeBoard | Data: 29/12/2026 (rimosse le righe delle firme dal foglio risposta)
+/* File: pdf-bianco.ts | Percorso: src/features/test/pdf-bianco.ts | Progetto: SafeBoard | Revisione: 02 | Data revisione: 30/12/2026
+ * Modifica: PDF con tutte le domande tramite la regola condivisa, senza firme.
  * Scopo: scarica il test in bianco come PDF A4 di testo vero (modificabile, senza OCR). */
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { CORSI } from "@/features/registro/corsi";

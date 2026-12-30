@@ -1,24 +1,26 @@
-/* File: src/test/stampa-bianco.test.tsx | Progetto: SafeBoard | Data: 29/12/2026 | Modifica: rimosse le firme dal test compilato e dal test in bianco. */
+/* File: stampa-bianco.test.tsx | Percorso: src/test/stampa-bianco.test.tsx | Progetto: SafeBoard | Revisione: 02 | Data revisione: 30/12/2026 | Modifica: verifica tutte le domande senza limite e assenza delle firme. */
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { decodePDFRawStream, PDFDocument, PDFRawStream, StandardFonts } from "pdf-lib";
 import { SchedaBiancaGradimento } from "@/features/gradimento/pagine";
 import { DI_SERIE } from "@/features/gradimento/domande";
 import { TEST } from "@/features/test/index";
 import { domandePerStampa, SchedaAlunno, SchedaBianca } from "@/features/test/stampa";
+import { creaPdfBianco } from "@/features/test/pdf-bianco";
 
-it.each(Object.entries(TEST))("stampa %s: solo le prime 30, senza cambiare il test originale", (_, domande) => {
+it.each(Object.entries(TEST))("stampa %s: tutte le domande, senza cambiare il test originale", (_, domande) => {
   const originali = [...domande];
   const stampate = domandePerStampa(domande);
-  expect(stampate).toHaveLength(Math.min(30, domande.length));
-  expect(stampate).toEqual(originali.slice(0, 30));
+  expect(stampate).toHaveLength(domande.length);
+  expect(stampate).toEqual(originali);
   expect(domande).toEqual(originali);
 });
 
-it("stampa una versione personalizzata con più di 30 domande senza includere la 31", () => {
+it("stampa tutte le 40 domande di una versione personalizzata", () => {
   const domande = Array.from({ length: 40 }, (_, i) => ({ testo: `Domanda ${i + 1}`, opzioni: ["A", "B", "C"] }));
   const stampate = domandePerStampa(domande);
-  expect(stampate).toHaveLength(30);
-  expect(stampate.map((d) => d.testo)).toEqual(Array.from({ length: 30 }, (_, i) => `Domanda ${i + 1}`));
+  expect(stampate).toHaveLength(40);
+  expect(stampate.map((d) => d.testo)).toEqual(Array.from({ length: 40 }, (_, i) => `Domanda ${i + 1}`));
   expect(domande).toHaveLength(40);
 });
 
@@ -28,10 +30,27 @@ const testo = (html: string) => {
   return d.textContent ?? "";
 };
 
-it("test in bianco: tutte le domande in ordine, caselle vuote, nessuna soluzione", () => {
-  const domande = TEST.base;
+it("PDF in bianco: include la domanda 35 e la griglia completa, senza firme", async () => {
+  const domande = Array.from({ length: 35 }, (_, i) => ({ testo: `QUESITO_${i + 1}`, opzioni: ["A", "B", "C"] }));
+  const byte = await creaPdfBianco({ kind: "preposti", info: "ABC", domande, versione: null });
+  const doc = await PDFDocument.load(byte);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const contenuto = doc.context.enumerateIndirectObjects()
+    .flatMap(([, oggetto]) => oggetto instanceof PDFRawStream
+      ? [new TextDecoder().decode(decodePDFRawStream(oggetto).decode())]
+      : [])
+    .join("\n");
+  const codifica = (s: string) => font.encodeText(s).toString();
+  for (const [i, d] of domande.entries()) expect(contenuto).toContain(codifica(`${i + 1}. ${d.testo}`));
+  expect(contenuto).toContain(codifica("35"));
+  expect(contenuto).toContain(codifica("Riservato al formatore — Punteggio: ____ / 35"));
+  expect(contenuto).not.toContain(codifica("Firma dell'alunno"));
+  expect(contenuto).not.toContain(codifica("Firma del formatore"));
+});
+
+it.each(Object.entries(TEST))("test %s in bianco: tutte le domande in ordine, caselle vuote, nessuna soluzione", (kind, domande) => {
   const t = testo(
-    renderToStaticMarkup(<SchedaBianca kind="base" info="ABC · 3C LI" domande={domande} />),
+    renderToStaticMarkup(<SchedaBianca kind={kind as keyof typeof TEST} info="ABC · 3C LI" domande={domande} />),
   );
   let da = 0;
   for (const [i, d] of domande.entries()) {
@@ -49,7 +68,7 @@ it("test in bianco: tutte le domande in ordine, caselle vuote, nessuna soluzione
     `/ ${domande.length}`,
   ])
     expect(t).toContain(s);
-  expect(t).not.toMatch(/✓|✗|☑|☒|esatta|Firma/i);
+  expect(t).not.toMatch(/✓|✗|☑|☒|esatta|Firma dell['’]alunno|Firma del formatore/i);
 });
 
 it("scheda test compilato: nessuna riga di firma in fondo", () => {
