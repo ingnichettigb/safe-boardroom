@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         GestioneTest.tsx
- * Revisione:      05
- * Data revisione: 25/12/2026
+ * Revisione:      06
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/test/gestione/GestioneTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore: test e accesso al gradimento.
- * Modifiche:      Corso iniziale ricevuto dalla Regia test e selezione mantenuta nell'indirizzo.
+ * Modifiche:      Pulsante Crea PDF per tutte le domande attive della bozza, senza soluzioni o firme.
+ *                 Precedente: Corso iniziale ricevuto dalla Regia test e selezione mantenuta nell'indirizzo.
  *                 Precedente: Chiudi diventa Indietro.
  *                 Precedente: Voce Gradimento nel menu.
  *                 Precedente: Pulsante Chiudi (avvisa se la bozza non è salvata).
@@ -34,6 +35,7 @@ export function GestioneTest() {
   const [voci, setVoci] = useState<Voce[] | null>(null);
   const [quante, setQuante] = useState("");
   const [modificato, setModificato] = useState(false);
+  const [creandoPdf, setCreandoPdf] = useState(false);
   const [gradimento, setGradimento] = useState(() => search.g !== undefined);
 
   useEffect(() => {
@@ -84,6 +86,26 @@ export function GestioneTest() {
     if (!nuove.length) return void toast.error("Nessuna domanda letta: usa le colonne del file esportato.");
     if (window.confirm(`Sostituire la bozza con ${nuove.length} domande del file?`)) cambia(nuove);
   };
+  const creaPdf = async () => {
+    const domande = (voci ?? []).filter((v) => v.attiva).map((v) => ({ testo: v.testo, opzioni: [...v.opzioni] }));
+    if (!domande.length || creandoPdf) return;
+    if (domande.some((d) => !d.testo.trim() || d.opzioni.some((o) => !o.trim()))) {
+      toast.error("Completa il testo e le risposte delle domande attive prima di creare il PDF.");
+      return;
+    }
+    setCreandoPdf(true);
+    try {
+      const { scaricaPdfBianco } = await import("../pdf-bianco");
+      await scaricaPdfBianco(
+        { kind, info: NOME_CORSO[kind], domande, versione: null },
+        `${kind}_test_bianco`,
+      );
+    } catch {
+      toast.error("PDF non creato: riprova.");
+    } finally {
+      setCreandoPdf(false);
+    }
+  };
 
   if (gradimento)
     return (
@@ -111,6 +133,7 @@ export function GestioneTest() {
         <span className="text-sm">attive {attive}</span>
         <Button variant="secondary" disabled={!voci} onClick={() => void salva().then((ok) => ok && toast.success("Bozza salvata."))}>Salva bozza{modificato && " *"}</Button>
         <Button disabled={!voci} onClick={() => void pubblica()}>Pubblica</Button>
+        <Button variant="outline" disabled={!attive || creandoPdf} onClick={() => void creaPdf()}>{creandoPdf ? "Creazione PDF…" : "Crea PDF"}</Button>
         <Button variant="outline" disabled={!voci} onClick={() => esporta(voci!, kind)}>Esporta Excel</Button>
         <label className="cursor-pointer rounded-md border px-3 py-2 text-sm font-medium">Importa Excel
           <input type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void carica(f); e.target.value = ""; }} />

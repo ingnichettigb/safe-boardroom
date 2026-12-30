@@ -1,8 +1,9 @@
 /**
  * File: gestione-test.test.tsx
  * Percorso: src/test/gestione-test.test.tsx
- * Data: 25/12/2026
- * Modifica: verifica corso iniziale, caricamento domande e cambio manuale.
+ * Revisione: 02
+ * Data: 30/12/2026
+ * Modifica: verifica PDF della bozza attiva, senza soluzioni, oltre alla selezione del corso.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,8 +12,9 @@ import { NOME_CORSO } from "@/features/test/tipi";
 
 const mocks = vi.hoisted(() => ({
   search: {} as { kind?: string; g?: unknown }, navigate: vi.fn(), eq: vi.fn(),
-  user: { id: "owner" },
+  user: { id: "owner" }, pdf: vi.fn(),
 }));
+vi.mock("@/features/test/pdf-bianco", () => ({ scaricaPdfBianco: mocks.pdf }));
 vi.mock("@tanstack/react-router", () => ({
   getRouteApi: () => ({ useSearch: () => mocks.search, useNavigate: () => mocks.navigate }),
   Link: () => null,
@@ -33,6 +35,28 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Gestione test del corso aperto", () => {
+  it("crea il PDF con tutte le domande attive aggiornate, senza chiavi e senza estrazione", async () => {
+    mocks.search = { kind: "preposti" };
+    mocks.eq.mockReturnValue({ maybeSingle: async () => ({ data: {
+      draft: Array.from({ length: 36 }, (_, i) => ({ testo: `Domanda ${i + 1}`, opzioni: ["A", "B", "C"], esatta: 2, attiva: i < 35 })), draw: 10,
+    }, error: null }) });
+    render(<GestioneTest />);
+    const testi = await screen.findAllByLabelText("Testo");
+    fireEvent.change(testi[0]!, { target: { value: "Domanda modificata" } });
+    fireEvent.click(screen.getByRole("button", { name: "Crea PDF" }));
+    await waitFor(() => expect(mocks.pdf).toHaveBeenCalledOnce());
+    const dati = mocks.pdf.mock.calls[0]?.[0];
+    expect(dati).toMatchObject({ kind: "preposti", versione: null });
+    expect(dati.domande).toHaveLength(35);
+    expect(dati.domande[0]).toEqual({ testo: "Domanda modificata", opzioni: ["A", "B", "C"] });
+    expect(dati.domande.every((d: object) => !("esatta" in d))).toBe(true);
+    expect(mocks.pdf.mock.calls[0]?.[1]).toBe("preposti_test_bianco");
+  });
+  it("non permette il PDF senza domande attive", async () => {
+    mocks.eq.mockReturnValue({ maybeSingle: async () => ({ data: { draft: [], draw: null }, error: null }) });
+    await act(async () => { render(<GestioneTest />); });
+    expect(screen.getByRole("button", { name: "Crea PDF" })).toBeDisabled();
+  });
   it.each(Object.keys(NOME_CORSO))("apre e carica il test %s", async (kind) => {
     mocks.search = { kind };
     render(<GestioneTest />);
