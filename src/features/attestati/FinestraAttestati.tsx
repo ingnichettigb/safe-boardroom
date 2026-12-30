@@ -7,8 +7,9 @@
  * Scopo:          Riepilogo degli iscritti, anteprima e stampa/PDF degli
  *                 attestati (singolo, un file per alunno, o PDF unico).
  * Modifiche:      30/12/2026 - Aggiunta anteprima scorrevole fronte/retro
- *                 (pulsante su ogni riga idonea e in fondo con Precedente /
- *                 Successivo), senza emettere, salvare né contare stampe.
+ *                 su tutte le righe e in fondo (con Precedente/Successivo),
+ *                 attiva anche senza test consegnato, senza emettere,
+ *                 salvare né contare stampe.
  *                 28/12/2026 - Conta le stampe di ogni attestato e chiede conferma prima di ristampare.
  *                 29/12/2026: riceve l'esito del recupero.
  * ========================================================================== */
@@ -138,8 +139,10 @@ export function FinestraAttestati({
   const tutte = calcolate.map((v) =>
     chiaveEmessa(v, emessi) ? { ...v, idoneo: true, daDefinire: false, motivi: [] } : v,
   );
+  const ordinate = perFinestra(tutte);
   const idonei = tutte.filter((v) => v.idoneo);
   const scelti = idonei.filter((v) => !esclusi.has(v.key));
+  const listaAnteprima = scelti.length ? scelti : ordinate;
 
   const { ore } = oreCorso(dati.codice, dati.kind);
   const quando = periodo(dati.blocchi, dati.periodo);
@@ -328,8 +331,8 @@ export function FinestraAttestati({
   const fileAnteprima = foglioAnteprima ? nomeSingolo(foglioAnteprima) : "";
 
   const apriAnteprimaRiga = (v: Voce) => {
-    const indice = idonei.findIndex((x) => x.key === v.key);
-    setAnteprima({ lista: idonei, indice: indice >= 0 ? indice : 0 });
+    const indice = ordinate.findIndex((x) => x.key === v.key);
+    setAnteprima({ lista: ordinate, indice: indice >= 0 ? indice : 0 });
   };
 
   // Stampa dopo che le pagine sono montate e le immagini pronte; il titolo diventa il nome del PDF.
@@ -407,7 +410,7 @@ export function FinestraAttestati({
               <p className="p-4 text-sm text-muted-foreground">Lettura delle consegne…</p>
             ) : (
               <ul className="divide-y">
-                {perFinestra(tutte).map((v, i, lista) => (
+                {ordinate.map((v, i, lista) => (
                   <li key={v.key}>
                     {v.daDefinire && !lista[i - 1]?.daDefinire && (
                       <p className="pt-4 text-sm font-semibold">Da definire</p>
@@ -432,26 +435,24 @@ export function FinestraAttestati({
                           {etichettaStampe(emessi[chiaveEmessa(v, emessi) ?? ""])}
                         </span>
                       )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Anteprima ${v.nome}`}
+                        disabled={!!stampa || salvando}
+                        onClick={() => apriAnteprimaRiga(v)}
+                      >
+                        <Eye className="h-4 w-4" /> Anteprima
+                      </Button>
                       {v.idoneo && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Anteprima ${v.nome}`}
-                            disabled={!!stampa || salvando}
-                            onClick={() => apriAnteprimaRiga(v)}
-                          >
-                            <Eye className="h-4 w-4" /> Anteprima
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={!!stampa || salvando}
-                            onClick={() => void avvia([v], (fogli) => nomeSingolo(fogli[0]!))}
-                          >
-                            Stampa/PDF singolo
-                          </Button>
-                        </>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!!stampa || salvando}
+                          onClick={() => void avvia([v], (fogli) => nomeSingolo(fogli[0]!))}
+                        >
+                          Stampa/PDF singolo
+                        </Button>
                       )}
                       {chiaveEmessa(v, emessi) && (
                         <>
@@ -498,8 +499,8 @@ export function FinestraAttestati({
                 <Button
                   variant="outline"
                   className="ml-auto"
-                  disabled={!pronto || !scelti.length || !!stampa || salvando}
-                  onClick={() => setAnteprima({ lista: scelti, indice: 0 })}
+                  disabled={!ordinate.length || !!stampa || salvando}
+                  onClick={() => setAnteprima({ lista: listaAnteprima, indice: 0 })}
                 >
                   <Eye className="h-4 w-4" /> Anteprima attestato
                 </Button>
@@ -540,9 +541,13 @@ export function FinestraAttestati({
                 <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
                   Emesso il {emissioneAnteprima.il}
                 </span>
-              ) : (
+              ) : foglioAnteprima?.voce.consegna ? (
                 <span className="rounded-md bg-warning/30 px-2 py-0.5 text-xs font-semibold">
                   Anteprima — non emesso
+                </span>
+              ) : (
+                <span className="rounded-md bg-warning/30 px-2 py-0.5 text-xs font-semibold">
+                  Anteprima — test non ancora consegnato
                 </span>
               )}
             </DialogTitle>
