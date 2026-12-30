@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         PaginaAttestato.tsx
- * Revisione:      02
- * Data revisione: 28/12/2026
+ * Revisione:      03
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/attestati/PaginaAttestato.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Attestato di un partecipante: due pagine A4 orizzontali.
- * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
+ *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 27/12/2026 - Ruolo memorizzato; "il Sig./la Sig.ra" dal codice fiscale.
  * ========================================================================== */
 import {
@@ -21,6 +22,7 @@ import {
   type Voce,
 } from "./dati";
 import { CORSI, type CorsoKind } from "@/features/registro/corsi";
+import { rischioAttestato } from "@/features/specifico_4h/rischio";
 import intestazioneLarga from "@/features/registro/assets/intestazione-aselli-larga.png";
 
 export type CorsoAttestato = {
@@ -84,6 +86,7 @@ export function PaginaAttestato({
   file: string;
 }) {
   const s = voce.scheda;
+  const rischio = rischioAttestato(corso.kind, corso.codice);
   const g = genere(sessoAttestato(s));
   const n = progressivo(corso.codice, voce.posizione, voce.totale);
   const colonne = corso.argomenti.length > 60 ? 3 : corso.argomenti.length > 20 ? 2 : 1;
@@ -148,7 +151,10 @@ export function PaginaAttestato({
         </div>
         <div className="att-riga">
           <b>Settore di riferimento</b>
-          <span className="att-spazio">{corso.ateco}</span>
+          <span className="att-spazio">
+            {corso.ateco}
+            {rischio ? ` – ${rischio}` : ""}
+          </span>
           <span>
             data superamento del test finale{" "}
             {voce.consegna ? dataItaliana(voce.consegna.submitted_at) : ""}

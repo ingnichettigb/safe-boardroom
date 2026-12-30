@@ -1,4 +1,4 @@
-/* File: src/test/attestati.test.ts | Progetto: SafeBoard | Data: 26/12/2026 | Scopo: regole degli attestati */
+/* File: src/test/attestati.test.ts | Progetto: SafeBoard | Data: 30/12/2026 | Scopo: regole degli attestati */
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -126,7 +126,8 @@ describe("posizione e ordine", () => {
 
 it.each([
   ["26_FGLB04_S1", "base", 4],
-  ["26_FSLP04_S1", "specifico", 4],
+  ["26_FSLP04_S1", "specifico_4h", 4],
+  ["26_FSLPI04_S1", "specifico_4h", 4],
   ["26_FSLP08_S1", "specifico", 8],
   ["26_FSLP12_S1", "specifico", 12],
   ["26_FAL006_S1", "aggiornamento_specifico", 6],

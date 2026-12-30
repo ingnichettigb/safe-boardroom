@@ -1,22 +1,25 @@
 /* ==========================================================================
  * Titolo:         corsi.ts
- * Revisione:      05
- * Data revisione: 28/12/2026
+ * Revisione:      06
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/registro/corsi.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Registro: tipi e dati di partenza dei corsi.
- * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
+ *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 Corso base: aggiunto l'argomento «pericolo» dopo «danno».
  *                 03: riquadro «Aggiunti» nel foglio assenti.
  *                 04: nota «Tutti hanno superato il test» spuntata in partenza.
  * ========================================================================== */
 import { AGGIORNAMENTO_PREPOSTI } from "@/features/aggiornamento_preposti/corso";
+import { SPECIFICO_4H } from "@/features/specifico_4h/corso";
+import { durataDaSigla } from "@/features/specifico_4h/rischio";
 import { INTEGRAZIONE } from "@/features/integrazione/corso";
 
 export const MAX_ALUNNI = 35;
 export const BLOCCHI_PER_FOGLIO = 4;
 
-export type CorsoKind = "base" | "specifico" | "evacuazione" | "preposti" | "aggiornamento_specifico" | "aggiornamento_preposti" | "integrazione";
+export type CorsoKind = "base" | "specifico" | "specifico_4h" | "evacuazione" | "preposti" | "aggiornamento_specifico" | "aggiornamento_preposti" | "integrazione";
 export type Lezione = "presenza" | "video" | "gruppo" | "pratica";
 
 export const LEZIONI: readonly { id: Lezione; label: string }[] = [
@@ -165,6 +168,7 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
     tutor: true,
     dataFirma: true,
   },
+  specifico_4h: SPECIFICO_4H,
   evacuazione: {
     kind: "evacuazione",
     scelta: "Corso evacuazione",
@@ -264,6 +268,9 @@ export const CORSI: Record<CorsoKind, CorsoDef> = {
 
 // Stessi 40 argomenti del corso Specifico.
 CORSI.aggiornamento_specifico.argomenti = CORSI.specifico.argomenti;
+// Qui e non nel file del corso, per evitare un import circolare.
+CORSI.specifico_4h.argomenti = CORSI.specifico.argomenti;
+CORSI.specifico_4h.norma = CORSI.specifico.norma;
 
 /** Vero finché non si è nell'ultima seduta di un corso a più sedute. */
 export function primaDellUltimaSeduta(s: { course_kind?: string | null; sitting?: number | null }): boolean {
@@ -357,7 +364,7 @@ export function statoIniziale(p: {
     ],
     durataTitolo: "Durata Minima:",
     durataRighe: [...def.durataRighe],
-    durataSel: def.durataSel,
+    durataSel: durataDaSigla(p.kind, p.codice, def.durataSel),
     monteOre: def.monteOre ?? "",
     periodo: p.data,
     ateco: "ATECO P 85 Istruzione / alternanza",

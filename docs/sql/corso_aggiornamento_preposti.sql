@@ -1,4 +1,4 @@
--- File: corso_aggiornamento_preposti.sql | Percorso: docs/sql/ | Ultima mod.: 28/12/2026 (vincoli estesi a integrazione)
+-- File: corso_aggiornamento_preposti.sql | Percorso: docs/sql/ | Ultima mod.: 30/12/2026 (vincoli estesi a integrazione) (specifico_4h)
 -- Scopo: aggiunge il corso "Aggiornamento preposti" (FLAP06), con domande e argomenti propri.
 -- Eseguire nell'editor SQL PRIMA di pubblicare il codice. Richiede corso_aggiornamento.sql.
 BEGIN;
@@ -18,11 +18,11 @@ BEGIN
   END LOOP;
 END $$;
 
-ALTER TABLE public.sessions ADD CONSTRAINT sessions_course_kind_check CHECK (course_kind IS NULL OR course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_types ADD CONSTRAINT course_types_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_extra_topics ADD CONSTRAINT course_extra_topics_kind_check CHECK (course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_tests ADD CONSTRAINT course_tests_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_test_keys ADD CONSTRAINT course_test_keys_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.sessions ADD CONSTRAINT sessions_course_kind_check CHECK (course_kind IS NULL OR course_kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_types ADD CONSTRAINT course_types_kind_check CHECK (kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_extra_topics ADD CONSTRAINT course_extra_topics_kind_check CHECK (course_kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_tests ADD CONSTRAINT course_tests_kind_check CHECK (kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_test_keys ADD CONSTRAINT course_test_keys_kind_check CHECK (kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
 
 -- 2. argomenti aggiunti ai Preposti: copiati una sola volta (solo finche' FLAP06 non e' stata spostata)
 INSERT INTO public.course_extra_topics (owner_id, course_kind, sort_order, text, created_at)

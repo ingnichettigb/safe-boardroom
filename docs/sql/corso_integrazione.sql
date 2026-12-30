@@ -1,4 +1,4 @@
--- File: corso_integrazione.sql | Percorso: docs/sql/ | Ultima mod.: 28/12/2026
+-- File: corso_integrazione.sql | Percorso: docs/sql/ | Ultima mod.: 30/12/2026 (specifico_4h)
 -- Scopo: aggiunge il corso "Integrazione per cambio sede o mansione" (FAI004), 4 ore in 1 seduta.
 -- Eseguire nell'editor SQL PRIMA di pubblicare il codice. Richiede corso_aggiornamento_preposti.sql. Rieseguibile.
 BEGIN;
@@ -18,11 +18,11 @@ BEGIN
   END LOOP;
 END $$;
 
-ALTER TABLE public.sessions ADD CONSTRAINT sessions_course_kind_check CHECK (course_kind IS NULL OR course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_types ADD CONSTRAINT course_types_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_extra_topics ADD CONSTRAINT course_extra_topics_kind_check CHECK (course_kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_tests ADD CONSTRAINT course_tests_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
-ALTER TABLE public.course_test_keys ADD CONSTRAINT course_test_keys_kind_check CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.sessions ADD CONSTRAINT sessions_course_kind_check CHECK (course_kind IS NULL OR course_kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_types ADD CONSTRAINT course_types_kind_check CHECK (kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_extra_topics ADD CONSTRAINT course_extra_topics_kind_check CHECK (course_kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_tests ADD CONSTRAINT course_tests_kind_check CHECK (kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
+ALTER TABLE public.course_test_keys ADD CONSTRAINT course_test_keys_kind_check CHECK (kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione'));
 
 -- 2. sigla FAI004 per ogni formatore; se esiste gia' non cambia (contatore compreso)
 INSERT INTO public.course_types (owner_id, code, name, kind)

@@ -1,9 +1,10 @@
 /**
  * File:        sedute.ts
  * Percorso:    src/features/registro/sedute.ts
- * Ultima mod.: 28/12/2026
+ * Ultima mod.: 30/12/2026
  * Scopo:       Corsi a due sedute (Specifico): unione dei presenti delle due sedute, asterisco per chi è presente a una sola, assenti, data della seduta.
- * Modifica:    28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ * Modifica:    30/12/2026 - Corso specifico 4 ore (specifico_4h).
+ *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  */
 import { chiaveNome, nomeCompleto, type AlunnoClasse } from "@/features/alunni/anagrafica";
 import { arrivalQuarter } from "@/features/presenze/aula";
@@ -87,6 +88,7 @@ export const righeAssenti = (nomi: readonly string[]) => nomi.join("\n");
 /** "Specifico · seduta 2", "Base" o vuoto per le sessioni senza tipo: la riga che accompagna classe e codice corso. */
 export function etichettaCorso(s: { course_kind?: string | null; sitting?: number | null }): string {
   if (s.course_kind === "base") return "Base";
+  if (s.course_kind === "specifico_4h") return "Specifico 4 ore";
   if (s.course_kind === "evacuazione") return "Evacuazione";
   if (s.course_kind === "specifico") return `Specifico · seduta ${s.sitting === 2 ? 2 : 1}`;
   if (s.course_kind === "aggiornamento_specifico") return `Aggiornamento specifico · seduta ${s.sitting === 2 ? 2 : 1}`;

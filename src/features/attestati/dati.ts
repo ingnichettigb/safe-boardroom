@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         dati.ts
- * Revisione:      03
- * Data revisione: 29/12/2026
+ * Revisione:      04
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/attestati/dati.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Regole pure degli attestati: idoneità, ore, progressivo, testi e nomi file.
- * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
+ *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 Ruolo dalla qualifica in anagrafica; sesso ricavato dal codice fiscale.
  *                 29/12/2026: test sotto il 70% escluso salvo promozione.
  * ========================================================================== */
@@ -80,7 +81,7 @@ export const ruolo = (kind: CorsoKind, classe: string) =>
 export const sottotitoloAttestato = (kind: CorsoKind) =>
   kind === "base"
     ? "FORMAZIONE GENERALE"
-    : kind === "specifico"
+    : kind === "specifico" || kind === "specifico_4h"
       ? "Formazione Specifica"
       : CORSI[kind].sottotitolo;
 
@@ -234,6 +235,7 @@ export const perFinestra = (v: readonly Voce[]) => [
 const NOME_FILE: Record<CorsoKind, string> = {
   base: "Generale BASE",
   specifico: "Specifica",
+  specifico_4h: "Specifica 4 ore",
   evacuazione: "Evacuazione",
   preposti: "Preposti",
   aggiornamento_specifico: "Aggiornamento Specifica",

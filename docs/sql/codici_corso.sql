@@ -1,11 +1,11 @@
--- File: docs/sql/codici_corso.sql | 28/12/2026 (aggiunta FAI004) | Sigle dei corsi e codice progressivo AA_SIGLA_Sn (es. 26_FGLB04_S14).
+-- File: docs/sql/codici_corso.sql | 30/12/2026 (corso specifico 4 ore; prima: FAI004) | Sigle dei corsi e codice progressivo AA_SIGLA_Sn (es. 26_FGLB04_S14).
 -- Si può rieseguire: non azzera i contatori e non cancella i codici già assegnati.
 BEGIN;
 CREATE TABLE IF NOT EXISTS public.course_types (
   owner_id uuid NOT NULL DEFAULT auth.uid(),
   code text NOT NULL CHECK (code ~ '^[A-Z0-9]{3,12}$'),
   name text NOT NULL,
-  kind text CHECK (kind IN ('base','specifico','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione')),
+  kind text CHECK (kind IN ('base','specifico','specifico_4h','evacuazione','preposti','aggiornamento_specifico','aggiornamento_preposti','integrazione')),
   last_edition int NOT NULL DEFAULT 0 CHECK (last_edition >= 0),
   PRIMARY KEY (owner_id, code)
 );
@@ -90,7 +90,8 @@ INSERT INTO public.course_types (owner_id, code, name, kind)
 SELECT u.id, v.code, v.name, v.kind FROM auth.users u CROSS JOIN (VALUES
  ('FGLB04','Corso lavoratori, solo parte generale base, 4 h','base'),
  ('FSLP08','Corso lavoratori, solo parte specifica, 8 h','specifico'),
- ('FSLP04','Corso lavoratori, solo parte specifica, 4 h','specifico'),
+ ('FSLP04','CORSO LAVORATORI SOLO PARTE SPECIFICA 4H (rischio basso)','specifico_4h'),
+ ('FSLPI04','CORSO LAVORATORI SOLO PARTE SPECIFICA INTEGRAZIONE 4H (rischio medio)','specifico_4h'),
  ('FSLP12','Corso lavoratori, solo parte specifica, 12 h','specifico'),
  ('FAL006','Corso lavoratori, aggiornamento','aggiornamento_specifico'),
  ('FEQ002','Corso per evacuazione','evacuazione'),
@@ -101,5 +102,5 @@ SELECT u.id, v.code, v.name, v.kind FROM auth.users u CROSS JOIN (VALUES
 ON CONFLICT (owner_id, code) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind;
 
 -- Sigle tolte dalla legenda (lo storico in course_editions resta)
-DELETE FROM public.course_types WHERE code IN ('FSSLRM','FSSLRB','FSLPI04','FEQ003');
+DELETE FROM public.course_types WHERE code IN ('FSSLRM','FSSLRB','FEQ003');
 COMMIT;

@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegiaTest.tsx
- * Revisione:      10
- * Data revisione: 28/12/2026
+ * Revisione:      11
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/test/RegiaTest.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Pagina del formatore per il test.
- * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
+ *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 Elenco unico nell’ordine del Registro; test su carta inserito a mano.
  *                 Precedente: Pulsante «Stampa test in bianco».
  *                 Precedente: Pulsante «Vedi risultati»: punteggio ed esito in diretta, non superati in cima.
@@ -192,15 +193,26 @@ export function RegiaTest({ code }: { code: string }) {
             value={kind}
             disabled={aperto}
             onChange={(e) => {
+              const scelto = e.target.value as Kind;
+              const inCorso: Kind =
+                s.course_kind && s.course_kind in TEST ? (s.course_kind as Kind) : "base";
+              if (
+                scelto !== inCorso &&
+                !window.confirm(
+                  `Sei sicuro? Il corso in atto è «${NOME_CORSO[inCorso]}». Gli alunni riceveranno il test di «${NOME_CORSO[scelto]}».`,
+                )
+              )
+                return;
               setMostraKind(null);
               setRisultatiKind(null);
-              void salva({ kind: e.target.value as Kind, timer_ends_at: null });
+              void salva({ kind: scelto, timer_ends_at: null });
             }}
           >
             {(
               [
                 "base",
                 "specifico",
+                "specifico_4h",
                 "evacuazione",
                 "preposti",
                 "aggiornamento_specifico",

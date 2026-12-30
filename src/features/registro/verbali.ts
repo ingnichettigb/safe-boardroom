@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         verbali.ts
- * Revisione:      04
- * Data revisione: 28/12/2026
+ * Revisione:      05
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/registro/verbali.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
+ * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
+ *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 Monte ore dell'Aggiornamento preposti.
  * ========================================================================== */
 import { CORSI, type CorsoKind } from "./corsi";
@@ -14,7 +15,7 @@ import { ACCORDO_CORSO } from "./TitoloCorso";
 export const ANNO_ACCORDO = "2025";
 
 const TITOLO_CORSO = "CORSO DI FORMAZIONE IN MATERIA DI SALUTE E SICUREZZA SUL LAVORO";
-const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", evacuazione: "02/02", preposti: "12/12", aggiornamento_specifico: "06/06", aggiornamento_preposti: "06/06", integrazione: "04/04" };
+const MONTE_ORE: Record<CorsoKind, string> = { base: "04/04", specifico: "08/08", specifico_4h: "04/04", evacuazione: "02/02", preposti: "12/12", aggiornamento_specifico: "06/06", aggiornamento_preposti: "06/06", integrazione: "04/04" };
 
 export type DatiVerbali = {
   kind: CorsoKind;
