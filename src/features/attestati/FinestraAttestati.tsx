@@ -1,16 +1,20 @@
 /* ==========================================================================
  * Titolo:         FinestraAttestati.tsx
- * Revisione:      04
- * Data revisione: 29/12/2026
+ * Revisione:      05
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/attestati/FinestraAttestati.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Scopo:          Riepilogo degli iscritti e stampa/PDF degli attestati (singolo, un file per alunno, o PDF unico).
- * Modifiche:      28/12/2026 - Conta le stampe di ogni attestato e chiede conferma prima di ristampare.
+ * Scopo:          Riepilogo degli iscritti, anteprima e stampa/PDF degli
+ *                 attestati (singolo, un file per alunno, o PDF unico).
+ * Modifiche:      30/12/2026 - Aggiunta anteprima scorrevole fronte/retro
+ *                 (pulsante su ogni riga idonea e in fondo con Precedente /
+ *                 Successivo), senza emettere, salvare né contare stampe.
+ *                 28/12/2026 - Conta le stampe di ogni attestato e chiede conferma prima di ristampare.
  *                 29/12/2026: riceve l'esito del recupero.
  * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileDown } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -65,6 +69,11 @@ const STAMPA_CSS = `
   .attestati-stampa{display:block!important}
 }`;
 
+/** Visualizzazione a schermo dell'anteprima: due pagine A4 orizzontali una sotto l'altra. */
+const ANTEPRIMA_CSS = `
+.attestati-anteprima .att-pagina{margin:0 auto 16px;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.attestati-anteprima .att-pagina:last-child{margin-bottom:0}`;
+
 export type ProprietaFinestra = {
   recupero?: Record<string, "promosso" | "bocciato"> | undefined;
   aperta: boolean;
@@ -93,6 +102,8 @@ export type ProprietaFinestra = {
 /** `cf`: chiave dell'attestato emesso, per contarne le stampe. */
 type Foglio = { key: string; cf: string; corso: CorsoAttestato; voce: Voce };
 
+type StatoAnteprima = { lista: Voce[]; indice: number };
+
 export function FinestraAttestati({
   aperta,
   onChiudi,
@@ -110,6 +121,7 @@ export function FinestraAttestati({
   const test = useAttestati(sedute, aperta);
   const [esclusi, setEsclusi] = useState<ReadonlySet<string>>(new Set());
   const [stampa, setStampa] = useState<{ fogli: Foglio[]; file: string } | null>(null);
+  const [anteprima, setAnteprima] = useState<StatoAnteprima | null>(null);
   // Il browser salva un PDF per finestra di stampa: con "un file per alunno" si avanza un clic alla volta.
   const [coda, setCoda] = useState<{ lista: Foglio[]; fatti: number } | null>(null);
 
@@ -300,6 +312,26 @@ export function FinestraAttestati({
   };
   const prossimo = coda?.lista[coda.fatti];
 
+  const voceAnteprima = anteprima ? anteprima.lista[anteprima.indice] ?? null : null;
+  const cfAnteprima = voceAnteprima ? chiaveEmessa(voceAnteprima, emessi) : undefined;
+  const emissioneAnteprima = cfAnteprima ? emessi[cfAnteprima] : undefined;
+  const foglioAnteprima = voceAnteprima
+    ? emissioneAnteprima && cfAnteprima
+      ? foglio(emissioneAnteprima, cfAnteprima, voceAnteprima.key)
+      : {
+          key: voceAnteprima.key,
+          cf: "",
+          corso: { ...corso, emessoIl: dataItaliana(adesso()) },
+          voce: voceAnteprima,
+        }
+    : null;
+  const fileAnteprima = foglioAnteprima ? nomeSingolo(foglioAnteprima) : "";
+
+  const apriAnteprimaRiga = (v: Voce) => {
+    const indice = idonei.findIndex((x) => x.key === v.key);
+    setAnteprima({ lista: idonei, indice: indice >= 0 ? indice : 0 });
+  };
+
   // Stampa dopo che le pagine sono montate e le immagini pronte; il titolo diventa il nome del PDF.
   useEffect(() => {
     if (!stampa) return;
@@ -339,6 +371,7 @@ export function FinestraAttestati({
         onOpenChange={(v) => {
           if (!v) {
             setCoda(null);
+            setAnteprima(null);
             onChiudi();
           }
         }}
@@ -400,14 +433,25 @@ export function FinestraAttestati({
                         </span>
                       )}
                       {v.idoneo && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!!stampa || salvando}
-                          onClick={() => void avvia([v], (fogli) => nomeSingolo(fogli[0]!))}
-                        >
-                          Stampa/PDF singolo
-                        </Button>
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Anteprima ${v.nome}`}
+                            disabled={!!stampa || salvando}
+                            onClick={() => apriAnteprimaRiga(v)}
+                          >
+                            <Eye className="h-4 w-4" /> Anteprima
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={!!stampa || salvando}
+                            onClick={() => void avvia([v], (fogli) => nomeSingolo(fogli[0]!))}
+                          >
+                            Stampa/PDF singolo
+                          </Button>
+                        </>
                       )}
                       {chiaveEmessa(v, emessi) && (
                         <>
@@ -455,6 +499,13 @@ export function FinestraAttestati({
                   variant="outline"
                   className="ml-auto"
                   disabled={!pronto || !scelti.length || !!stampa || salvando}
+                  onClick={() => setAnteprima({ lista: scelti, indice: 0 })}
+                >
+                  <Eye className="h-4 w-4" /> Anteprima attestato
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!pronto || !scelti.length || !!stampa || salvando}
                   onClick={() =>
                     void prepara(scelti).then((fogli) => fogli && stampaProssimo(fogli, 0))
                   }
@@ -469,6 +520,75 @@ export function FinestraAttestati({
                 </Button>
               </>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!anteprima && !!foglioAnteprima}
+        onOpenChange={(v) => {
+          if (!v) setAnteprima(null);
+        }}
+      >
+        <DialogContent className="flex max-h-[94vh] max-w-[96vw] flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex flex-wrap items-center gap-3">
+              <span>
+                Anteprima attestato · {foglioAnteprima?.voce.nome}
+                {anteprima ? ` (${anteprima.indice + 1} di ${anteprima.lista.length})` : ""}
+              </span>
+              {emissioneAnteprima ? (
+                <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                  Emesso il {emissioneAnteprima.il}
+                </span>
+              ) : (
+                <span className="rounded-md bg-warning/30 px-2 py-0.5 text-xs font-semibold">
+                  Anteprima — non emesso
+                </span>
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              Scorri per vedere fronte e retro. L’anteprima non emette l’attestato, non salva nulla e
+              non conta una stampa.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="attestati-anteprima min-h-0 flex-1 overflow-auto rounded-md bg-muted p-4">
+            <style>{ATTESTATO_CSS + ANTEPRIMA_CSS}</style>
+            {foglioAnteprima && (
+              <PaginaAttestato
+                corso={foglioAnteprima.corso}
+                voce={foglioAnteprima.voce}
+                file={fileAnteprima}
+              />
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {anteprima && anteprima.lista.length > 1 && (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={anteprima.indice <= 0}
+                  onClick={() =>
+                    setAnteprima((a) => (a ? { ...a, indice: Math.max(0, a.indice - 1) } : null))
+                  }
+                >
+                  <ChevronLeft className="h-4 w-4" /> Precedente
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={anteprima.indice >= anteprima.lista.length - 1}
+                  onClick={() =>
+                    setAnteprima((a) =>
+                      a ? { ...a, indice: Math.min(a.lista.length - 1, a.indice + 1) } : null,
+                    )
+                  }
+                >
+                  Successivo <ChevronRight className="h-4 w-4" />
+                </Button>
+              </>
+            )}
+            <Button className="ml-auto" onClick={() => setAnteprima(null)}>
+              Chiudi anteprima
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
