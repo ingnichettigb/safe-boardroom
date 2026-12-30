@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         Partecipanti.tsx
- * Revisione:      02
- * Data revisione: 24/12/2026
+ * Revisione:      03
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/partecipanti/dialogo/Partecipanti.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Corretto errore di tipo sul campo id facoltativo.
+ * Modifiche:      Conteggio sul pulsante e avviso se ci sono già iscritti
+ *                 (classe se omogenea, elenco dei nomi se classi miste).
  * ========================================================================== */
 /** Pulsante e finestra "Partecipanti": si prepara l'elenco del corso per tempo (classi, singoli nomi, Excel). */
 import { useRef, useState } from "react";
@@ -27,10 +28,11 @@ type Persona = { id?: string | undefined; last_name: string; first_name: string;
 export function Partecipanti({ sessionId, anno, size }: { sessionId: string; anno: string | null | undefined; size?: "sm" }) {
   const qc = useQueryClient();
   const [aperto, setAperto] = useState(false);
+  const [avviso, setAvviso] = useState(false);
   const [cerca, setCerca] = useState("");
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const elenco = useQuery({ queryKey: ["partecipanti", sessionId], enabled: aperto, queryFn: () => leggiPartecipanti(sessionId) });
+  const elenco = useQuery({ queryKey: ["partecipanti", sessionId], enabled: Boolean(sessionId), queryFn: () => leggiPartecipanti(sessionId) });
   const anagrafica = useQuery({
     queryKey: ["alunni-partecipanti", anno],
     enabled: aperto,
@@ -41,6 +43,8 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
     },
   });
   const lista = elenco.data ?? [];
+  const classiPresenti = [...new Set(lista.map((p) => p.class_name.trim()).filter(Boolean))];
+  const classeOmogenea = classiPresenti.length === 1 ? classiPresenti[0] : null;
   const persone = anagrafica.data ?? [];
   const classi = [...new Set(persone.map((a) => a.class_name))].sort((a, b) => a.localeCompare(b, "it", { numeric: true }));
   const dentro = new Set(lista.map((p) => p.fiscal_code));
@@ -92,9 +96,42 @@ export function Partecipanti({ sessionId, anno, size }: { sessionId: string; ann
     return riuscito;
   };
 
+  const apri = () => {
+    if (lista.length > 0) setAvviso(true);
+    else setAperto(true);
+  };
+
   return (
     <>
-      <Button variant="outline" size={size} onClick={() => setAperto(true)}><Users className="h-4 w-4" /> Partecipanti</Button>
+      <Button variant="outline" size={size} onClick={apri}>
+        <Users className="h-4 w-4" /> Partecipanti{lista.length > 0 ? ` (${lista.length})` : ""}
+      </Button>
+      <Dialog open={avviso} onOpenChange={setAvviso}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Iscritti già presenti</DialogTitle>
+            <DialogDescription>
+              {classeOmogenea
+                ? `Ci sono già ${lista.length} ${lista.length === 1 ? "iscritto" : "iscritti"} della classe ${classeOmogenea}. Vuoi aggiungerne altri?`
+                : `Ci sono già ${lista.length} iscritti di classi diverse. Vuoi aggiungerne altri?`}
+            </DialogDescription>
+          </DialogHeader>
+          {!classeOmogenea && (
+            <ul className="max-h-60 overflow-y-auto rounded-lg border text-sm">
+              {lista.map((p) => (
+                <li key={p.fiscal_code} className="flex items-center justify-between gap-2 border-b px-3 py-1 last:border-b-0">
+                  <span>{p.last_name} {p.first_name}</span>
+                  <span className="text-muted-foreground">{p.class_name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex items-center justify-end gap-3">
+            <Button variant="outline" onClick={() => setAvviso(false)}>Annulla</Button>
+            <Button onClick={() => { setAvviso(false); setAperto(true); }}>Sì, aggiungi</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={aperto} onOpenChange={setAperto}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
