@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as AlunniRouteImport } from './routes/alunni'
+import { Route as ArchivioRouteImport } from './routes/archivio'
 import { Route as DatiScuolaRouteImport } from './routes/dati-scuola'
 import { Route as GestioneTestRouteImport } from './routes/gestione-test'
 import { Route as ApiEmailAssentiRouteImport } from './routes/api/email-assenti'
@@ -51,6 +52,11 @@ const AgendaRoute = AgendaRouteImport.update({
 const AlunniRoute = AlunniRouteImport.update({
   id: '/alunni',
   path: '/alunni',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchivioRoute = ArchivioRouteImport.update({
+  id: '/archivio',
+  path: '/archivio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DatiScuolaRoute = DatiScuolaRouteImport.update({
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRoute
   '/alunni': typeof AlunniRoute
+  '/archivio': typeof ArchivioRoute
   '/dati-scuola': typeof DatiScuolaRoute
   '/gestione-test': typeof GestioneTestRoute
   '/api/email-assenti': typeof ApiEmailAssentiRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRoute
   '/alunni': typeof AlunniRoute
+  '/archivio': typeof ArchivioRoute
   '/dati-scuola': typeof DatiScuolaRoute
   '/gestione-test': typeof GestioneTestRoute
   '/api/email-assenti': typeof ApiEmailAssentiRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/agenda': typeof AgendaRoute
   '/alunni': typeof AlunniRoute
+  '/archivio': typeof ArchivioRoute
   '/dati-scuola': typeof DatiScuolaRoute
   '/gestione-test': typeof GestioneTestRoute
   '/api/email-assenti': typeof ApiEmailAssentiRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/alunni'
+    | '/archivio'
     | '/dati-scuola'
     | '/gestione-test'
     | '/api/email-assenti'
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/alunni'
+    | '/archivio'
     | '/dati-scuola'
     | '/gestione-test'
     | '/api/email-assenti'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agenda'
     | '/alunni'
+    | '/archivio'
     | '/dati-scuola'
     | '/gestione-test'
     | '/api/email-assenti'
@@ -367,6 +379,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgendaRoute: typeof AgendaRoute
   AlunniRoute: typeof AlunniRoute
+  ArchivioRoute: typeof ArchivioRoute
   DatiScuolaRoute: typeof DatiScuolaRoute
   GestioneTestRoute: typeof GestioneTestRoute
   ApiEmailAssentiRoute: typeof ApiEmailAssentiRoute
@@ -415,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/alunni'
       fullPath: '/alunni'
       preLoaderRoute: typeof AlunniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/archivio': {
+      id: '/archivio'
+      path: '/archivio'
+      fullPath: '/archivio'
+      preLoaderRoute: typeof ArchivioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dati-scuola': {
@@ -599,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgendaRoute: AgendaRoute,
   AlunniRoute: AlunniRoute,
+  ArchivioRoute: ArchivioRoute,
   DatiScuolaRoute: DatiScuolaRoute,
   GestioneTestRoute: GestioneTestRoute,
   ApiEmailAssentiRoute: ApiEmailAssentiRoute,

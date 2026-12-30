@@ -9,7 +9,10 @@
  *                 04: pulsante «Agenda».
  *                 05: cancellando una sessione si eliminano le foto dei test.
  *                 06: colori per tipo di corso e stato della seduta.
+ *                 07: archivio dei corsi; caricate tutte le sessioni, non solo 100.
  * ========================================================================== */
+import { leggiSessioni } from "@/features/archivio/dati";
+import { ArchiviaSvolti, PulsanteArchivia } from "@/features/archivio/Archivia";
 import { CartaSessione } from "@/features/sessioni/CartaSessione";
 import { cancellaFotoSessione } from "@/features/test/carta";
 import { SceltaSigla } from "@/features/codici/SceltaSigla";
@@ -100,11 +103,7 @@ function Sessions({ userId }: { userId: string }) {
   const [aulePreviste, setAulePreviste] = useState<string[]>([]);
   const list = useQuery({
     queryKey: ["my-sessions", userId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("sessions").select("*").eq("owner_id", userId).order("created_at", { ascending: false }).order("id").limit(100);
-      if (error) throw error;
-      return data as Session[];
-    },
+    queryFn: () => leggiSessioni(userId),
   });
   const create = useMutation({
     mutationFn: async () => {
@@ -150,7 +149,7 @@ function Sessions({ userId }: { userId: string }) {
   // Filtro dell'elenco: si apre sull'anno in corso. "" = tutti gli anni.
   const [filtroAnno, setFiltroAnno] = useState(annoPredefinito());
   const anni = [...new Set([annoPredefinito(), ...(list.data ?? []).map((s) => annoSessione(s.school_year, s.created_at))])].sort().reverse();
-  const { active, trashed } = partitionSessions((list.data ?? []).filter((s) => !filtroAnno || annoSessione(s.school_year, s.created_at) === filtroAnno));
+  const { active, trashed } = partitionSessions((list.data ?? []).filter((s) => !s.archived_at || s.deleted_at).filter((s) => !filtroAnno || annoSessione(s.school_year, s.created_at) === filtroAnno));
   const passi = deleting ? passiPrimaDiEliminare(deleting, list.data ?? []) : [];
   const refresh = () => qc.invalidateQueries({ queryKey: ["my-sessions", userId] });
   // "Cancella sessione" only moves the session to the trash; "Ripristina" brings it back untouched.
@@ -188,6 +187,7 @@ function Sessions({ userId }: { userId: string }) {
           <h1 className="text-3xl font-bold">Le tue sessioni</h1>
           <Button variant="outline" asChild><a href="/pubblica-pdf" target="_blank" rel="noopener"><FileText className="h-4 w-4" /> Pubblica PDF</a></Button>
           <Button variant="outline" asChild><Link to="/agenda"><CalendarDays className="h-4 w-4" /> Agenda</Link></Button>
+          <Button variant="outline" asChild><a href="/archivio">Archivio</a></Button>
           <Button variant="outline" asChild><Link to="/alunni"><FileSpreadsheet className="h-4 w-4" /> Alunni e classi</Link></Button>
           <Button variant="outline" asChild><Link to="/dati-scuola">Dati scuola</Link></Button>
         </div>
@@ -220,6 +220,7 @@ function Sessions({ userId }: { userId: string }) {
             <option value="">Tutti gli anni</option>
           </select>
         </label>
+        <div className="mt-3"><ArchiviaSvolti /></div>
         <ul className="mt-3 space-y-3">
           {active.map((s) => (
             <CartaSessione key={s.id} s={s}>
@@ -234,6 +235,7 @@ function Sessions({ userId }: { userId: string }) {
                 <div className="w-full empty:hidden"><DataCorsoStato s={s} /></div>
                 <Button variant="outline" size="sm" disabled={saving === s.id} onClick={() => { void save(s); }}><Download className="h-4 w-4" /> Salva sessione</Button>
                 <DatePreviste s={s} />
+                <PulsanteArchivia s={s} />
                 <Partecipanti sessionId={s.id} anno={s.school_year} size="sm" />
                 <Button variant="outline" size="sm" className="text-destructive" disabled={setTrashed.isPending} onClick={() => setTrashed.mutate({ s, trash: true })}><Trash2 className="h-4 w-4" /> Cancella sessione</Button>
               </div>
