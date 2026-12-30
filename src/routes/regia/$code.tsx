@@ -1,8 +1,8 @@
 /**
  * File:        $code.tsx
  * Percorso:    src/routes/regia/$code.tsx
- * Ultima mod.: 25/12/2026
- * Modifica:    Aula prevista della seduta aperta sotto il codice e pulsante condiviso "Date e aula".
+ * Ultima mod.: 30/12/2026
+ * Modifica:    Pulsante "Attestati" accanto a "Registro" per aprire subito gli attestati del corso.
  * Scopo:       Regia formatore: moderazione, timer, LIM, presenze, registro e gradimento.
  */
 import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
@@ -11,7 +11,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, FileText, AlertTriangle, PenLine, Users, BookOpen, Eye, EyeOff, UserRound } from "lucide-react";
+import { ArrowLeft, Award, Check, Target, Pencil, Trash2, MonitorUp, Maximize2, X, FileDown, FileText, AlertTriangle, PenLine, Users, BookOpen, Eye, EyeOff, UserRound } from "lucide-react";
 import { RegiaTimer } from "@/components/RegiaTimer";
 import { RegiaGuide } from "@/components/RegiaGuide";
 import { CarouselControl, CarouselRounds } from "@/components/CarouselControl";
@@ -151,6 +151,7 @@ function Regia() {
           </Button>
           <Button variant="outline" onClick={() => { const w = window.open(`/aula/${s.code}`, `safeboard-presenze-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><Users className="h-4 w-4" /> Presenze</Button>
           <Button variant="outline" onClick={() => { const w = window.open(`/registro/${s.code}`, `safeboard-registro-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><BookOpen className="h-4 w-4" /> Registro</Button>
+          <Button variant="outline" onClick={() => { const w = window.open(`/registro/${s.code}?attestati=1`, `safeboard-attestati-${s.code}`); if (!w) toast.error("Il browser ha bloccato la scheda: consenti i popup per questo sito."); else w.focus(); }}><Award className="h-4 w-4" /> Attestati</Button>
           <Button variant="outline" asChild>
             <a href="/pubblica-pdf" target="_blank" rel="noopener"><FileText className="h-4 w-4" /> Pubblica PDF</a>
           </Button>

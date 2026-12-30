@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      12
- * Data revisione: 29/12/2026
+ * Revisione:      13
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
  *                 29/12/2026: la data svolta vale in tutto il fascicolo.
  *                 12: la Mappa aula riceve le righe del Registro per i numeri di posizione.
+ *                 13: con ?attestati=1 apre subito il Registro e la finestra Attestati.
  * ========================================================================== */
 import { prefissoAnno } from "@/features/alunni/anagrafica";
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
@@ -15,7 +16,7 @@ import { dataIt } from "@/features/date-previste/testo/testo";
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -93,6 +94,30 @@ export function RegistroPage({ code }: { code: string }) {
   const [kindScelto, setKindScelto] = useState<CorsoKind>("base");
   const def = corso ?? CORSI[kindScelto];
   const registro = useRegistro(owner ? prima?.id : undefined, collegate.map((x) => x.id), [occ1.data, occ2.data, occ3.data].slice(0, collegate.length).map((o) => soloPresenti(o ?? []).map((p) => ({ ...p, cf: collegamenti.mappa.get(p.id) ?? null }))), def.sedute, def.ore, oreSedute(def.kind, prima?.planned_times ?? []));
+  const [apriAttestatiSubito, setApriAttestatiSubito] = useState(false);
+  const avvioAttestatiFatto = useRef(false);
+  const avviaAttestatiRef = useRef<(() => void) | null>(null);
+  const caricamentoInCorso =
+    loading ||
+    session.isLoading ||
+    !user ||
+    !s ||
+    s.owner_id !== user.id ||
+    (multi && sedute.isPending) ||
+    !prima ||
+    (!!id1 && (room1.isPending || occ1.isPending)) ||
+    (!!id2 && (room2.isPending || occ2.isPending)) ||
+    (!!id3 && (room3.isPending || occ3.isPending));
+  useEffect(() => {
+    if (avvioAttestatiFatto.current || caricamentoInCorso) return;
+    if (typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).get("attestati") !== "1") return;
+    if (!registro.pronto || versioni.isPending) return;
+    const avvia = avviaAttestatiRef.current;
+    if (!avvia) return;
+    avvioAttestatiFatto.current = true;
+    avvia();
+  }, [caricamentoInCorso, registro.pronto, versioni.isPending]);
 
   if (loading || session.isLoading) return <div className="min-h-screen bg-background" />;
   if (!user || !s || s.owner_id !== user.id)
@@ -176,6 +201,12 @@ export function RegistroPage({ code }: { code: string }) {
     if (!p) return;
     await conControllo({ tipo: "registro", kind, tutta: tuttaLaClasse, anno, p });
   };
+  avviaAttestatiRef.current = kindFisso
+    ? () => {
+        setApriAttestatiSubito(true);
+        void apri(kindFisso, s.class_name ?? "", s.course_code ?? "", s.school_year ?? annoPredefinito(), false);
+      }
+    : null;
   const mostraRegistro = async (kind: CorsoKind, p: Attesa["p"], roster: Alunno[], tuttaLaClasse: boolean, conVerbali: boolean) => {
     setAnagrafica(roster);
     setRiserva(elencoDi(roster, p.cc.class_name, tuttaLaClasse));
@@ -273,7 +304,7 @@ export function RegistroPage({ code }: { code: string }) {
   }));
 
   if (vista === "registro" && iniziale)
-    return <RegistroEditor sedute={collegate.map((x) => x.id)} iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} verbali={verbaliAllegati} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} onIndietro={() => setVista("scelta")} />;
+    return <RegistroEditor sedute={collegate.map((x) => x.id)} iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} verbali={verbaliAllegati} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} apriAttestati={apriAttestatiSubito} onIndietro={() => { setApriAttestatiSubito(false); setVista("scelta"); }} />;
   if (vista === "verbali" && inizialeVerbali)
     return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")

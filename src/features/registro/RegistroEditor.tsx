@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      14
- * Data revisione: 29/12/2026
+ * Revisione:      15
+ * Data revisione: 30/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Registro: anteprima modificabile e stampa.
@@ -13,6 +13,7 @@
  *                 12: sezioni 7 e 8 per gli allegati, nell'ordine dell'indice.
  *                 13: nota e Verbali secondo il test (70%), recupero, data del corso.
  *                 14: la mappa aula riceve le righe del Registro per i numeri di posizione.
+ *                 15: apre subito la finestra Attestati quando richiesto dalla Regia.
  * ========================================================================== */
 import { riepilogoTest } from "./superamento";
 import { conAllegati } from "./allegati";
@@ -72,6 +73,7 @@ export function RegistroEditor({
   classeCorso,
   verbali,
   sedute,
+  apriAttestati,
 }: {
   /** Id di tutte le sedute del corso (per le consegne del test negli Attestati). */
   sedute: readonly string[];
@@ -87,6 +89,8 @@ export function RegistroEditor({
   aule: readonly DatiAula[];
   /** Seduta di cui allegare il gradimento (la seconda per lo Specifico). */
   gradimentoId?: string | undefined;
+  /** Se vero, apre subito la finestra Attestati appena il Registro è pronto. */
+  apriAttestati?: boolean | undefined;
   onIndietro: () => void;
 }) {
   const [sceltaGradimento, setSceltaGradimento] = useState<SceltaStampa>({ sintesi: false, schede: false });
@@ -101,6 +105,12 @@ export function RegistroEditor({
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [attestatiAperti, setAttestatiAperti] = useState(false);
+  const apertoAutomatico = useRef(false);
+  useEffect(() => {
+    if (!apriAttestati || apertoAutomatico.current || !registro.pronto) return;
+    apertoAutomatico.current = true;
+    setAttestatiAperti(true);
+  }, [apriAttestati, registro.pronto]);
   // Serializza gli aggiornamenti: il testo più recente non può essere sovrascritto da una richiesta precedente.
   const queue = useRef<Promise<void>>(Promise.resolve());
   const unsaved = useRef(new Map<string, string>());

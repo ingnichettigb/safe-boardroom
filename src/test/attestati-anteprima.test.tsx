@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         attestati-anteprima.test.tsx
- * Revisione:      01
+ * Revisione:      02
  * Data revisione: 30/12/2026
  * Percorso:       src/test/attestati-anteprima.test.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -8,34 +8,28 @@
  *                 su ogni riga, pulsante in fondo, Precedente/Successivo,
  *                 anteprima anche senza test consegnato) senza salvare né
  *                 contare stampe.
+ * Modifiche:      Allineati i tipi mock a Consegna, SchedaAttestato,
+ *                 RigaReg, EsitoRiga e statoIniziale.
  * ========================================================================== */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FinestraAttestati } from "@/features/attestati/FinestraAttestati";
-import type { SchedaAttestato } from "@/features/attestati/dati";
+import type { Consegna, SchedaAttestato } from "@/features/attestati/dati";
 import type { Emessi } from "@/features/attestati/emissione";
 import { statoIniziale } from "@/features/registro/corsi";
 
-const consegneBase = [
+const consegneBase: Consegna[] = [
   {
-    session_id: "s1",
-    fiscal_code: "RSSMRA08A01D150A",
-    last_name: "ROSSI",
-    first_name: "MARIO",
-    class_name: "3A LIC",
+    cf: "RSSMRA08A01D150A",
     submitted_at: "2026-12-01T10:00:00.000Z",
-    correct_count: 28,
-    total_count: 30,
+    score: 28,
+    domande: 30,
   },
   {
-    session_id: "s1",
-    fiscal_code: "BNCLCU08B02D150B",
-    last_name: "BIANCHI",
-    first_name: "LUCA",
-    class_name: "3A LIC",
+    cf: "BNCLCU08B02D150B",
     submitted_at: "2026-12-01T10:00:00.000Z",
-    correct_count: 29,
-    total_count: 30,
+    score: 29,
+    domande: 30,
   },
 ];
 
@@ -65,30 +59,34 @@ afterEach(cleanup);
 
 const anagrafica: SchedaAttestato[] = [
   {
+    id: "a1",
     fiscal_code: "RSSMRA08A01D150A",
     last_name: "ROSSI",
     first_name: "MARIO",
     class_name: "3A LIC",
     birth_place: "CREMONA",
     birth_date: "2008-01-01",
-    gender: "M",
+    sex: "M",
   },
   {
+    id: "a2",
     fiscal_code: "BNCLCU08B02D150B",
     last_name: "BIANCHI",
     first_name: "LUCA",
     class_name: "3A LIC",
     birth_place: "CREMONA",
     birth_date: "2008-02-02",
-    gender: "M",
+    sex: "M",
   },
 ];
 
 const monta = (onSalva = vi.fn().mockResolvedValue(true), emessi: Emessi = {}) => {
-  const dati = statoIniziale("base", {
+  const dati = statoIniziale({
+    kind: "base",
     classe: "3A LIC",
     codice: "26_FGLB04_S1",
-    docente: "Nichetti GB",
+    data: "01/12/2026",
+    nomi: ["ROSSI MARIO", "BIANCHI LUCA"],
   });
   return {
     onSalva,
@@ -100,34 +98,42 @@ const monta = (onSalva = vi.fn().mockResolvedValue(true), emessi: Emessi = {}) =
         calc={{
           righe: [
             {
-              posizione: 1,
+              key: "ROSSI|MARIO",
               nome: "ROSSI MARIO",
               classe: "3A LIC",
-              chiave: "ROSSI|MARIO",
+              iscritto: true,
+              giorno: 0,
               cf: "RSSMRA08A01D150A",
-              presente: true,
             },
             {
-              posizione: 2,
+              key: "BIANCHI|LUCA",
               nome: "BIANCHI LUCA",
               classe: "3A LIC",
-              chiave: "BIANCHI|LUCA",
+              iscritto: true,
+              giorno: 0,
               cf: "BNCLCU08B02D150B",
-              presente: true,
             },
           ],
           esiti: [
             {
-              chiave: "ROSSI|MARIO",
-              stato: "presente",
-              ore: [["08:00-09:00"]],
-              motivi: [],
+              ore: [[true, true, true, true]],
+              perse: 0,
+              frequentate: 4,
+              oltre: false,
+              esito: "presente",
+              asterisco: false,
+              giorniRiconosciuti: [true],
+              oreRiconosciute: 4,
             },
             {
-              chiave: "BIANCHI|LUCA",
-              stato: "presente",
-              ore: [["08:00-09:00"]],
-              motivi: [],
+              ore: [[true, true, true, true]],
+              perse: 0,
+              frequentate: 4,
+              oltre: false,
+              esito: "presente",
+              asterisco: false,
+              giorniRiconosciuti: [true],
+              oreRiconosciute: 4,
             },
           ],
           svolti: [true],
