@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      16
+ * Revisione:      17
  * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -15,6 +15,7 @@
  *                 14: la mappa aula riceve le righe del Registro per i numeri di posizione.
  *                 15: apre subito la finestra Attestati quando richiesto dalla Regia.
  *                 31/12/2026: firma del formatore su copertina e Verbali, chiesta alla prima stampa.
+ *                 17: stessa firma nei riquadri orari con argomenti spuntati.
  * ========================================================================== */
 import { FinestraFirma } from "@/features/firma/FinestraFirma";
 import { useFirmaStampa } from "@/features/firma/use-firma-stampa";
@@ -279,7 +280,7 @@ export function RegistroEditor({
       {
         chiave: `o${k}`,
         nome: fogli > 1 ? `Registro, parte ${k + 1}: ore di lezione` : "Registro: ore di lezione",
-        corpo: <PaginaOre dati={vista} parte={k} set={set} setBlocco={setBlocco} />,
+        corpo: <PaginaOre dati={vista} parte={k} set={set} setBlocco={setBlocco} firmaDocenteImg={firma.firma} />,
       },
     ]),
     {

@@ -1,11 +1,12 @@
 /* ==========================================================================
  * Titolo:         PaginaRegistro.tsx
- * Revisione:      03
- * Data revisione: 29/12/2026
+ * Revisione:      04
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/PaginaRegistro.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Evidenzia le righe degli omonimi da risolvere.
  *                 29/12/2026: nota sui presenti e titolo della classe su due righe.
+ *                 31/12/2026: firma del formatore nelle ore con argomenti spuntati.
  * ========================================================================== */
 import {
   Tooltip,
@@ -32,7 +33,9 @@ type Props = {
   setBlocco: (i: number, p: Partial<Blocco>) => void;
 };
 type PropsElenco = Pick<Props, "dati" | "parte" | "set"> & { spunte: boolean[][][]; onSpunta: (riga: number, giorno: number, ora: number) => void; evidenzia?: ReadonlySet<number> };
-type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco">;
+type PropsOre = Pick<Props, "dati" | "parte" | "set" | "setBlocco"> & {
+  firmaDocenteImg?: string | null;
+};
 
 const colonne = (n: number) => ({ gridTemplateColumns: `8mm 72mm repeat(${n}, 1fr)` });
 
@@ -126,7 +129,7 @@ export function PaginaElenco({ dati, parte, set, spunte, onSpunta, evidenzia }: 
 }
 
 /** Pagina A4: le ore di lezione della parte, firme, note ed esito. */
-export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
+export function PaginaOre({ dati, parte, set, setBlocco, firmaDocenteImg }: PropsOre) {
   const primo = dati.oreSedute.slice(0, parte).reduce((a, b) => a + b, 0);
   const blocchi = dati.blocchi.slice(primo, primo + (dati.oreSedute[parte] ?? 0));
   const toggleLezione = (i: number, b: Blocco, l: Lezione, on: boolean) =>
@@ -226,8 +229,11 @@ export function PaginaOre({ dati, parte, set, setBlocco }: PropsOre) {
                   </div>
                 </div>
                 <div className="grid h-[9mm] grid-cols-2">
-                  <div className="border-r border-cornice px-1 py-0.5">
-                    Firme: <span className="text-[9px]">(docente)</span>
+                  <div className="flex min-w-0 items-center gap-2 overflow-hidden border-r border-cornice px-1 py-0.5">
+                    <span className="shrink-0">Firme: <span className="text-[9px]">(docente)</span></span>
+                    {firmaDocenteImg && b.argomenti.length > 0 && (
+                      <img data-firma src={firmaDocenteImg} alt="Firma del formatore" className="h-[7mm] min-w-0 max-w-[42mm] flex-1 object-contain object-left" />
+                    )}
                   </div>
                   <div className="px-1 py-0.5 text-[9px]">(Tutor)</div>
                 </div>
