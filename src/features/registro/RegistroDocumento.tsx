@@ -1,9 +1,10 @@
 /**
  * File:        RegistroDocumento.tsx
  * Percorso:    src/features/registro/RegistroDocumento.tsx
- * Ultima mod.: 29/12/2026
- * Scopo:       Documento del Registro (intestazione, mappa aula, elenco dei presenti, firma): visibile a schermo e in stampa/PDF.
+ * Ultima mod.: 31/12/2026
+ * Scopo:       Documento del Registro (intestazione, mappa aula, elenco dei presenti): visibile a schermo e in stampa/PDF.
  * Modifica:    29/12/2026: numero di posizione del Registro nei banchi; elenco in ordine di Registro con riga vuota per gli assenti.
+ * Modifica:    31/12/2026: tolta la riga vuota della firma del docente.
  */
 import type { ComponentProps } from "react";
 import { TitoloCorso } from "./TitoloCorso";
@@ -115,11 +116,6 @@ export function RegistroDocumento({
           </tbody>
         </table>
       </div>
-
-      <footer className="mt-8 flex items-end justify-between border-t border-cornice pt-4 text-xs">
-        <span />
-        <div className="text-right font-medium">Firma del Docente / Formatore: _________________________________</div>
-      </footer>
     </section>
   );
 }

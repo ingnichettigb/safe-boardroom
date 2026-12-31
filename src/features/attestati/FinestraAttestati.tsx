@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         FinestraAttestati.tsx
- * Revisione:      05
- * Data revisione: 30/12/2026
+ * Revisione:      06
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/attestati/FinestraAttestati.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Riepilogo degli iscritti, anteprima e stampa/PDF degli
@@ -12,6 +12,7 @@
  *                 salvare né contare stampe.
  *                 28/12/2026 - Conta le stampe di ogni attestato e chiede conferma prima di ristampare.
  *                 29/12/2026: riceve l'esito del recupero.
+ *                 31/12/2026: firma del formatore su anteprima e stampa.
  * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -28,6 +29,8 @@ import {
 import type { DatiRegistro } from "@/features/registro/corsi";
 import type { EsitoRiga, RigaReg } from "@/features/registro/ordine";
 import intestazione from "@/features/registro/assets/intestazione-aselli-larga.png";
+import { FinestraFirma } from "@/features/firma/FinestraFirma";
+import { useFirmaStampa } from "@/features/firma/use-firma-stampa";
 import {
   annoCorso,
   argomentiSvolti,
@@ -120,6 +123,7 @@ export function FinestraAttestati({
   recupero,
 }: ProprietaFinestra) {
   const test = useAttestati(sedute, aperta);
+  const firma = useFirmaStampa(aperta ? sedute[0] : null);
   const [esclusi, setEsclusi] = useState<ReadonlySet<string>>(new Set());
   const [stampa, setStampa] = useState<{ fogli: Foglio[]; file: string } | null>(null);
   const [anteprima, setAnteprima] = useState<StatoAnteprima | null>(null);
@@ -449,7 +453,11 @@ export function FinestraAttestati({
                           size="sm"
                           variant="outline"
                           disabled={!!stampa || salvando}
-                          onClick={() => void avvia([v], (fogli) => nomeSingolo(fogli[0]!))}
+                          onClick={() =>
+                            firma.richiedi(
+                              () => void avvia([v], (fogli) => nomeSingolo(fogli[0]!)),
+                            )
+                          }
                         >
                           Stampa/PDF singolo
                         </Button>
@@ -496,9 +504,11 @@ export function FinestraAttestati({
               </>
             ) : (
               <>
+                <Button variant="ghost" className="ml-auto" onClick={firma.apri}>
+                  {firma.firma ? "Sostituisci firma" : "Firma del formatore"}
+                </Button>
                 <Button
                   variant="outline"
-                  className="ml-auto"
                   disabled={!ordinate.length || !!stampa || salvando}
                   onClick={() => setAnteprima({ lista: listaAnteprima, indice: 0 })}
                 >
@@ -508,14 +518,17 @@ export function FinestraAttestati({
                   variant="outline"
                   disabled={!pronto || !scelti.length || !!stampa || salvando}
                   onClick={() =>
-                    void prepara(scelti).then((fogli) => fogli && stampaProssimo(fogli, 0))
+                    firma.richiedi(
+                      () =>
+                        void prepara(scelti).then((fogli) => fogli && stampaProssimo(fogli, 0)),
+                    )
                   }
                 >
                   Tutti, un file per alunno
                 </Button>
                 <Button
                   disabled={!pronto || !scelti.length || !!stampa || salvando}
-                  onClick={() => void avvia(scelti, nomeUnico)}
+                  onClick={() => firma.richiedi(() => void avvia(scelti, nomeUnico))}
                 >
                   <FileDown className="h-4 w-4" /> Tutti in un unico PDF
                 </Button>
@@ -563,6 +576,7 @@ export function FinestraAttestati({
                 corso={foglioAnteprima.corso}
                 voce={foglioAnteprima.voce}
                 file={fileAnteprima}
+                firmaDocenteImg={firma.firma}
               />
             )}
           </div>
@@ -602,11 +616,18 @@ export function FinestraAttestati({
           <div className="attestati-stampa">
             <style>{STAMPA_CSS + ATTESTATO_CSS}</style>
             {stampa.fogli.map((x) => (
-              <PaginaAttestato key={x.key} corso={x.corso} voce={x.voce} file={stampa.file} />
+              <PaginaAttestato
+                key={x.key}
+                corso={x.corso}
+                voce={x.voce}
+                file={stampa.file}
+                firmaDocenteImg={firma.firma}
+              />
             ))}
           </div>,
           document.body,
         )}
+      <FinestraFirma {...firma.finestra} />
     </>
   );
 }

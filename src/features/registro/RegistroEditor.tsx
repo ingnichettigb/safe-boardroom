@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      15
- * Data revisione: 30/12/2026
+ * Revisione:      16
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Registro: anteprima modificabile e stampa.
@@ -14,7 +14,10 @@
  *                 13: nota e Verbali secondo il test (70%), recupero, data del corso.
  *                 14: la mappa aula riceve le righe del Registro per i numeri di posizione.
  *                 15: apre subito la finestra Attestati quando richiesto dalla Regia.
+ *                 31/12/2026: firma del formatore su copertina e Verbali, chiesta alla prima stampa.
  * ========================================================================== */
+import { FinestraFirma } from "@/features/firma/FinestraFirma";
+import { useFirmaStampa } from "@/features/firma/use-firma-stampa";
 import { riepilogoTest } from "./superamento";
 import { conAllegati } from "./allegati";
 import { confermaStampa, conTestFinale } from "./avviso-stampa";
@@ -106,6 +109,7 @@ export function RegistroEditor({
   const [busy, setBusy] = useState(false);
   const [attestatiAperti, setAttestatiAperti] = useState(false);
   const apertoAutomatico = useRef(false);
+  const firma = useFirmaStampa(sedute[0]);
   useEffect(() => {
     if (!apriAttestati || apertoAutomatico.current || !registro.pronto) return;
     apertoAutomatico.current = true;
@@ -247,6 +251,9 @@ export function RegistroEditor({
       ...(prove?.daInterrogare.length ? [`da interrogare: ${prove.daInterrogare.join("; ")}`] : []),
     ];
     if (!confermaStampa(vista, avvisi)) return;
+    firma.richiedi(stampaRegistro);
+  };
+  const stampaRegistro = () => {
     const prima = document.title;
     // Il prefisso dell'anno è lo stesso del codice sessione.
     const anno = /^\d{2}-\d{2}_/.exec(ultima?.code ?? "")?.[0] ?? "";
@@ -261,7 +268,7 @@ export function RegistroEditor({
     {
       chiave: "cop",
       nome: "Copertina (pagina 1)",
-      corpo: <PaginaCopertina dati={vista} set={set} />,
+      corpo: <PaginaCopertina dati={vista} set={set} firmaDocenteImg={firma.firma} />,
     },
     ...parti.flatMap((k) => [
       {
@@ -304,7 +311,7 @@ export function RegistroEditor({
       ? [{ chiave: "assenti", nome: "Foglio assenti (in aggiunta)", corpo: <PaginaAssenti dati={vista} set={set} /> }]
       : []),
     ...conAllegati(
-      datiVerbali ? pagineVerbali(datiVerbali, (p) => setModificheVerbali((m) => ({ ...m, ...p }))).map((p) => ({ ...p, chiave: `verbali-${p.chiave}` })) : [],
+      datiVerbali ? pagineVerbali(datiVerbali, (p) => setModificheVerbali((m) => ({ ...m, ...p })), firma.firma).map((p) => ({ ...p, chiave: `verbali-${p.chiave}` })) : [],
       gradimento.pagine,
       test.pagine,
     ),
@@ -357,11 +364,15 @@ export function RegistroEditor({
           <Button variant="outline" disabled={blocked || !registro.pronto} onClick={() => setAttestatiAperti(true)}>
             <Award className="h-4 w-4" /> Attestati
           </Button>
+          <Button variant="ghost" onClick={firma.apri}>
+            {firma.firma ? "Sostituisci firma" : "Firma del formatore"}
+          </Button>
           <Button disabled={blocked || bloccoStampa || !prove || test.inAttesa || gradimento.inAttesa} onClick={creaPdf}>
             <FileDown className="h-4 w-4" /> {verbali ? "Crea PDF unico (A4)" : "Crea PDF (A4)"}
           </Button>
         </div>
       </header>
+      <FinestraFirma {...firma.finestra} />
       <FinestraAttestati recupero={registro.s.recupero} aperta={attestatiAperti} onChiudi={() => setAttestatiAperti(false)} dati={vista} calc={calc} anagrafica={anagrafica} classeCorso={classeCorso} sedute={sedute}
         prefisso={/^\d{2}-\d{2}_/.exec(ultima?.code ?? "")?.[0] ?? ""}
         emessi={(registro.s.emessi ?? {}) as Emessi} immagini={registro.s.intestazioniEmesse ?? {}} onSalva={registro.salva} />

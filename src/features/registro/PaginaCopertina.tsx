@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         PaginaCopertina.tsx
- * Revisione:      02
- * Data revisione: 26/12/2026
+ * Revisione:      03
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/PaginaCopertina.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Domanda «Per i prossimi registri / Solo per questo» sugli argomenti modificati.
+ *                 31/12/2026: firma del formatore sulla riga del Docente.
  * ========================================================================== */
 import { Plus, X } from "lucide-react";
 import { Campo, Testo } from "./campi";
@@ -24,7 +25,7 @@ type Props = {
 const FIRMA = "inline-block h-4 w-52 border-b border-cornice align-bottom";
 
 /** Pagina A4 di copertina: prima pagina del registro. */
-export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
+export function PaginaCopertina({ dati, set, firmaDocenteImg }: Pick<Props, "dati" | "set"> & { firmaDocenteImg?: string | null }) {
   const def = CORSI[dati.kind];
 
   return (
@@ -155,7 +156,12 @@ export function PaginaCopertina({ dati, set }: Pick<Props, "dati" | "set">) {
             onChange={(v) => set({ docente: v })}
             className="w-56 text-center"
           />
-          <span className={FIRMA} />
+          <span className={`${FIRMA} relative`}>
+            {firmaDocenteImg && (
+              // Fuori dal flusso: la pagina A4 non si allunga.
+              <img data-firma src={firmaDocenteImg} alt="Firma del formatore" className="absolute bottom-0 left-0 h-10 w-full object-contain" />
+            )}
+          </span>
         </p>
         <p className="text-left">
           Soggetto organizzatore del corso{" "}

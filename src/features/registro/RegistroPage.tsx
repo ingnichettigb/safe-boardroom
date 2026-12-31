@@ -1,13 +1,14 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      13
- * Data revisione: 30/12/2026
+ * Revisione:      14
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
  *                 29/12/2026: la data svolta vale in tutto il fascicolo.
  *                 12: la Mappa aula riceve le righe del Registro per i numeri di posizione.
  *                 13: con ?attestati=1 apre subito il Registro e la finestra Attestati.
+ *                 31/12/2026: passa la seduta ai Verbali per la firma.
  * ========================================================================== */
 import { prefissoAnno } from "@/features/alunni/anagrafica";
 import { campiRegistro, campiVerbali, valida } from "@/features/scuola/dati";
@@ -306,7 +307,7 @@ export function RegistroPage({ code }: { code: string }) {
   if (vista === "registro" && iniziale)
     return <RegistroEditor sedute={collegate.map((x) => x.id)} iniziale={iniziale} registro={registro} riserva={riserva} anagrafica={anagrafica} classeCorso={classeCorso} verbali={verbaliAllegati} aule={aule} gradimentoId={multi ? collegate[seduteDelCorso(s.course_kind) - 1]?.id : prima.id} apriAttestati={apriAttestatiSubito} onIndietro={() => { setApriAttestatiSubito(false); setVista("scelta"); }} />;
   if (vista === "verbali" && inizialeVerbali)
-    return <VerbaliEditor iniziale={inizialeVerbali} onIndietro={() => setVista("scelta")} />;
+    return <VerbaliEditor iniziale={inizialeVerbali} sessionId={prima.id} onIndietro={() => setVista("scelta")} />;
   if (vista === "aula")
     return <RegistroAula s={s} hidden={hidden} people={people} righe={registro.calcola(riserva, anagrafica, classeCorso || (s.class_name ?? "")).righe} onIndietro={() => setVista("scelta")} />;
 

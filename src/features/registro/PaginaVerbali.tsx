@@ -1,7 +1,8 @@
 /**
  * File:        PaginaVerbali.tsx
  * Percorso:    src/features/registro/PaginaVerbali.tsx
- * Ultima mod.: 20/12/2026
+ * Ultima mod.: 31/12/2026
+ * Modifica:    31/12/2026: firma del formatore nelle pagine 3 e 5.
  * Scopo:       Le 9 pagine del Fascicolo del corso (0-8): copertina, pagine guida «vedi allegato», docenti, progetto formativo, verbale finale.
  */
 import type { ReactNode } from "react";
@@ -11,6 +12,7 @@ import { ANNO_ACCORDO, type DatiVerbali } from "./verbali";
 import intestazione from "./assets/intestazione-aselli.png";
 
 type P = { dati: DatiVerbali; set: (p: Partial<DatiVerbali>) => void };
+type ConFirma = P & { firmaDocenteImg?: string | null | undefined };
 
 function PeriodoCodice({ dati, set }: P) {
   return (
@@ -107,7 +109,7 @@ export function PaginaGuida({ n, titolo, testo, riga = false, dati, set }: P & {
 }
 
 /** Pagina 3: elenco docenti con firma (resta così: si firma tutto dopo). */
-export function PaginaDocenti({ dati, set }: P) {
+export function PaginaDocenti({ dati, set, firmaDocenteImg }: ConFirma) {
   return (
     <Foglio n={3} dati={dati} set={set} titolo="ELENCO DOCENTI DEL CORSO">
       <div className="mt-14 flex justify-center gap-12 text-center text-[12px]">
@@ -121,7 +123,11 @@ export function PaginaDocenti({ dati, set }: P) {
         </div>
         <div>
           <p>Firma</p>
-          <Campo label="Firma" value={dati.firmaDocente} onChange={(v) => set({ firmaDocente: v })} className="mt-2 w-52 border-b-2 border-dashed border-cornice text-center font-serif text-[14px] italic" />
+          {firmaDocenteImg ? (
+            <img data-firma src={firmaDocenteImg} alt="Firma del formatore" className="mt-2 h-12 w-52 border-b-2 border-dashed border-cornice object-contain" />
+          ) : (
+            <Campo label="Firma" value={dati.firmaDocente} onChange={(v) => set({ firmaDocente: v })} className="mt-2 w-52 border-b-2 border-dashed border-cornice text-center font-serif text-[14px] italic" />
+          )}
         </div>
       </div>
     </Foglio>
@@ -166,7 +172,7 @@ function Voce({ nome, forte = false, children }: { nome: string; forte?: boolean
 }
 
 /** Pagina 5 (verticale): verbale della verifica finale. */
-export function PaginaVerbale({ dati, set }: P) {
+export function PaginaVerbale({ dati, set, firmaDocenteImg }: ConFirma) {
   const campo = (k: "ateco" | "monteOre" | "periodo" | "codiceCorso" | "iscritti" | "assenti" | "superati" | "organizzatore" | "sede" | "modalita", label: string) => (
     <Campo label={label} value={dati[k]} onChange={(v) => set({ [k]: v } as Partial<DatiVerbali>)} className="w-full" />
   );
@@ -195,7 +201,11 @@ export function PaginaVerbale({ dati, set }: P) {
         <div className="border-b border-cornice p-2">
           <p>Docente che ha erogato il corso (RSPP)</p>
           <p className="font-bold">{dati.docente}</p>
-          <Campo label="Firma digitale docente" value={dati.firmaDigitale} onChange={(v) => set({ firmaDigitale: v })} className="w-40" />
+          {firmaDocenteImg ? (
+            <img data-firma src={firmaDocenteImg} alt="Firma del formatore" className="h-8 w-40 object-contain object-left" />
+          ) : (
+            <Campo label="Firma digitale docente" value={dati.firmaDigitale} onChange={(v) => set({ firmaDigitale: v })} className="w-40" />
+          )}
         </div>
         <div className="border-b border-cornice p-2">
           <p>Datore di Lavoro</p>

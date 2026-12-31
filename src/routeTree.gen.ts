@@ -21,6 +21,7 @@ import { Route as ApiPostSpeechRouteImport } from './routes/api/post-speech'
 import { Route as ApiTestCartaRouteImport } from './routes/api/test-carta'
 import { Route as AulaQrCodeRouteImport } from './routes/aula-qr/$code'
 import { Route as AulaCodeRouteImport } from './routes/aula/$code'
+import { Route as FirmaQrTokenRouteImport } from './routes/firma-qr/$token'
 import { Route as GradimentoQrCodeRouteImport } from './routes/gradimento-qr/$code'
 import { Route as GradimentoRegiaCodeRouteImport } from './routes/gradimento-regia/$code'
 import { Route as GradimentoCodeRouteImport } from './routes/gradimento/$code'
@@ -38,6 +39,7 @@ import { Route as TestCartaTokenRouteImport } from './routes/test-carta/$token'
 import { Route as TestQrCodeRouteImport } from './routes/test-qr/$code'
 import { Route as TestRegiaCodeRouteImport } from './routes/test-regia/$code'
 import { Route as TestCodeRouteImport } from './routes/test/$code'
+import { Route as ApiPublicFirmaQrRouteImport } from './routes/api/public/firma-qr'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -97,6 +99,11 @@ const AulaQrCodeRoute = AulaQrCodeRouteImport.update({
 const AulaCodeRoute = AulaCodeRouteImport.update({
   id: '/aula/$code',
   path: '/aula/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirmaQrTokenRoute = FirmaQrTokenRouteImport.update({
+  id: '/firma-qr/$token',
+  path: '/firma-qr/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GradimentoQrCodeRoute = GradimentoQrCodeRouteImport.update({
@@ -184,6 +191,11 @@ const TestCodeRoute = TestCodeRouteImport.update({
   path: '/test/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicFirmaQrRoute = ApiPublicFirmaQrRouteImport.update({
+  id: '/api/public/firma-qr',
+  path: '/api/public/firma-qr',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -198,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/api/test-carta': typeof ApiTestCartaRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/firma-qr/$token': typeof FirmaQrTokenRoute
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
@@ -215,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/test-regia/$code': typeof TestRegiaCodeRoute
   '/test/$code': typeof TestCodeRoute
   '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
+  '/api/public/firma-qr': typeof ApiPublicFirmaQrRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -229,6 +243,7 @@ export interface FileRoutesByTo {
   '/api/test-carta': typeof ApiTestCartaRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/firma-qr/$token': typeof FirmaQrTokenRoute
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
@@ -246,6 +261,7 @@ export interface FileRoutesByTo {
   '/test-regia/$code': typeof TestRegiaCodeRoute
   '/test/$code': typeof TestCodeRoute
   '/pubblica-pdf': typeof PubblicaPdfIndexRoute
+  '/api/public/firma-qr': typeof ApiPublicFirmaQrRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -261,6 +277,7 @@ export interface FileRoutesById {
   '/api/test-carta': typeof ApiTestCartaRoute
   '/aula-qr/$code': typeof AulaQrCodeRoute
   '/aula/$code': typeof AulaCodeRoute
+  '/firma-qr/$token': typeof FirmaQrTokenRoute
   '/gradimento-qr/$code': typeof GradimentoQrCodeRoute
   '/gradimento-regia/$code': typeof GradimentoRegiaCodeRoute
   '/gradimento/$code': typeof GradimentoCodeRoute
@@ -278,6 +295,7 @@ export interface FileRoutesById {
   '/test-regia/$code': typeof TestRegiaCodeRoute
   '/test/$code': typeof TestCodeRoute
   '/pubblica-pdf/': typeof PubblicaPdfIndexRoute
+  '/api/public/firma-qr': typeof ApiPublicFirmaQrRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -294,6 +312,7 @@ export interface FileRouteTypes {
     | '/api/test-carta'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/firma-qr/$token'
     | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
@@ -311,6 +330,7 @@ export interface FileRouteTypes {
     | '/test-regia/$code'
     | '/test/$code'
     | '/pubblica-pdf/'
+    | '/api/public/firma-qr'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -325,6 +345,7 @@ export interface FileRouteTypes {
     | '/api/test-carta'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/firma-qr/$token'
     | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
@@ -342,6 +363,7 @@ export interface FileRouteTypes {
     | '/test-regia/$code'
     | '/test/$code'
     | '/pubblica-pdf'
+    | '/api/public/firma-qr'
   id:
     | '__root__'
     | '/'
@@ -356,6 +378,7 @@ export interface FileRouteTypes {
     | '/api/test-carta'
     | '/aula-qr/$code'
     | '/aula/$code'
+    | '/firma-qr/$token'
     | '/gradimento-qr/$code'
     | '/gradimento-regia/$code'
     | '/gradimento/$code'
@@ -373,6 +396,7 @@ export interface FileRouteTypes {
     | '/test-regia/$code'
     | '/test/$code'
     | '/pubblica-pdf/'
+    | '/api/public/firma-qr'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -388,6 +412,7 @@ export interface RootRouteChildren {
   ApiTestCartaRoute: typeof ApiTestCartaRoute
   AulaQrCodeRoute: typeof AulaQrCodeRoute
   AulaCodeRoute: typeof AulaCodeRoute
+  FirmaQrTokenRoute: typeof FirmaQrTokenRoute
   GradimentoQrCodeRoute: typeof GradimentoQrCodeRoute
   GradimentoRegiaCodeRoute: typeof GradimentoRegiaCodeRoute
   GradimentoCodeRoute: typeof GradimentoCodeRoute
@@ -405,6 +430,7 @@ export interface RootRouteChildren {
   TestRegiaCodeRoute: typeof TestRegiaCodeRoute
   TestCodeRoute: typeof TestCodeRoute
   PubblicaPdfIndexRoute: typeof PubblicaPdfIndexRoute
+  ApiPublicFirmaQrRoute: typeof ApiPublicFirmaQrRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -491,6 +517,13 @@ declare module '@tanstack/react-router' {
       path: '/aula/$code'
       fullPath: '/aula/$code'
       preLoaderRoute: typeof AulaCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/firma-qr/$token': {
+      id: '/firma-qr/$token'
+      path: '/firma-qr/$token'
+      fullPath: '/firma-qr/$token'
+      preLoaderRoute: typeof FirmaQrTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gradimento-qr/$code': {
@@ -612,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TestCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/firma-qr': {
+      id: '/api/public/firma-qr'
+      path: '/api/public/firma-qr'
+      fullPath: '/api/public/firma-qr'
+      preLoaderRoute: typeof ApiPublicFirmaQrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -628,6 +668,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTestCartaRoute: ApiTestCartaRoute,
   AulaQrCodeRoute: AulaQrCodeRoute,
   AulaCodeRoute: AulaCodeRoute,
+  FirmaQrTokenRoute: FirmaQrTokenRoute,
   GradimentoQrCodeRoute: GradimentoQrCodeRoute,
   GradimentoRegiaCodeRoute: GradimentoRegiaCodeRoute,
   GradimentoCodeRoute: GradimentoCodeRoute,
@@ -645,6 +686,7 @@ const rootRouteChildren: RootRouteChildren = {
   TestRegiaCodeRoute: TestRegiaCodeRoute,
   TestCodeRoute: TestCodeRoute,
   PubblicaPdfIndexRoute: PubblicaPdfIndexRoute,
+  ApiPublicFirmaQrRoute: ApiPublicFirmaQrRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

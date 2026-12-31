@@ -1,13 +1,14 @@
 /* ==========================================================================
  * Titolo:         PaginaAttestato.tsx
- * Revisione:      03
- * Data revisione: 30/12/2026
+ * Revisione:      04
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/attestati/PaginaAttestato.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Attestato di un partecipante: due pagine A4 orizzontali.
  * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
  *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 27/12/2026 - Ruolo memorizzato; "il Sig./la Sig.ra" dal codice fiscale.
+ *                 31/12/2026: firma grafica del formatore al posto di «f.to digitalmente» del docente.
  * ========================================================================== */
 import {
   dataItaliana,
@@ -68,6 +69,7 @@ export const ATTESTATO_CSS = `
 .att-firme>div{width:50%;padding:1mm 1.5mm!important;min-height:17mm}
 .att-firme>div+div{border-left:1px solid #0047ff;text-align:center}
 .att-ultima{border-bottom:1px solid #0047ff}
+.att-firma{display:block;height:7mm;max-width:60mm;object-fit:contain;object-position:left}
 .att-nota{font-size:7.5pt;font-style:italic}
 .att-file{position:absolute;left:13mm;bottom:5mm;font-size:6.5pt}
 .att-retro{padding:28mm 30mm 0}
@@ -80,10 +82,12 @@ export function PaginaAttestato({
   corso,
   voce,
   file,
+  firmaDocenteImg,
 }: {
   corso: CorsoAttestato;
   voce: Voce;
   file: string;
+  firmaDocenteImg?: string | null | undefined;
 }) {
   const s = voce.scheda;
   const rischio = rischioAttestato(corso.kind, corso.codice);
@@ -180,9 +184,18 @@ export function PaginaAttestato({
           <div>
             <p>Docente che ha erogato il corso RSPP</p>
             <p>{corso.docente}</p>
-            <p>
-              <i>f.to digitalmente</i>
-            </p>
+            {firmaDocenteImg ? (
+              <img
+                data-firma
+                src={firmaDocenteImg}
+                alt="Firma del formatore"
+                className="att-firma"
+              />
+            ) : (
+              <p>
+                <i>f.to digitalmente</i>
+              </p>
+            )}
           </div>
           <div>
             <p>(Datore di Lavoro {corso.datore})</p>

@@ -1,12 +1,15 @@
 /* ==========================================================================
  * Titolo:         VerbaliEditor.tsx
- * Revisione:      02
- * Data revisione: 24/12/2026
+ * Revisione:      03
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/VerbaliEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Modifiche:      Elenco delle pagine spostato in pagine-verbali.tsx, condiviso con il PDF unico.
+ *                 31/12/2026: firma del formatore.
  * ========================================================================== */
 import { useState } from "react";
+import { FinestraFirma } from "@/features/firma/FinestraFirma";
+import { useFirmaStampa } from "@/features/firma/use-firma-stampa";
 import { ArrowLeft, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { confermaStampa } from "./avviso-stampa";
@@ -16,14 +19,27 @@ import { nomeFileVerbali, VERBALI_PRINT_CSS, type DatiVerbali } from "./verbali"
 
 const ZOOM = [0.5, 0.75, 1] as const;
 
-export function VerbaliEditor({ iniziale, onIndietro }: { iniziale: DatiVerbali; onIndietro: () => void }) {
+export function VerbaliEditor({
+  iniziale,
+  sessionId,
+  onIndietro,
+}: {
+  iniziale: DatiVerbali;
+  /** Prima seduta del corso: serve per la firma. */
+  sessionId: string;
+  onIndietro: () => void;
+}) {
+  const firma = useFirmaStampa(sessionId);
   const [dati, setDati] = useState<DatiVerbali>(iniziale);
   const [zoom, setZoom] = useState<number>(0.5);
   const set = (p: Partial<DatiVerbali>) => setDati((d) => ({ ...d, ...p }));
-  const pagine = pagineVerbali(dati, set);
+  const pagine = pagineVerbali(dati, set, firma.firma);
 
   const creaPdf = () => {
     if (!confermaStampa()) return;
+    firma.richiedi(stampaVerbali);
+  };
+  const stampaVerbali = () => {
     // Il nome del PDF proposto dal browser è il titolo della pagina.
     const prima = document.title;
     document.title = nomeFileVerbali(dati);
@@ -50,11 +66,15 @@ export function VerbaliEditor({ iniziale, onIndietro }: { iniziale: DatiVerbali;
               {Math.round(z * 100)}%
             </Button>
           ))}
+          <Button variant="ghost" onClick={firma.apri}>
+            {firma.firma ? "Sostituisci firma" : "Firma del formatore"}
+          </Button>
           <Button onClick={creaPdf}>
             <FileDown className="h-4 w-4" /> Crea PDF (A4)
           </Button>
         </div>
       </header>
+      <FinestraFirma {...firma.finestra} />
       <div className="px-6 py-6 print:p-0">
         {pagine.map((pg, i) => (
           <div key={pg.chiave} className="mb-6 print:mb-0">

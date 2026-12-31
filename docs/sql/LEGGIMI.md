@@ -1,9 +1,9 @@
-<!-- File: LEGGIMI.md | Percorso: docs/sql/ | Ultima modifica: 2026-12-30 | Scopo: ordine di esecuzione degli script SQL -->
+<!-- File: LEGGIMI.md | Percorso: docs/sql/ | Ultima modifica: 2026-12-31 | Scopo: ordine di esecuzione degli script SQL -->
 
 # Script SQL di SafeBoard
 
 Questi script servono a ricostruire il database partendo da zero. Il database in uso li contiene già: **non vanno rieseguiti lì**.
-Eccezioni: `identify_test_revoca.sql`, `aule_previste.sql`, `inviti.sql` e `corso_aggiornamento_preposti.sql`, `corso_integrazione.sql`, `corso_specifico_4h.sql`, `test_cartaceo.sql` e `test_cartaceo_foto.sql`, da eseguire una volta anche sul database in uso.
+Eccezioni: `identify_test_revoca.sql`, `aule_previste.sql`, `inviti.sql` e `corso_aggiornamento_preposti.sql`, `corso_integrazione.sql`, `corso_specifico_4h.sql`, `test_cartaceo.sql`, `test_cartaceo_foto.sql` e `firma_formatore.sql`, da eseguire una volta anche sul database in uso.
 
 Nessuno script contiene chiavi o segreti.
 
@@ -73,6 +73,7 @@ per questo non è in tabella: basta eseguire quello dei moduli.
 | 27 | `test_cartaceo_foto.sql` | foto del test su carta: `paper_test_uploads`, spazio privato `paper-tests`; **da eseguire anche sul database in uso** | `test_cartaceo.sql` |
 | 28 | `corso_integrazione.sql` | corso Integrazione per cambio sede o mansione (FAI004); **da eseguire anche sul database in uso** | `corso_aggiornamento_preposti.sql`, `test_gestione.sql` |
 | 29 | `corso_specifico_4h.sql` | corso specifico 4 ore (FSLP04, FSLPI04); **da eseguire anche sul database in uso** | `corso_integrazione.sql` |
+| 30 | `firma_formatore.sql` | firma del formatore: `trainer_signature_default`, `session_signatures`, `signature_challenges`; **da eseguire anche sul database in uso** (controllo: `firma_formatore_controllo.sql`) | base |
 
 **Note sull'ordine.** `test_accesso.sql` va prima di `test_gestione.sql`: il foglio del test (`test_paper`) usa gli stati
 creati dal primo. `test_gestione.sql` e `gradimento_gestione.sql` sostituiscono due funzioni di script precedenti

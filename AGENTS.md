@@ -1,4 +1,4 @@
-<!-- File: AGENTS.md | Percorso: / | Ultima modifica: 2026-12-30 | Modifica: regola corso specifico 4 ore -->
+<!-- File: AGENTS.md | Percorso: / | Ultima modifica: 2026-12-31 | Modifica: regola firma del formatore -->
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
@@ -71,3 +71,4 @@ use the editor.
 - Aggiornamento preposti (FLAP06) keeps its course texts and default test questions in `src/features/aggiornamento_preposti/` (`corso.ts`, `domande.ts`), not in `corsi.ts` or `features/test/`. Why: the trainer customizes it independently from Preposti.
 - Integrazione per cambio sede o mansione (FAI004, kind `integrazione`) keeps its course texts and default test questions in `src/features/integrazione/`; its third title line is `CorsoDef.accordo`. Why: customized independently from Specifico.
 - Corso specifico 4 ore (FSLP04, FSLPI04, kind `specifico_4h`) lives in `src/features/specifico_4h/` (`corso.ts`, `domande.ts`, `rischio.ts`); topics and norm are assigned in `corsi.ts` to avoid an import cycle. Why: its questions are customized independently from Specifico.
+- Trainer signature lives in `src/features/firma/` (schema `docs/sql/firma_formatore.sql`); one image per course, keyed on the first sitting; the phone writes only through `/api/public/firma-qr`. Why: owner-only, one-time QR.
