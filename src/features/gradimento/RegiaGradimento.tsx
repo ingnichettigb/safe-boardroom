@@ -1,12 +1,13 @@
 /* ==========================================================================
  * Titolo:         RegiaGradimento.tsx
- * Revisione:      04
+ * Revisione:      05
  * Data revisione: 27/12/2026
  * Percorso:       src/features/gradimento/RegiaGradimento.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Descrizione:    Regia del gradimento.
  * Modifiche:      Testi della versione pubblicata e pulsante Modifica domande.
  *                 03: con «Mostra autore» compaiono le note dell'alunno.
+ *                 05: pulsante «Importa gradimento da Excel».
  *                 04: pulsante «Stampa gradimento in bianco».
  * ========================================================================== */
 import { stampaConNome } from "@/lib/stampa";
@@ -30,6 +31,7 @@ import { seatLabel } from "@/features/presenze/aula";
 import { classCourseLabel } from "@/lib/safeboard";
 import { NoteAlunno, useNoteCorso } from "@/features/note/NoteNelGradimento";
 import { db } from "./db";
+import { ImportaGradimento } from "./ImportaGradimento";
 import { useAutori, useGradimento } from "./use-gradimento";
 import { formattaMedia, ordinaSchede, riepilogo } from "./domande";
 import { SchedaBiancaGradimento, Schede, Sintesi, useFoglioBianco } from "./pagine";
@@ -147,6 +149,9 @@ export function RegiaGradimento({ code }: { code: string }) {
                 <Maximize2 className="h-4 w-4" /> Vedi QR in Scheda
               </a>
             </Button>
+            {!primaSeduta && foglio && (
+              <ImportaGradimento sessionId={s.id} quante={foglio.domande.length} onFatto={() => void aggiorna()} />
+            )}
             <Button variant="outline" disabled={!foglioBianco} onClick={stampaBianca}>
               Stampa gradimento in bianco
             </Button>
