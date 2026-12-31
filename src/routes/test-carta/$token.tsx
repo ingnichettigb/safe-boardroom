@@ -63,7 +63,7 @@ function Pagina() {
 
   return (
     <main className="mx-auto min-h-screen max-w-md space-y-4 bg-background p-5">
-      <h1 className="text-xl font-bold">Test su carta</h1>
+      <h1 className="text-xl font-bold">Foglio su carta</h1>
       {fine ? (
         <p className="font-semibold text-success">Foto inviate alla Regia.</p>
       ) : (

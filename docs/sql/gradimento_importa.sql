@@ -24,7 +24,7 @@ BEGIN
     tok := COALESCE(a.participant_token, md5(_session_id::text || lower(r->>'name'))::uuid);
     new_id := NULL;
     INSERT INTO public.satisfaction_responses(session_id, participant_token, answers, reasons, questions_answer)
-      VALUES (_session_id, tok, ans, COALESCE(r->'reasons', '{}'), 'non_rilevata')
+      VALUES (_session_id, tok, ans, COALESCE(r->'reasons', '{}'), COALESCE(r->>'final', 'non_rilevata'))
       ON CONFLICT (session_id, participant_token) DO NOTHING RETURNING id INTO new_id;
     IF new_id IS NOT NULL THEN
       INSERT INTO public.satisfaction_authors(response_id, session_id, real_author_name, seat_id)

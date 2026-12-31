@@ -32,6 +32,7 @@ import { classCourseLabel } from "@/lib/safeboard";
 import { NoteAlunno, useNoteCorso } from "@/features/note/NoteNelGradimento";
 import { db } from "./db";
 import { ImportaGradimento } from "./ImportaGradimento";
+import { SuCarta } from "./SuCarta";
 import { useAutori, useGradimento } from "./use-gradimento";
 import { formattaMedia, ordinaSchede, riepilogo } from "./domande";
 import { SchedaBiancaGradimento, Schede, Sintesi, useFoglioBianco } from "./pagine";
@@ -151,6 +152,9 @@ export function RegiaGradimento({ code }: { code: string }) {
             </Button>
             {!primaSeduta && foglio && (
               <ImportaGradimento sessionId={s.id} quante={foglio.domande.length} onFatto={() => void aggiorna()} />
+            )}
+            {!primaSeduta && foglio && (
+              <SuCarta sessionId={s.id} mancano={mancano} foglio={foglio} onFatto={() => void aggiorna()} />
             )}
             <Button variant="outline" disabled={!foglioBianco} onClick={stampaBianca}>
               Stampa gradimento in bianco
