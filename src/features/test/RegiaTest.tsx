@@ -36,6 +36,7 @@ import { apriSuSecondoSchermo } from "@/lib/secondo-schermo";
 import { classCourseLabel, formatClock } from "@/lib/safeboard";
 import { db, type Impostazioni } from "./db";
 import { RiepilogoDomande } from "./RiepilogoDomande";
+import { ImportaTest } from "./importa/ImportaTest";
 import { ElencoTest } from "./ElencoTest";
 import { useElenco } from "./use-elenco";
 import { superato } from "./statistiche";
@@ -330,6 +331,20 @@ export function RegiaTest({ code }: { code: string }) {
               </p>
             )}
             {mostra && <RiepilogoDomande kind={kind} schede={schede} />}
+            {voci && (
+              <ImportaTest
+                sessionId={id}
+                kind={kind}
+                domande={carta.data?.domande ?? []}
+                versione={carta.data?.versione ?? null}
+                candidati={voci.flatMap((v) =>
+                  v.posto && !v.scheda && v.stato !== "assente"
+                    ? [{ nome: v.nome, token: v.posto.participant_token, cf: v.cf }]
+                    : [],
+                )}
+                onFatto={g.refetch}
+              />
+            )}
             {voci ? (
               <ElencoTest
                 voci={voci}
