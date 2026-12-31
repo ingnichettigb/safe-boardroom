@@ -973,6 +973,39 @@ export type Database = {
           },
         ]
       }
+      session_signatures: {
+        Row: {
+          method: string
+          owner_id: string
+          session_id: string
+          signature_data: string
+          signed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          method: string
+          owner_id: string
+          session_id: string
+          signature_data: string
+          signed_at?: string
+        }
+        Update: {
+          method?: string
+          owner_id?: string
+          session_id?: string
+          signature_data?: string
+          signed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_signatures_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_submissions: {
         Row: {
           participant_token: string
@@ -1135,6 +1168,45 @@ export type Database = {
           session_id?: string
         }
         Relationships: []
+      }
+      signature_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          owner_id: string
+          session_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          owner_id: string
+          session_id: string
+          token_hash: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          owner_id?: string
+          session_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_challenges_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       students: {
         Row: {
@@ -1335,6 +1407,25 @@ export type Database = {
           },
         ]
       }
+      trainer_signature_default: {
+        Row: {
+          owner_id: string
+          signature_data: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          owner_id: string
+          signature_data: string
+          updated_at?: string
+        }
+        Update: {
+          owner_id?: string
+          signature_data?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -1353,6 +1444,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      applica_firma_salvata: { Args: { _session: string }; Returns: undefined }
       associate_identity: {
         Args: {
           _cf: string
@@ -1414,6 +1506,22 @@ export type Database = {
           _session_id: string
         }
         Returns: undefined
+      }
+      firma_corso: {
+        Args: { _session: string }
+        Returns: {
+          signature_data: string
+          signed_at: string
+        }[]
+      }
+      firma_crea_qr: {
+        Args: { _hash: string; _session: string }
+        Returns: string
+      }
+      firma_prima_seduta: { Args: { _session: string }; Returns: string }
+      firma_qr_consuma: {
+        Args: { _data: string; _hash: string; _predefinita: boolean }
+        Returns: boolean
       }
       get_test_key: { Args: { _kind: string }; Returns: number[] }
       identify_presence: {
