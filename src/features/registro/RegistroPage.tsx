@@ -1,10 +1,12 @@
 /* ==========================================================================
  * Titolo:         RegistroPage.tsx
- * Revisione:      14
+ * Revisione:      15
  * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/RegistroPage.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
+ * Modifiche:      Mostra DataCorsoStato anche nel Registro per chiedere
+ *                 conferma se data prevista e presenze non coincidono.
+ *                 14: Testi degli argomenti memorizzati e spunte adeguate al nuovo elenco.
  *                 29/12/2026: la data svolta vale in tutto il fascicolo.
  *                 12: la Mappa aula riceve le righe del Registro per i numeri di posizione.
  *                 13: con ?attestati=1 apre subito il Registro e la finestra Attestati.
@@ -16,6 +18,7 @@ import { useVersioni } from "@/features/scuola/db";
 import { dataIt } from "@/features/date-previste/testo/testo";
 import { dataSedutaDocumento, periodoCorso } from "@/features/date-previste/effettive/dataCorso";
 import { DatePreviste } from "@/features/date-previste/dialogo/DatePreviste";
+import { DataCorsoStato } from "@/features/date-previste/svolto/DataCorsoStato";
 import { leggiTutti } from "@/features/alunni/lettura/leggiTutti";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -328,6 +331,9 @@ export function RegistroPage({ code }: { code: string }) {
           {collegate.length > 1 ? `Registrati: ${presenze.map((p, k) => `seduta ${k + 1} → ${p.length}`).join(", ")}` : `Alunni registrati: ${people.length}`}
         </p>
       </header>
+      <div className="mx-auto mt-4 max-w-3xl px-4">
+        <DataCorsoStato s={s} />
+      </div>
       {nSeduteCorso > 1 && (
         <p role="note" className={`mx-auto mt-4 max-w-3xl rounded-xl border-2 p-4 font-semibold ${verbaliDallaSedutaSbagliata ? "border-warning text-warning" : "border-border"}`}>
           {verbaliDallaSedutaSbagliata ? `Promemoria: ${avvisoVerbali}` : "Sei nell’ultima seduta: è quella giusta per i Verbali."}
