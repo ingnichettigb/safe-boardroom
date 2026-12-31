@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Titolo:         attestati-anteprima.test.tsx
- * Revisione:      02
- * Data revisione: 30/12/2026
+ * Revisione:      03
+ * Data revisione: 31/12/2026
  * Percorso:       src/test/attestati-anteprima.test.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
  * Scopo:          Verifica l'anteprima scorrevole degli attestati (pulsante
@@ -11,7 +11,7 @@
  * Modifiche:      Allineati i tipi mock a Consegna, SchedaAttestato,
  *                 RigaReg, EsitoRiga e statoIniziale.
  * ========================================================================== */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FinestraAttestati } from "@/features/attestati/FinestraAttestati";
 import type { Consegna, SchedaAttestato } from "@/features/attestati/dati";
@@ -34,6 +34,26 @@ const consegneBase: Consegna[] = [
 ];
 
 let consegneCorrenti = consegneBase;
+const exportMock = vi.hoisted(() => ({ cartella: vi.fn(), salva: vi.fn() }));
+vi.mock("@/features/attestati/salva-pdf", () => ({
+  scegliCartella: exportMock.cartella,
+  salvaPdfSeparati: exportMock.salva,
+}));
+vi.mock("@/features/firma/use-firma-stampa", () => ({
+  useFirmaStampa: () => ({
+    firma: "firma.png",
+    richiedi: (azione: () => void) => azione(),
+    apri: vi.fn(),
+    finestra: {
+      aperta: false,
+      sessionId: "s1",
+      onChiudi: vi.fn(),
+      onFirmata: vi.fn(),
+      onSenzaFirma: vi.fn(),
+      perStampa: false,
+    },
+  }),
+}));
 
 vi.mock("@/features/attestati/use-attestati", () => ({
   useAttestati: () => ({
@@ -54,8 +74,17 @@ vi.mock("@/features/attestati/PaginaAttestato", () => ({
 
 beforeEach(() => {
   consegneCorrenti = consegneBase;
+  exportMock.cartella.mockReset().mockResolvedValue(null);
+  exportMock.salva.mockReset().mockImplementation(async (a) => {
+    a.progresso(a.lista.length, a.lista.length);
+    await a.salvato(a.lista.map((x: { cf: string }) => x.cf));
+    return a.lista.length;
+  });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const anagrafica: SchedaAttestato[] = [
   {
@@ -189,6 +218,47 @@ describe("Anteprima attestato in FinestraAttestati", () => {
     fireEvent.click(pulsante);
     expect(screen.getByText(/Anteprima attestato · ROSSI MARIO \(1 di 2\)/)).toBeTruthy();
     expect(screen.getByText("Anteprima — test non ancora consegnato")).toBeTruthy();
+    expect(onSalva).not.toHaveBeenCalled();
+  });
+});
+
+describe("Pulsante PDF separati", () => {
+  it("un clic esporta tutti i selezionati con i nomi attuali, firma e un conteggio ciascuno", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const { onSalva } = monta();
+    fireEvent.click(screen.getByRole("button", { name: "Tutti insieme, un file per ogni alunno" }));
+    await waitFor(() => expect(exportMock.salva).toHaveBeenCalledTimes(1));
+    const a = exportMock.salva.mock.calls[0]![0];
+    expect(a.lista).toHaveLength(2);
+    expect(a.lista[0].file).toContain(
+      "26-27_06_Generale_BASE_2026_ROSSI_MARIO_3A_LIC_26_FGLB04_S1_1-2",
+    );
+    expect(a.lista[1].file).toContain("BIANCHI_LUCA");
+    expect(a.lista.every((x: { firma: string }) => x.firma === "firma.png")).toBe(true);
+    await waitFor(() => expect(screen.getByText(/Download ZIP avviato: 2 PDF/)).toBeTruthy());
+    const ultima = onSalva.mock.calls.at(-1)![0];
+    expect(Object.values(ultima.emessi).map((e: any) => e.stampe)).toEqual([1, 1]);
+  });
+  it("esclude le righe deselezionate e passa la cartella scelta una sola volta", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const cartella = { name: "Corso" };
+    exportMock.cartella.mockResolvedValue(cartella);
+    monta();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Seleziona BIANCHI LUCA" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tutti insieme, un file per ogni alunno" }));
+    await waitFor(() => expect(exportMock.salva).toHaveBeenCalledTimes(1));
+    expect(exportMock.cartella).toHaveBeenCalledTimes(1);
+    expect(exportMock.salva.mock.calls[0]![0].cartella).toBe(cartella);
+    expect(exportMock.salva.mock.calls[0]![0].lista).toHaveLength(1);
+  });
+  it("annullare la scelta della cartella non emette, non esporta e non conta nulla", async () => {
+    exportMock.cartella.mockRejectedValue(new DOMException("annullato", "AbortError"));
+    const { onSalva } = monta();
+    fireEvent.click(screen.getByRole("button", { name: "Tutti insieme, un file per ogni alunno" }));
+    await waitFor(() =>
+      expect(screen.getByText("Operazione annullata: nessun PDF salvato.")).toBeTruthy(),
+    );
+    expect(exportMock.salva).not.toHaveBeenCalled();
     expect(onSalva).not.toHaveBeenCalled();
   });
 });

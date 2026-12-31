@@ -72,3 +72,5 @@ use the editor.
 - Integrazione per cambio sede o mansione (FAI004, kind `integrazione`) keeps its course texts and default test questions in `src/features/integrazione/`; its third title line is `CorsoDef.accordo`. Why: customized independently from Specifico.
 - Corso specifico 4 ore (FSLP04, FSLPI04, kind `specifico_4h`) lives in `src/features/specifico_4h/` (`corso.ts`, `domande.ts`, `rischio.ts`); topics and norm are assigned in `corsi.ts` to avoid an import cycle. Why: its questions are customized independently from Specifico.
 - Trainer signature lives in `src/features/firma/` (schema `docs/sql/firma_formatore.sql`); one image per course, keyed on the first sitting; the phone writes only through `/api/public/firma-qr`. Why: owner-only, one-time QR.
+
+- Attestati batch PDFs use the native client-side generator in `src/features/attestati/pdf-attestato.ts`; `salva-pdf.ts` writes to an authorized directory or downloads one local ZIP, counting completed writes only. Why: one action creates separate named PDFs without browser print dialogs or external document uploads.

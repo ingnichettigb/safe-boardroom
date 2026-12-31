@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         PaginaAttestato.tsx
- * Revisione:      04
+ * Revisione:      05
  * Data revisione: 31/12/2026
  * Percorso:       src/features/attestati/PaginaAttestato.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -8,6 +8,7 @@
  * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
  *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 27/12/2026 - Ruolo memorizzato; "il Sig./la Sig.ra" dal codice fiscale.
+ *                 31/12/2026: sfondo panna #FBEFCE visibile e stampabile.
  *                 31/12/2026: firma grafica del formatore al posto di «f.to digitalmente» del docente.
  * ========================================================================== */
 import {
@@ -48,7 +49,7 @@ export type CorsoAttestato = {
 
 /** Stili propri, in millimetri: non dipendono dal resto dell'app. */
 export const ATTESTATO_CSS = `
-.att-pagina{box-sizing:border-box;width:297mm;height:209mm;overflow:hidden;position:relative;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.att-pagina{box-sizing:border-box;width:297mm;height:209mm;overflow:hidden;position:relative;background:#FBEFCE;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:10pt;line-height:1.25;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .att-pagina:last-child{break-after:auto}
 .att-pagina *{box-sizing:border-box;margin:0;padding:0}
 .att-pagina h1,.att-pagina h2{font-family:inherit;letter-spacing:normal}

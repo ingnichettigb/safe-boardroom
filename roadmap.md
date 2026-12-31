@@ -49,3 +49,7 @@
 
 - [x] Codici corso 2026/2027 rinumerati (Base S9–S19, Preposti e Aggiornamento preposti S21) con contatori aggiornati.
 - [x] Attestati: conteggio delle stampe, etichetta «Stampato N volte» e conferma prima di ristampare.
+
+- [x] Attestati: PDF separati automatici in cartella (Edge) o ZIP (Firefox), con nomi attuali e firma.
+- [x] Sfondo panna #FBEFCE solo sugli Attestati, anche nei PDF e in stampa.
+- [x] Prove su generazione PDF, salvataggio, annullamenti e conteggi; verifica visiva in Chromium con cartella simulata e ZIP reale.

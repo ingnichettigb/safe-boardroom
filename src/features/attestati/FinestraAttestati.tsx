@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         FinestraAttestati.tsx
- * Revisione:      06
+ * Revisione:      07
  * Data revisione: 31/12/2026
  * Percorso:       src/features/attestati/FinestraAttestati.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -13,6 +13,7 @@
  *                 28/12/2026 - Conta le stampe di ogni attestato e chiede conferma prima di ristampare.
  *                 29/12/2026: riceve l'esito del recupero.
  *                 31/12/2026: firma del formatore su anteprima e stampa.
+ *                 31/12/2026: PDF separati automatici in cartella o ZIP.
  * ========================================================================== */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -50,6 +51,7 @@ import {
 } from "./dati";
 import { ATTESTATO_CSS, PaginaAttestato, type CorsoAttestato } from "./PaginaAttestato";
 import { useAttestati } from "./use-attestati";
+import { scegliCartella, salvaPdfSeparati, type Cartella } from "./salva-pdf";
 import { prefissoAnno } from "@/features/alunni/anagrafica";
 import {
   avvisoRistampa,
@@ -127,8 +129,10 @@ export function FinestraAttestati({
   const [esclusi, setEsclusi] = useState<ReadonlySet<string>>(new Set());
   const [stampa, setStampa] = useState<{ fogli: Foglio[]; file: string } | null>(null);
   const [anteprima, setAnteprima] = useState<StatoAnteprima | null>(null);
-  // Il browser salva un PDF per finestra di stampa: con "un file per alunno" si avanza un clic alla volta.
-  const [coda, setCoda] = useState<{ lista: Foglio[]; fatti: number } | null>(null);
+  const [esportando, setEsportando] = useState(false);
+  const [esitoPdf, setEsitoPdf] = useState("");
+  const firmaAttuale = useRef(firma.firma);
+  firmaAttuale.current = firma.firma;
 
   const calcolate = voci({
     righe: calc.righe,
@@ -312,14 +316,64 @@ export function FinestraAttestati({
     const classi = [...new Set(fogli.map((x) => x.voce.classe))];
     return `${anno}${nomeFileTutti(classi.length === 1 ? { ...file, classe: classi[0]! } : file)}`;
   };
-  const stampaProssimo = (lista: Foglio[], fatti: number) => {
-    const x = lista[fatti]!;
-    stampaFogli([x], nomeSingolo(x));
-    setCoda(fatti + 1 < lista.length ? { lista, fatti: fatti + 1 } : null);
+  const esporta = async (cartella: Cartella | null) => {
+    setEsportando(true);
+    setEsitoPdf("Preparazione degli attestati…");
+    let fatti = 0;
+    try {
+      const fogli = await prepara(scelti);
+      if (!fogli) {
+        setEsitoPdf("Operazione annullata.");
+        return;
+      }
+      await salvaPdfSeparati({
+        lista: fogli.map((x) => ({ ...x, file: nomeSingolo(x), firma: firmaAttuale.current })),
+        cartella,
+        nomeZip: nomeUnico(fogli),
+        progresso: (n, totale) => {
+          fatti = n;
+          setEsitoPdf(`${cartella ? "Salvataggio" : "Preparazione PDF"} ${n} di ${totale}…`);
+        },
+        salvato: async (chiavi) => {
+          const u = ultimi.current;
+          if (
+            !(await salva({ emessi: conStampa(u.emessi, chiavi), intestazioniEmesse: u.immagini }))
+          )
+            throw new Error(
+              "File creati, ma conteggio delle stampe non salvato. Controlla prima di riprovare.",
+            );
+        },
+      });
+      setEsitoPdf(
+        cartella
+          ? `${fatti} PDF salvati nella cartella ${cartella.name}. I file già presenti non vengono sovrascritti.`
+          : `Download ZIP avviato: ${fatti} PDF separati. Estrai il pacchetto nella cartella desiderata.`,
+      );
+    } catch (e) {
+      setEsitoPdf(
+        `${cartella ? `${fatti} PDF completati. ` : "Nessun ZIP scaricato. "}${e instanceof Error ? e.message : "Salvataggio non riuscito."}`,
+      );
+    } finally {
+      setEsportando(false);
+    }
   };
-  const prossimo = coda?.lista[coda.fatti];
+  const avviaSeparati = () => {
+    // La cartella deve essere richiesta nel clic: dopo la firma il browser perde il gesto utente.
+    void scegliCartella()
+      .then((cartella) => firma.richiedi(() => void esporta(cartella)))
+      .catch((e) => {
+        if (typeof e === "object" && e !== null && "name" in e && e.name === "AbortError") {
+          setEsitoPdf("Operazione annullata: nessun PDF salvato.");
+          return;
+        }
+        setEsitoPdf(
+          "La scelta della cartella non è disponibile: verrà scaricato un pacchetto ZIP.",
+        );
+        firma.richiedi(() => void esporta(null));
+      });
+  };
 
-  const voceAnteprima = anteprima ? anteprima.lista[anteprima.indice] ?? null : null;
+  const voceAnteprima = anteprima ? (anteprima.lista[anteprima.indice] ?? null) : null;
   const cfAnteprima = voceAnteprima ? chiaveEmessa(voceAnteprima, emessi) : undefined;
   const emissioneAnteprima = cfAnteprima ? emessi[cfAnteprima] : undefined;
   const foglioAnteprima = voceAnteprima
@@ -376,8 +430,7 @@ export function FinestraAttestati({
       <Dialog
         open={aperta}
         onOpenChange={(v) => {
-          if (!v) {
-            setCoda(null);
+          if (!v && !esportando) {
             setAnteprima(null);
             onChiudi();
           }
@@ -390,7 +443,8 @@ export function FinestraAttestati({
             </DialogTitle>
             <DialogDescription>
               Nella finestra di stampa scegli “Salva come PDF”: orizzontale, margini nessuno,
-              grafica di sfondo attiva.
+              grafica di sfondo attiva per il panna. Per i PDF separati: scegli la cartella su Edge;
+              su Firefox scarichi un pacchetto ZIP con tutti gli attestati.
             </DialogDescription>
           </DialogHeader>
           {test.isError && (
@@ -443,7 +497,7 @@ export function FinestraAttestati({
                         size="sm"
                         variant="ghost"
                         aria-label={`Anteprima ${v.nome}`}
-                        disabled={!!stampa || salvando}
+                        disabled={!!stampa || salvando || esportando}
                         onClick={() => apriAnteprimaRiga(v)}
                       >
                         <Eye className="h-4 w-4" /> Anteprima
@@ -452,11 +506,9 @@ export function FinestraAttestati({
                         <Button
                           size="sm"
                           variant="outline"
-                          disabled={!!stampa || salvando}
+                          disabled={!!stampa || salvando || esportando}
                           onClick={() =>
-                            firma.richiedi(
-                              () => void avvia([v], (fogli) => nomeSingolo(fogli[0]!)),
-                            )
+                            firma.richiedi(() => void avvia([v], (fogli) => nomeSingolo(fogli[0]!)))
                           }
                         >
                           Stampa/PDF singolo
@@ -492,49 +544,35 @@ export function FinestraAttestati({
             <p role="status" className="text-sm">
               {scelti.length} / {idonei.length} idonei selezionati · {tutte.length} iscritti
             </p>
-            {coda && prossimo ? (
-              <>
-                <Button variant="ghost" className="ml-auto" onClick={() => setCoda(null)}>
-                  Interrompi
-                </Button>
-                <Button disabled={!!stampa} onClick={() => stampaProssimo(coda.lista, coda.fatti)}>
-                  <FileDown className="h-4 w-4" /> Salva il prossimo ({coda.fatti + 1} di{" "}
-                  {coda.lista.length}): {prossimo.voce.nome}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="ghost" className="ml-auto" onClick={firma.apri}>
-                  {firma.firma ? "Sostituisci firma" : "Firma del formatore"}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={!ordinate.length || !!stampa || salvando}
-                  onClick={() => setAnteprima({ lista: listaAnteprima, indice: 0 })}
-                >
-                  <Eye className="h-4 w-4" /> Anteprima attestato
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={!pronto || !scelti.length || !!stampa || salvando}
-                  onClick={() =>
-                    firma.richiedi(
-                      () =>
-                        void prepara(scelti).then((fogli) => fogli && stampaProssimo(fogli, 0)),
-                    )
-                  }
-                >
-                  Tutti, un file per alunno
-                </Button>
-                <Button
-                  disabled={!pronto || !scelti.length || !!stampa || salvando}
-                  onClick={() => firma.richiedi(() => void avvia(scelti, nomeUnico))}
-                >
-                  <FileDown className="h-4 w-4" /> Tutti in un unico PDF
-                </Button>
-              </>
-            )}
+            <Button variant="ghost" className="ml-auto" disabled={esportando} onClick={firma.apri}>
+              {firma.firma ? "Sostituisci firma" : "Firma del formatore"}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!ordinate.length || !!stampa || salvando || esportando}
+              onClick={() => setAnteprima({ lista: listaAnteprima, indice: 0 })}
+            >
+              <Eye className="h-4 w-4" /> Anteprima attestato
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!pronto || !scelti.length || !!stampa || salvando || esportando}
+              onClick={avviaSeparati}
+            >
+              Tutti insieme, un file per ogni alunno
+            </Button>
+            <Button
+              disabled={!pronto || !scelti.length || !!stampa || salvando || esportando}
+              onClick={() => firma.richiedi(() => void avvia(scelti, nomeUnico))}
+            >
+              <FileDown className="h-4 w-4" /> Tutti in un unico PDF
+            </Button>
           </div>
+          {esitoPdf && (
+            <p role="status" className="text-sm">
+              {esitoPdf}
+            </p>
+          )}
         </DialogContent>
       </Dialog>
       <Dialog
@@ -565,8 +603,8 @@ export function FinestraAttestati({
               )}
             </DialogTitle>
             <DialogDescription>
-              Scorri per vedere fronte e retro. L’anteprima non emette l’attestato, non salva nulla e
-              non conta una stampa.
+              Scorri per vedere fronte e retro. L’anteprima non emette l’attestato, non salva nulla
+              e non conta una stampa.
             </DialogDescription>
           </DialogHeader>
           <div className="attestati-anteprima min-h-0 flex-1 overflow-auto rounded-md bg-muted p-4">
