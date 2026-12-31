@@ -1,10 +1,11 @@
 /* ==========================================================================
  * Titolo:         verbali.ts
- * Revisione:      05
- * Data revisione: 30/12/2026
+ * Revisione:      06
+ * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/verbali.ts
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
- * Modifiche:      30/12/2026 - Corso specifico 4 ore (specifico_4h).
+ * Modifiche:      31/12/2026 - Nomi PDF maiuscoli secondo le quattro spunte degli allegati.
+ *                 30/12/2026 - Corso specifico 4 ore (specifico_4h).
  *                 28/12/2026 - Corso Integrazione per cambio sede o mansione (FAI004).
  *                 Monte ore dell'Aggiornamento preposti.
  * ========================================================================== */
@@ -88,8 +89,19 @@ export function nomeFileVerbali(d: Pick<DatiVerbali, "codiceCorso" | "classe" | 
 export const VERBALI_PRINT_CSS =
   "@media print { @page { size: A4 portrait; margin: 0; } .registro-wrap { zoom: 1 !important; box-shadow: none !important; } .registro-pagina { break-after: page; } .registro-pagina.ultima { break-after: auto; } }";
 
-/** Nome del PDF unico, per esempio 26_FGLB04_S13_3C-LI_registro-verbali. */
-export const nomeFileFascicolo = (d: Pick<DatiVerbali, "codiceCorso" | "classe" | "prefisso">) => nomeFileVerbali(d).replace(/_verbali$/, "_registro-verbali");
+/** Le quattro spunte passate devono essere già limitate agli allegati disponibili. */
+export function nomeFileRegistro(
+  d: Pick<DatiVerbali, "codiceCorso" | "classe" | "prefisso">,
+  spunte: readonly [boolean, boolean, boolean, boolean],
+  conVerbali = false,
+): string {
+  const n = spunte.filter(Boolean).length;
+  const suffisso = n === 4 ? "FASCICOLO" : n > 0 || conVerbali ? "REGISTRO-VERBALI" : "REGISTRO";
+  return `${d.prefisso ?? ""}${d.codiceCorso}_${d.classe}_${suffisso}`.replace(/[^A-Za-z0-9_-]+/g, "-");
+}
+
+/** Nome del PDF unico Registro + Verbali, senza allegati selezionati. */
+export const nomeFileFascicolo = (d: Pick<DatiVerbali, "codiceCorso" | "classe" | "prefisso">) => nomeFileRegistro(d, [false, false, false, false], true);
 
 /** Numeri del verbale presi dalle spunte del Registro. */
 export function conteggiVerbali(esiti: readonly { esito: string }[]): Pick<DatiVerbali, "iscritti" | "assenti" | "superati"> {

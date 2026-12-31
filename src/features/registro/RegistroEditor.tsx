@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Titolo:         RegistroEditor.tsx
- * Revisione:      17
+ * Revisione:      18
  * Data revisione: 31/12/2026
  * Percorso:       src/features/registro/RegistroEditor.tsx
  * Progetto:       SafeBoard (ingnichettigb/safe-boardroom)
@@ -16,6 +16,7 @@
  *                 15: apre subito la finestra Attestati quando richiesto dalla Regia.
  *                 31/12/2026: firma del formatore su copertina e Verbali, chiesta alla prima stampa.
  *                 17: stessa firma nei riquadri orari con argomenti spuntati.
+ *                 18: nome PDF REGISTRO, REGISTRO-VERBALI o FASCICOLO secondo le spunte.
  * ========================================================================== */
 import { FinestraFirma } from "@/features/firma/FinestraFirma";
 import { useFirmaStampa } from "@/features/firma/use-firma-stampa";
@@ -52,7 +53,7 @@ import {
 } from "./corsi";
 import { NUMERI_PAGINA_CSS, REGISTRO_PRINT_A4_CSS } from "./registro";
 import { pagineVerbali } from "./pagine-verbali";
-import { conteggiVerbali, FASCICOLO_PRINT_CSS, nomeFileFascicolo, type DatiVerbali } from "./verbali";
+import { conteggiVerbali, FASCICOLO_PRINT_CSS, nomeFileRegistro, type DatiVerbali } from "./verbali";
 
 const ZOOM = [0.5, 0.75, 1] as const;
 
@@ -258,7 +259,16 @@ export function RegistroEditor({
     const prima = document.title;
     // Il prefisso dell'anno è lo stesso del codice sessione.
     const anno = /^\d{2}-\d{2}_/.exec(ultima?.code ?? "")?.[0] ?? "";
-    document.title = datiVerbali ? nomeFileFascicolo(datiVerbali) : `${anno}${dati.codice}_${dati.classe}_registro`.replace(/[^A-Za-z0-9_-]+/g, "-");
+    document.title = nomeFileRegistro(
+      datiVerbali ?? { prefisso: anno, codiceCorso: dati.codice, classe: dati.classe },
+      [
+        test.disponibile && sceltaTest.riepilogo,
+        test.disponibile && sceltaTest.schede,
+        gradimento.disponibile && sceltaGradimento.sintesi,
+        gradimento.disponibile && sceltaGradimento.schede,
+      ],
+      !!datiVerbali,
+    );
     window.print();
     document.title = prima;
   };
